@@ -257,6 +257,9 @@ describe("Spec: Thread Lifecycle (Settle and Archive)", () => {
       Story.emit(Provider.turnRunning(parent)),
       Story.emit(Provider.turnCompleted(parent)),
       Story.when(Thread.archive(parent)),
+      // Both of the parent's runs opened a native thread of their own; archiving unloads each.
+      Story.call(Provider.unloadThread, { threadId: parent }),
+      Story.succeed(Provider.unloadThread),
       Story.call(Provider.unloadThread, { threadId: parent }),
       Story.succeed(Provider.unloadThread),
       Story.projection(parent, (p) => {

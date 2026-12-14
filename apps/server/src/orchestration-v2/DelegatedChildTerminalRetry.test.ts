@@ -103,8 +103,6 @@ const runDelegation = (input: {
                     status: "idle",
                     firstRunOrdinal: null,
                     lastRunOrdinal: null,
-                    handoffIds: [],
-                    forkedFrom: null,
                     createdAt: now,
                     updatedAt: now,
                   }),
@@ -132,8 +130,6 @@ const runDelegation = (input: {
             interruptTurn: () => Effect.void,
             respondToRuntimeRequest: () => Effect.die("unused"),
             readThreadSnapshot: () => Effect.die("unused"),
-            rollbackThread: () => Effect.die("unused"),
-            forkThread: () => Effect.die("unused"),
           };
         }),
     };
@@ -381,8 +377,6 @@ it.effect("stopping a delegated child with a queued message does not report the 
                 status: "idle",
                 firstRunOrdinal: null,
                 lastRunOrdinal: null,
-                handoffIds: [],
-                forkedFrom: null,
                 createdAt: now,
                 updatedAt: now,
               }),
@@ -418,8 +412,6 @@ it.effect("stopping a delegated child with a queued message does not report the 
               }),
             respondToRuntimeRequest: () => Effect.die("unused"),
             readThreadSnapshot: () => Effect.die("unused"),
-            rollbackThread: () => Effect.die("unused"),
-            forkThread: () => Effect.die("unused"),
           };
         }),
     };

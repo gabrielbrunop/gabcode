@@ -84,7 +84,6 @@ function shell(overrides: Partial<OrchestrationV2ThreadShell> = {}): Orchestrati
       parentThreadId: null,
       relationshipToParent: null,
     },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "web",
     activeRunId: null,
@@ -473,7 +472,8 @@ const cleanupFixture = (
         sqlOverride ??
           (((strings: TemplateStringsArray) =>
             Effect.sync(() =>
-              strings.join("").includes("retained_checkpoint_threads")
+              // The checkpoint-ref sweep finds no deleted threads.
+              strings.join("").includes('t.thread_id AS "threadId"')
                 ? []
                 : openSessionCwd !== null &&
                     strings.join("").includes("projection_provider_sessions")
@@ -723,7 +723,7 @@ const checkpointCleanupFixture = Effect.fn("test.checkpointCleanupFixture")(func
   })}`;
   const addThread = Effect.fn("test.addCheckpointThread")(function* (
     id: string,
-    options: { deleted?: boolean; archived?: boolean; source?: string; legacyOnly?: boolean } = {},
+    options: { deleted?: boolean; archived?: boolean; legacyOnly?: boolean } = {},
   ) {
     const scopeId = CheckpointScopeId.make(`scope:${id}`);
     yield* sql`INSERT INTO orchestration_v2_projection_threads ${sql.insert({
@@ -737,10 +737,7 @@ const checkpointCleanupFixture = Effect.fn("test.checkpointCleanupFixture")(func
       updated_at: timestamp,
       archived_at: options.archived ? timestamp : null,
       deleted_at: options.deleted ? timestamp : null,
-      payload_json: JSON.stringify({
-        worktreePath: worktree,
-        forkedFrom: options.source ? { type: "run", threadId: options.source } : null,
-      }),
+      payload_json: JSON.stringify({ worktreePath: worktree }),
     })}`;
     if (!options.legacyOnly)
       yield* sql`INSERT INTO orchestration_v2_projection_checkpoint_scopes ${sql.insert({
@@ -808,30 +805,12 @@ describe("checkpoint ref cleanup", () => {
     ),
   );
 
-  it.live("keeps deleted fork ancestry while a live or archived descendant needs it", () =>
-    runCleanupTest(
-      Effect.gen(function* () {
-        const { service, sql, addThread, listRefs } = yield* checkpointCleanupFixture();
-        const root = yield* addThread("root", { deleted: true });
-        const intermediate = yield* addThread("intermediate", { deleted: true, source: "root" });
-        const child = yield* addThread("child", { archived: true, source: "intermediate" });
-        yield* service.runNow;
-        expect(yield* listRefs()).toEqual([...root, ...intermediate, ...child].sort());
-        yield* sql`UPDATE orchestration_v2_projection_threads SET deleted_at = 'deleted' WHERE thread_id = 'child'`;
-        yield* service.runNow;
-        expect(yield* listRefs()).toEqual([]);
-      }).pipe(Effect.provide(Sqlite.layerMemory)),
-    ),
-  );
-
   it.live("removes a deleted thread's checkpoint rows once its refs are gone", () =>
     runCleanupTest(
       Effect.gen(function* () {
         const { service, sql, addThread } = yield* checkpointCleanupFixture();
-        const ids = ["deleted", "deleted-ancestor", "fork", "active"] as const;
+        const ids = ["deleted", "active"] as const;
         yield* addThread("deleted", { deleted: true });
-        yield* addThread("deleted-ancestor", { deleted: true });
-        yield* addThread("fork", { source: "deleted-ancestor" });
         yield* addThread("active");
         for (const id of ids) {
           yield* sql`INSERT INTO orchestration_v2_projection_checkpoints ${sql.insert({
@@ -852,7 +831,7 @@ describe("checkpoint ref cleanup", () => {
             FROM ${sql(`orchestration_v2_projection_${table}`)}
             ORDER BY thread_id
           `.pipe(Effect.map((rows) => rows.map((row) => row.threadId)));
-        const kept = ["active", "deleted-ancestor", "fork"];
+        const kept = ["active"];
         expect(yield* remaining("checkpoints")).toEqual(kept);
         expect(yield* remaining("checkpoint_scopes")).toEqual(kept);
       }).pipe(Effect.provide(Sqlite.layerMemory)),
@@ -1682,7 +1661,6 @@ describe("subagent worktree ownership", () => {
     "pending-parent",
     "unsettled-child",
     "pinned-child",
-    "fork",
     "missing-parent",
     "cycle",
   ] as const)("checks isolated subagent settlement (%s)", (scenario) =>
@@ -1718,7 +1696,7 @@ describe("subagent worktree ownership", () => {
                   ? ThreadId.make("middle")
                   : root.id,
           rootThreadId: root.id,
-          relationshipToParent: scenario === "fork" ? "fork" : "subagent",
+          relationshipToParent: "subagent",
         },
         status: scenario === "running-child" ? "running" : "completed",
         pendingBackgroundTasks:
@@ -1979,7 +1957,6 @@ describe("subagent worktree ownership", () => {
     "null-branch",
     "stale-branch",
     "isolated-owner",
-    "fork-owner",
     "missing-parent",
     "cycle",
     "two-tops",
@@ -1987,8 +1964,6 @@ describe("subagent worktree ownership", () => {
     "running",
     "pending",
     "unrelated",
-    "fork",
-    "side-chat",
     "recent-activity",
     "recent-inactive",
     "recent-grace",
@@ -2010,13 +1985,12 @@ describe("subagent worktree ownership", () => {
         branch: ["branchless", "branchless-running"].includes(scenario) ? null : "feature",
         worktreePath: fixture.worktree,
         settledAt: scenario === "child-settled-only" ? null : at(-20 * DAY_MS),
-        ...(scenario === "isolated-owner" || scenario === "fork-owner"
+        ...(scenario === "isolated-owner"
           ? {
               lineage: {
                 parentThreadId: ThreadId.make("ancestor"),
                 rootThreadId: ThreadId.make("ancestor"),
-                relationshipToParent:
-                  scenario === "fork-owner" ? ("fork" as const) : ("subagent" as const),
+                relationshipToParent: "subagent" as const,
               },
             }
           : {}),
@@ -2041,13 +2015,7 @@ describe("subagent worktree ownership", () => {
                   : root.id,
           rootThreadId:
             scenario === "wrong-root" ? ThreadId.make("other-root") : root.lineage.rootThreadId,
-          relationshipToParent:
-            scenario === "fork" || scenario === "side-chat"
-              ? "fork"
-              : scenario === "unrelated"
-                ? null
-                : "subagent",
-          ...(scenario === "side-chat" ? { sideChat: true } : {}),
+          relationshipToParent: scenario === "unrelated" ? null : "subagent",
         },
         status: ["running", "branchless-running"].includes(scenario) ? "running" : "completed",
         pendingBackgroundTasks: scenario === "pending" ? [{ taskId: "task", kind: "command" }] : [],
@@ -2067,7 +2035,7 @@ describe("subagent worktree ownership", () => {
       fixture.setThreads(
         scenario === "grandchild"
           ? [grandchild, child, root]
-          : scenario === "isolated-owner" || scenario === "fork-owner"
+          : scenario === "isolated-owner"
             ? [child, root, shell({ id: ThreadId.make("ancestor") })]
             : [child, root],
       );
@@ -2081,17 +2049,10 @@ describe("subagent worktree ownership", () => {
           root,
         ]);
       const report = yield* fixture.service.runNow;
-      const removed = ["idle", "grandchild", "isolated-owner", "fork-owner", "side-chat"].includes(
+      const removed = ["idle", "grandchild", "isolated-owner"].includes(scenario);
+      const shared = ["unrelated", "missing-parent", "cycle", "two-tops", "wrong-root"].includes(
         scenario,
       );
-      const shared = [
-        "unrelated",
-        "fork",
-        "missing-parent",
-        "cycle",
-        "two-tops",
-        "wrong-root",
-      ].includes(scenario);
       expect(yield* fixture.fs.exists(fixture.worktree)).toBe(!removed);
       expect(report.entries[0]).toMatchObject({
         threadId: shared ? child.id : root.id,

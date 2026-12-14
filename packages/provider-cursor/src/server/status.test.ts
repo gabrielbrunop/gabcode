@@ -7,7 +7,6 @@ import * as TestClock from "effect/testing/TestClock";
 import type { CursorSettings } from "../settings.ts";
 import { CursorSettings as CursorSettingsSchema } from "../settings.ts";
 import { createModelCapabilities } from "@t3tools/shared/model";
-import { COMPACT_SLASH_COMMAND } from "@t3tools/provider-core/server/snapshotProbe";
 
 import { buildCursorCapabilitiesFromSdkModel, checkCursorProviderStatus } from "./status.ts";
 import * as CursorSdkCatalog from "./CursorSdkCatalog.ts";
@@ -140,7 +139,7 @@ describe("checkCursorProviderStatus", () => {
 
       expect(provider).toMatchObject({
         status: "ready",
-        slashCommands: [COMPACT_SLASH_COMMAND],
+        slashCommands: [],
         auth: {
           status: "authenticated",
           type: "api-key",

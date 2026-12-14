@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { isMacPlatform } from "../../lib/utils";
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { getTerminalFocusOwner } from "../../lib/terminalFocus";
-import { isInSideChatPane } from "../../lib/sideChatPane";
+import { isInSideThreadPane } from "../../lib/sideThreadPane";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import type { ThreadId } from "@t3tools/contracts";
 import type { ComposerHandleRef } from "../../composerHandleContext";
@@ -30,7 +30,7 @@ export function usePasteToFocusComposer(
       }
     };
     const handler = (event: ClipboardEvent) => {
-      if (isCommandPaletteOpen(view) || isInSideChatPane(event.target)) return;
+      if (isCommandPaletteOpen(view) || isInSideThreadPane(event.target)) return;
       if (getTerminalFocusOwner(view.document) !== null) return;
       if (composerRef.current?.isModelPickerOpen()) return;
       const text = pasteTextToFocusComposer(event);

@@ -29,7 +29,6 @@ const clientSettings: ClientSettings = {
   browserDefaultProfileId: "work",
   confirmQuit: "double-click",
   confirmThreadArchive: true,
-  confirmThreadDelete: false,
   confirmThreadUnpin: false,
   diffFilesCollapsed: true,
   diffIgnoreWhitespace: true,

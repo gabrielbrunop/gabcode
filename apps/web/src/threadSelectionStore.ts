@@ -15,19 +15,10 @@ interface ThreadSelectionStore extends ThreadSelectionState {
     openThreadKey?: string | null,
   ) => void;
   clearSelection: () => void;
-  removeFromSelection: (threadKeys: readonly string[]) => void;
   hasSelection: () => boolean;
 }
 
 const EMPTY_SET = new Set<string>();
-
-export function getThreadKeysToDeselectAfterDelete(
-  selectedThreadKeys: readonly string[],
-  deletedThreadKeys: ReadonlySet<string>,
-  hasThread: (threadKey: string) => boolean,
-): string[] {
-  return selectedThreadKeys.filter((key) => deletedThreadKeys.has(key) || !hasThread(key));
-}
 
 export const useThreadSelectionStore = create<ThreadSelectionStore>((set, get) => ({
   selectedThreadKeys: EMPTY_SET,
@@ -86,27 +77,6 @@ export const useThreadSelectionStore = create<ThreadSelectionStore>((set, get) =
     const state = get();
     if (state.selectedThreadKeys.size === 0 && state.anchorThreadKey === null) return;
     set({ selectedThreadKeys: EMPTY_SET, anchorThreadKey: null });
-  },
-
-  removeFromSelection: (threadKeys) => {
-    set((state) => {
-      const toRemove = new Set(threadKeys);
-      let changed = false;
-      const next = new Set<string>();
-      for (const key of state.selectedThreadKeys) {
-        if (toRemove.has(key)) {
-          changed = true;
-        } else {
-          next.add(key);
-        }
-      }
-      if (!changed) return state;
-      const newAnchor =
-        state.anchorThreadKey !== null && toRemove.has(state.anchorThreadKey)
-          ? null
-          : state.anchorThreadKey;
-      return { selectedThreadKeys: next, anchorThreadKey: newAnchor };
-    });
   },
 
   hasSelection: () => get().selectedThreadKeys.size > 0,

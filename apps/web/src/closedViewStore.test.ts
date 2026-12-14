@@ -46,10 +46,10 @@ describe("closedViewStore", () => {
 
   it("removes private metadata and malformed entries from history saved by earlier versions", async () => {
     const store = useClosedViewStore.getState();
-    const sideChatId = store.remember({
+    const sideThreadId = store.remember({
       kind: "panel-tab",
       threadRef: refA,
-      // Saved before a side chat's tab became a `thread` surface.
+      // Saved before a side thread's tab became a `thread` surface.
       surface: { id: "side-chat:side", kind: "side-chat", threadId: "side" } as never,
     });
     const publicId = store.remember(diff(refA));
@@ -82,7 +82,7 @@ describe("closedViewStore", () => {
     expect(useClosedViewStore.getState().entries.map((entry) => entry.id)).toEqual([
       browserId,
       publicId,
-      sideChatId,
+      sideThreadId,
     ]);
     expect(useClosedViewStore.getState().entries.at(-1)).toMatchObject({
       surface: { id: "thread:side", kind: "thread", threadId: "side" },

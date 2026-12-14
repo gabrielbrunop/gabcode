@@ -2217,6 +2217,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
     }),
+    memoryLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:memory:live",
+      tag: WS_METHODS.memorySubscribe,
+    }),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads
     // allow the server to reuse a recent superset scan; explicit Refresh forces a fresh scan.
@@ -2573,6 +2577,12 @@ export function createServerEnvironmentAtoms<R, E>(
     setScheduledTaskEnabled: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:set-enabled",
       tag: WS_METHODS.scheduledTasksSetEnabled,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    actOnMemory: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:memory:act",
+      tag: WS_METHODS.memoryAct,
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),

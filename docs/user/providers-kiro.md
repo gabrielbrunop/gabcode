@@ -22,8 +22,7 @@ Run the [Kiro CLI](https://kiro.dev/docs/cli/) (V3 engine) in T3 Code with your 
 
 **Auto** and **Auto-accept edits** are not supported. Kiro's **Always allow** (which persists workspace-wide) is only shown when Kiro offers no one-time option.
 
-## Steering, forks, and compaction
+## Steering and compaction
 
 - **Steering**: Text follow-ups join the running turn after the current step; messages with images restart the turn.
-- **Forking**: Uses Kiro's native conversation copy up to the selected message.
-- **Compaction**: Supports `/compact` as well as Kiro's automatic compaction.
+- **Compaction**: Kiro compacts automatically within a long run.

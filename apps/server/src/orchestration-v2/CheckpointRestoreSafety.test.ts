@@ -25,8 +25,6 @@ import { EventSinkV2 } from "./EventSink.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { ProjectionStoreV2, type ProjectionCheckpointRollbackContext } from "./ProjectionStore.ts";
 import * as ProjectStore from "./ProjectStore.ts";
-import { ProviderSessionManagerV2 } from "./ProviderSessionManager.ts";
-import { RuntimePolicyV2 } from "./RuntimePolicy.ts";
 import { layerNoTaskFolders } from "./ProviderTurnStartService.testkit.ts";
 
 it.effect.each([
@@ -85,11 +83,7 @@ it.effect.each([
         deletedAt: null,
       },
       providerThread,
-      providerSession: undefined,
-      providerTurns: [],
       rootNodes: [],
-      targetAttempt: undefined,
-      rolledBackAttemptIds: [],
       staleCheckpoints: [],
       checkpoint: {
         id: checkpointId,
@@ -161,17 +155,6 @@ it.effect.each([
               }),
           }),
           Layer.mock(EventSinkV2)({ write: () => Effect.succeed([]) }),
-          Layer.mock(ProviderSessionManagerV2)({
-            open: () =>
-              Effect.succeed({
-                rollbackThread: () =>
-                  Effect.sync(() => {
-                    calls.push("provider");
-                    return { providerThread };
-                  }),
-              } as never),
-          }),
-          Layer.mock(RuntimePolicyV2)({ resolve: () => Effect.succeed({} as never) }),
         ),
       ),
     );
@@ -182,14 +165,15 @@ it.effect.each([
     const rejected = !["sibling", "shared-provider", "conversation"].includes(owner);
     if (rejected) {
       const error = yield* service
-        .execute({ threadId, providerThreadId, checkpointId, scopeId, restoreFiles })
+        .execute({ threadId, checkpointId, scopeId, restoreFiles })
         .pipe(Effect.flip);
       assert.equal(error.reason, "shared-workspace");
       assert.deepEqual(calls, []);
       assert.equal(yield* fs.readFileString(otherFile), "other thread's uncommitted work");
     } else {
-      yield* service.execute({ threadId, providerThreadId, checkpointId, scopeId, restoreFiles });
-      assert.deepEqual(calls, restoreFiles ? ["provider", "files"] : ["provider"]);
+      yield* service.execute({ threadId, checkpointId, scopeId, restoreFiles });
+      // A run opens a fresh provider session, so a rewind restores only the files.
+      assert.deepEqual(calls, restoreFiles ? ["files"] : []);
       assert.equal(yield* fs.exists(otherFile), !restoreFiles);
     }
   }).pipe(
@@ -272,56 +256,6 @@ it.effect("counts a task folder's repository worktrees as part of what a restore
 );
 
 it.effect.each([
-  { sideChat: "answering questions", running: false, toolItems: 0, isolated: true },
-  { sideChat: "running", running: true, toolItems: 0, isolated: false },
-  { sideChat: "after running tools", running: false, toolItems: 1, isolated: false },
-] as const)(
-  "a side chat $sideChat shares the parent's worktree: $isolated",
-  ({ running, toolItems, isolated }) =>
-    Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const worktreePath = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-v2-restore-side-chat-",
-      });
-      const parentId = ThreadId.make("restore-side-chat-parent");
-      const sideChat = {
-        id: ThreadId.make("restore-side-chat"),
-        projectId: ProjectId.make("restore-project"),
-        deletedAt: null,
-        worktreePath,
-        activeRunId: running ? "side-chat-run" : null,
-        lineage: {
-          parentThreadId: parentId,
-          relationshipToParent: "fork",
-          rootThreadId: parentId,
-          sideChat: true,
-        },
-      };
-      const result = yield* isCheckpointRestoreIsolated(
-        { id: parentId, worktreePath },
-        { cwd: worktreePath },
-        null,
-        {
-          fileSystem,
-          path,
-          projections: {
-            getShellSnapshot: () => Effect.succeed({ threads: [sideChat], archivedThreads: [] }),
-            getThreadRecords: () =>
-              Effect.succeed({
-                turnItems: Array.from({ length: toolItems }, () => ({ type: "command_execution" })),
-              }),
-            getCheckpointContext: () => Effect.succeed({ checkpointScopes: [] }),
-            getThreadProviderContext: () => Effect.succeed({ providerSessions: [] }),
-          } as never,
-          projects: {} as never,
-        },
-      );
-      assert.equal(result, isolated);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-);
-
-it.effect.each([
   { name: "completed child", isolated: true },
   { name: "completed native child", isolated: true },
   { name: "interrupted native child", isolated: true },
@@ -336,7 +270,6 @@ it.effect.each([
   { name: "missing task record", isolated: false },
   { name: "task belongs to another child", isolated: false },
   { name: "completed child with pending task", isolated: false },
-  { name: "grandchild through fork", isolated: false },
   { name: "completed grandchild", isolated: true },
   { name: "unrelated child", isolated: false },
   { name: "running child", isolated: false },
@@ -360,7 +293,6 @@ it.effect.each([
       activityRunStatus: null,
       latestRunId: name.includes("native child") ? null : "child-run",
       creationSource: name.includes("native child") ? "provider" : "user",
-      forkedFrom: { type: "node", nodeId: "child-task" },
       status: name.includes("native child")
         ? "idle"
         : name === "running child"
@@ -378,7 +310,6 @@ it.effect.each([
         parentThreadId:
           name === "completed grandchild" ||
           name === "native child grandchild with root background task" ||
-          name === "grandchild through fork" ||
           name === "cyclic ancestry"
             ? ancestorId
             : name === "unrelated child"
@@ -386,22 +317,21 @@ it.effect.each([
               : parentId,
         relationshipToParent: "subagent",
         rootThreadId: parentId,
+        parentNodeId: "child-task",
       },
     };
     const ancestor = {
       ...child,
       id: ancestorId,
-      forkedFrom: { type: "node", nodeId: "ancestor-task" },
       lineage: {
         ...child.lineage,
-        relationshipToParent: name === "grandchild through fork" ? "fork" : "subagent",
+        parentNodeId: "ancestor-task",
         parentThreadId: name === "cyclic ancestry" ? childId : parentId,
       },
     };
     const children =
       name === "completed grandchild" ||
       name === "native child grandchild with root background task" ||
-      name === "grandchild through fork" ||
       name === "cyclic ancestry"
         ? [child, ancestor]
         : [child];
@@ -525,11 +455,7 @@ it.effect(
           deletedAt: null,
         },
         providerThread,
-        providerSession: undefined,
-        providerTurns: [],
         rootNodes: [],
-        targetAttempt: undefined,
-        rolledBackAttemptIds: [],
         staleCheckpoints: [],
         checkpoint: {
           id: checkpointId,
@@ -592,14 +518,6 @@ it.effect(
               restore: () => Effect.void,
             }),
             Layer.mock(EventSinkV2)({ write: () => Effect.succeed([]) }),
-            Layer.mock(ProviderSessionManagerV2)({
-              checkCompatible: () => Effect.void,
-              open: () =>
-                Effect.succeed({
-                  rollbackThread: () => Effect.succeed({ providerThread }),
-                } as never),
-            }),
-            Layer.mock(RuntimePolicyV2)({ resolve: () => Effect.succeed({} as never) }),
           ),
         ),
       );
@@ -608,7 +526,6 @@ it.effect(
       );
       yield* service.execute({
         threadId,
-        providerThreadId,
         checkpointId,
         scopeId,
         restoreFiles: true,

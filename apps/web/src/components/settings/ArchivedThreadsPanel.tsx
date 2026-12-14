@@ -4,7 +4,7 @@ import { contextMenuSourceOf } from "../../contextMenuSource";
 import { m as resolveMessage } from "~/i18n/messages";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { Spinner } from "~/components/ui/spinner";
-import { ArchiveIcon, ArchiveX, CheckCheckIcon, Trash2Icon } from "lucide-react";
+import { ArchiveIcon, ArchiveX, CheckCheckIcon } from "lucide-react";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
@@ -38,13 +38,6 @@ const ARCHIVE_ACTIONS = [
     threadLabel: ({ title }: { title: string }) => msg`Unarchive ${{ title }}`,
     failureTitle: msg("Failed to unarchive thread"),
     Icon: ArchiveX,
-  },
-  {
-    action: "delete",
-    label: msg({ context: "verb, deletes a thread" })`Delete`,
-    threadLabel: ({ title }: { title: string }) => msg`Delete ${{ title }}`,
-    failureTitle: msg("Failed to delete thread"),
-    Icon: Trash2Icon,
   },
 ] as const;
 type ArchiveAction = (typeof ARCHIVE_ACTIONS)[number]["action"];
@@ -91,7 +84,7 @@ export function ArchivedThreadsPanel() {
   const gt = useGT();
   const m = useMessages();
   const { scope, groups: projectGroups, environments } = useSettingsScope();
-  const { unarchiveThread, confirmAndDeleteThread } = useThreadActions();
+  const { unarchiveThread } = useThreadActions();
   const pendingActionsRef = useRef(new Set<string>());
   const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(() => new Set());
   const {
@@ -225,9 +218,7 @@ export function ArchivedThreadsPanel() {
     pending.add(key);
     setPendingKeys(new Set(pending));
     const result = await settlePromise(async () => {
-      const result = await (action === "unarchive"
-        ? unarchiveThread(target)
-        : confirmAndDeleteThread(target, thread.title));
+      const result = await unarchiveThread(target);
       if (result._tag === "Success") refreshArchivedThreads();
       return result;
     }).finally(() => {
@@ -252,13 +243,11 @@ export function ArchivedThreadsPanel() {
         ARCHIVE_ACTIONS.map(({ action, label }) => ({
           id: action,
           label: m(label),
-          destructive: action === "delete",
         })),
         position,
         source,
       );
-      if (clicked === "unarchive" || clicked === "delete")
-        await handleThreadAction(clicked, thread);
+      if (clicked === "unarchive") await handleThreadAction(clicked, thread);
     });
     reportFailure(result, gt`Archived thread action failed`);
   };
@@ -301,7 +290,7 @@ export function ArchivedThreadsPanel() {
                 render={
                   <Button
                     type="button"
-                    variant={action === "delete" ? "destructive-outline" : "outline"}
+                    variant="outline"
                     size="icon-sm"
                     aria-label={m(threadLabel({ title: thread.title }))}
                     disabled={pendingKeys.has(threadKey)}

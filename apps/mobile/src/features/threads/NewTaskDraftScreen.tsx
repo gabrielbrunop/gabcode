@@ -1109,7 +1109,6 @@ export function NewTaskDraftScreen(props: {
         selectedThreadFeed={[]}
         activityRun={null}
         activeWorkStartedAt={null}
-        isCompacting={false}
         creationState={null}
         activePendingApproval={null}
         activePendingApprovals={[]}
@@ -1145,10 +1144,8 @@ export function NewTaskDraftScreen(props: {
         onStopThread={() => {}}
         onResumeQueue={null}
         onSendMessage={handleStart}
-        offersSideChat={false}
         onSendCommand={async () => null}
         onReconnectEnvironment={() => onReconnectEnvironment(selectedProject.environmentId)}
-        canSwitchThreadProvider
         onRespondToApproval={async () => {}}
         onSelectUserInputOption={() => {}}
         onChangeUserInputCustomAnswer={() => {}}

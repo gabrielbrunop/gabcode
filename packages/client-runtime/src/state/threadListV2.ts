@@ -293,7 +293,6 @@ export function layoutThreadListV2RowMenuActions<A extends ThreadListMenuAction>
     readonly organize?: readonly A[];
     readonly handOff?: readonly A[];
     readonly trailing?: readonly A[];
-    readonly destructive?: readonly A[];
   },
   resolve: M = mFallback,
 ): ThreadListMenuGroup<A>[] {
@@ -331,7 +330,6 @@ export function layoutThreadListV2RowMenuActions<A extends ThreadListMenuAction>
       },
       moreSubactions,
     ),
-    ...(input.destructive ?? []),
   ];
 }
 

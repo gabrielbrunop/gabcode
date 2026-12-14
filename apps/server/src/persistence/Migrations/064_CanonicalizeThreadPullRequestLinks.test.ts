@@ -46,7 +46,6 @@ const thread = (id: string) => ({
   worktreePath: null,
   activeProviderThreadId: null,
   lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: id },
-  forkedFrom: null,
   createdAt: updatedAt,
   updatedAt,
   archivedAt: null,

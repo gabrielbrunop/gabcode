@@ -74,10 +74,6 @@ export function useComposerMenuItems({
   pullRequestProjectId,
   pullRequestRepository,
   threadPullRequests,
-  sideChatAvailable,
-  sideChatDisabledReason,
-  freshSessionAvailable,
-  compactSlashCommandAvailable,
   slashCommandAtPromptStart,
   selectedProvider,
   selectedProviderSkills,
@@ -95,10 +91,6 @@ export function useComposerMenuItems({
   readonly pullRequestProjectId: ProjectId | null;
   readonly pullRequestRepository: string | null;
   readonly threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
-  readonly sideChatAvailable: boolean;
-  readonly sideChatDisabledReason: string | null;
-  readonly freshSessionAvailable: boolean;
-  readonly compactSlashCommandAvailable: boolean;
   readonly slashCommandAtPromptStart: boolean;
   readonly selectedProvider: ProviderDriverKind;
   readonly selectedProviderSkills: ServerProvider["skills"];
@@ -276,35 +268,6 @@ export function useComposerMenuItems({
           label: "/model",
           description: gt`Switch response model for this thread`,
         },
-        ...(sideChatAvailable
-          ? ([
-              {
-                id: "slash:side",
-                type: "slash-command",
-                command: "side",
-                label: "/side",
-                description: sideChatDisabledReason ?? gt`Ask a side question in a new side chat`,
-              },
-              {
-                id: "slash:btw",
-                type: "slash-command",
-                command: "btw",
-                label: "/btw",
-                description: sideChatDisabledReason ?? gt`Same as /side`,
-              },
-            ] as const)
-          : []),
-        ...(freshSessionAvailable
-          ? ([
-              {
-                id: "slash:clear",
-                type: "slash-command",
-                command: "clear",
-                label: "/clear",
-                description: gt`Start a fresh session; earlier messages stay visible`,
-              },
-            ] as const)
-          : []),
       ] satisfies ReadonlyArray<Extract<ComposerCommandItem, { type: "slash-command" }>>;
       const slashMenuSkills = getProviderSkillsForSlashMenu(
         selectedProviderSkills,
@@ -335,11 +298,9 @@ export function useComposerMenuItems({
           skill.description ??
           (skill.scope ? gt`${{ scope: skill.scope }} skill` : ""),
       }));
-      // T3's `/clear` replaces the provider's, which would clear a session T3 still treats as live.
+      // Every run starts a fresh provider session, so the provider's own history commands do nothing.
       const visibleProviderSlashCommandItems = providerSlashCommandItems.filter(
-        (item) =>
-          (item.command.name !== "compact" || compactSlashCommandAvailable) &&
-          (item.command.name !== "clear" || !freshSessionAvailable),
+        (item) => item.command.name !== "compact" && item.command.name !== "clear",
       );
       const slashCommandItems = slashCommandItemsForPromptPosition(
         [...builtInSlashCommandItems, ...visibleProviderSlashCommandItems, ...skillItems],

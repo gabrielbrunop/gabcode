@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "rea
 
 import { createPullRequestDiffFileContentsLoader } from "~/lib/diffFileContents";
 import { isEditableFocused } from "~/lib/editableFocus";
-import { isInSideChatPane } from "~/lib/sideChatPane";
+import { isInSideThreadPane } from "~/lib/sideThreadPane";
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useAtomCommand } from "~/state/use-atom-command";
 
@@ -92,7 +92,7 @@ export function GuideTour({
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const key = event.key.toLowerCase();
     if (key !== "j" && key !== "k") return;
-    if (isEditableFocused(event.target) || isInSideChatPane(event.target)) return;
+    if (isEditableFocused(event.target) || isInSideThreadPane(event.target)) return;
     const floatingLayer =
       event.target instanceof Element
         ? event.target.closest(

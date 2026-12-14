@@ -77,7 +77,7 @@ import { MACHINE_SYMBOLS } from "../settings/EnvironmentRows.tsx";
 import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import { openAppLink } from "../../navigation/rootNavigation.ts";
 import { randomUUID } from "../../platform/native.ts";
-import { addComposerDraftRecord, setFreshSessionPending } from "../../state/composerDrafts.ts";
+import { addComposerDraftRecord } from "../../state/composerDrafts.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { pullRequests } from "../../state/forge.ts";
 import { peerLinkEnvironment } from "../../state/peerLinks.ts";
@@ -112,7 +112,7 @@ type CommandItem =
       readonly id: string;
       /** T3's own commands, which the composer runs rather than sends. */
       readonly type: "command";
-      readonly command: "side" | "btw" | "clear" | "usage";
+      readonly command: "usage";
       readonly label: string;
       readonly description: string;
     }
@@ -279,7 +279,7 @@ function slashItems(input: {
     : [];
   const skills = input.provider ? resolveProviderSkillsForCwd(input.provider, input.cwd) : [];
   const visibleSkills = getProviderSkillsForSlashMenu(skills, true);
-  const local = (command: "side" | "btw" | "clear" | "usage", description: string) => {
+  const local = (command: "usage", description: string) => {
     if (command.includes(query)) {
       items.push({
         id: `cmd:${command}`,
@@ -290,14 +290,7 @@ function slashItems(input: {
       });
     }
   };
-  // Providers expand commands only at the start of a message, and T3's own run only there too.
-  if (input.atPromptStart && input.local.sideChatUnavailableReason === null) {
-    local("side", resolve(msg("Ask a side question in a new side chat")));
-    local("btw", resolve(msg("Same as /side")));
-  }
-  if (input.atPromptStart && input.local.offersFreshSession) {
-    local("clear", resolve(msg("Start a fresh session")));
-  }
+  // Providers expand commands only at the start of a message.
   if (input.atPromptStart && input.provider) {
     const commands = getProviderSlashCommandsForSlashMenu(
       resolveProviderSlashCommandsForCwd(input.provider, input.cwd),
@@ -306,13 +299,11 @@ function slashItems(input: {
     );
     for (const command of commands) {
       if (!command.name.toLowerCase().includes(query)) continue;
-      if (command.name === "clear" && input.local.offersFreshSession) continue;
       // Opens the Usage tab; sent as text, the provider would not know it.
       if (command.name === USAGE_LIMITS_COMMAND.name) {
         if (input.local.offersUsageLimits) local("usage", command.description ?? "");
         continue;
       }
-      if (command.name === "compact" && !input.local.hasCompactableConversation) continue;
       if (!input.hasThread && input.provider.driver === "codex" && command.name === "feedback") {
         continue;
       }
@@ -441,7 +432,7 @@ function modelItems(
 function replacementFor(item: CommandItem): string {
   switch (item.type) {
     case "command":
-      return item.command === "side" || item.command === "btw" ? `/${item.command} ` : "";
+      return "";
     case "thread":
     case "environment":
     case "pull-request":
@@ -882,9 +873,6 @@ function MenuPopover(props: {
     }
     props.onEdit(trigger, replacementFor(item));
     if (item.type === "model-picker") openModelPicker(props.threadRef);
-    if (item.type === "command" && item.command === "clear") {
-      setFreshSessionPending(props.draftKey, true);
-    }
     if (item.type === "command" && item.command === "usage") openAppLink({ kind: "usage" });
   };
   return (

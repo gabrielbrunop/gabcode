@@ -51,7 +51,6 @@ describe("ThreadPullRequestServiceV2 reads", () => {
       worktreePath: null,
       activeProviderThreadId: null,
       lineage: { rootThreadId: threadId, parentThreadId: null, relationshipToParent: null },
-      forkedFrom: null,
       createdBy: "user",
       creationSource: "web",
       activeRunId: null,

@@ -7,7 +7,6 @@ import {
   type McpAppToolInfo,
   type McpAppToolInfoInput,
   type McpAppUpdateModelContextInput,
-  type OrchestrationV2AppThread,
   type ThreadId,
   type TurnItemId,
 } from "@t3tools/contracts";
@@ -164,30 +163,12 @@ const make = Effect.gen(function* () {
       .pipe(Effect.mapError(adapterFailure(input.threadId)));
   });
 
-  const descendsFrom = Effect.fn("McpAppRequests.descendsFrom")(function* (
-    threadId: ThreadId,
-    ancestorId: ThreadId,
-  ) {
-    const seen = new Set<ThreadId>();
-    let current: ThreadId | null = threadId;
-    while (current !== null && !seen.has(current)) {
-      if (current === ancestorId) return true;
-      seen.add(current);
-      const records: { readonly thread: OrchestrationV2AppThread } = yield* threadManagement
-        .getThreadRecords(current, [])
-        .pipe(Effect.mapError((cause) => fail(threadId, "request-failed", cause)));
-      const { lineage } = records.thread;
-      current = lineage.relationshipToParent === "fork" ? lineage.parentThreadId : null;
-    }
-    return false;
-  });
-
   const updateModelContext = Effect.fn("McpAppRequests.updateModelContext")(function* (
     input: McpAppUpdateModelContextInput,
   ) {
     const { app } = yield* resolveApp(input);
-    // Context belongs only to the app's thread or its descendants.
-    if (!(yield* descendsFrom(input.conversationThreadId, input.threadId))) {
+    // Context belongs only to the app's own thread.
+    if (input.conversationThreadId !== input.threadId) {
       return yield* fail(input.threadId, "not-an-app");
     }
     const texts: Array<string> = [];

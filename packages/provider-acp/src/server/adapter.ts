@@ -75,7 +75,6 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
-import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpProtocol from "effect-acp/protocol";
@@ -180,8 +179,6 @@ const ACP_OPEN_REPLY_QUIET_LIMIT: Duration.Input = "2 minutes";
 // An agent shutting down can answer its prompt `cancelled` just before its process exits.
 const ACP_UNREQUESTED_CANCEL_EXIT_GRACE: Duration.Input = "3 seconds";
 const ACP_BUSY_PROMPT_RETRY_INTERVAL: Duration.Input = "1 second";
-// Agents such as omp advertise a loaded session's commands shortly after answering session/load.
-const ACP_LOADED_COMMANDS_WAIT: Duration.Input = "2 seconds";
 const ACP_PROMPT_INACTIVITY_SLICE_MILLIS = 60_000;
 const ACP_HOST_SLEEP_TOLERANCE_MILLIS = 10_000;
 
@@ -368,17 +365,13 @@ class AcpModelSelectionError extends Schema.TaggedError<AcpModelSelectionError>(
 }
 
 const isAcpModelSelectionError = Schema.is(AcpModelSelectionError);
-const isProviderCompactionUnsupportedError = Schema.is(
-  ProviderAdapter.ProviderCompactionUnsupportedError,
-);
 
 /**
  * Turn-start refusals that leave the session usable. Other start failures, such as a session that
  * cannot be reopened or a setup step that fails, can mean the agent lost the session, so the
  * server keeps its recovery for them.
  */
-const refusedWithSessionIntact = (cause: unknown) =>
-  isAcpModelSelectionError(cause) || isProviderCompactionUnsupportedError(cause);
+const refusedWithSessionIntact = (cause: unknown) => isAcpModelSelectionError(cause);
 
 /** A prompt-steered turn spans several prompts, each reporting its own usage. */
 function addAcpUsage(
@@ -695,9 +688,6 @@ export interface AcpAdapterV2Flavor {
     readonly entries: ReadonlyArray<AcpSubagentTranscriptEntry>;
     readonly model?: string | undefined;
   }>;
-  readonly supportsCompaction?: boolean;
-  /** Sends `/compact` as a prompt, only to sessions whose advertised commands include `compact`. */
-  readonly compactViaAdvertisedCommand?: boolean;
   /**
    * Native steering: `send` queues a message into the running turn and returns the
    * agent's id for it, which `injectedSteerId` reads from the update that delivers it.
@@ -731,35 +721,6 @@ export interface AcpAdapterV2Flavor {
    * an in-flight reply before starting a steered prompt.
    */
   readonly promptSteerBoundary?: () => AcpPromptSteerBoundary;
-  /**
-   * Native fork from an earlier turn. `nativeTurnId` reads the agent's id for a running
-   * turn's prompt, which the turn keeps as its native ref; forking from that turn sends
-   * `forkMeta(id)` as the `session/fork` `_meta`.
-   */
-  readonly forkFromTurn?: {
-    readonly supported: (
-      initializeResult: AcpSessionRuntime.AcpSessionRuntimeStartResult["initializeResult"],
-    ) => boolean;
-    readonly nativeTurnId: (
-      notification: EffectAcpSchema.SessionNotification,
-    ) => string | undefined;
-    readonly forkMeta: (
-      nativeTurnId: string,
-    ) => NonNullable<EffectAcpSchema.ForkSessionRequest["_meta"]>;
-  };
-  /**
-   * Compacts with the agent's own request, for agents that answer a `/compact` prompt as chat.
-   * Compaction is refused when `supported` rejects the running agent's `initialize` result.
-   */
-  readonly compactSession?: {
-    readonly supported: (
-      initializeResult: AcpSessionRuntime.AcpSessionRuntimeStartResult["initializeResult"],
-    ) => boolean;
-    readonly compact: (
-      runtime: AcpSessionRuntime.AcpSessionRuntime["Service"],
-      sessionId: string,
-    ) => Effect.Effect<void, EffectAcpErrors.AcpError>;
-  };
   readonly runtimeHarness?: string;
   readonly registerExtensions?: (
     context: AcpAdapterV2ExtensionContext,
@@ -1055,17 +1016,12 @@ export const AcpProviderCapabilitiesV2 = {
   sessions: {
     supportsMultipleProviderThreadsPerSession: false,
     supportsModelSwitchInSession: false,
-    supportsProviderSwitchingViaHandoff: true,
     supportsRuntimeModeSwitchInSession: false,
     pendingRequestsSurviveRestart: false,
   },
   threads: {
     canCreateEmptyThread: true,
     canReadThreadSnapshot: false,
-    canRollbackThread: true,
-    canForkThread: false,
-    canForkFromTurn: false,
-    canForkFromSubagentThread: false,
     exposesNativeThreadId: true,
   },
   turns: {
@@ -1116,24 +1072,16 @@ export const AcpProviderCapabilitiesV2 = {
     emitsSubagentLifecycle: false,
     canWaitForSubagents: false,
     canCloseSubagents: false,
-    canForkSubagentThread: false,
   },
   context: {
     acceptsSystemContext: false,
     acceptsDeveloperContext: false,
     acceptsSyntheticUserContext: true,
     canGenerateSummaries: true,
-    canConsumeHandoffSummaries: true,
-    supportsDeltaHandoff: true,
-    supportsFullThreadHandoff: true,
-    maxRecommendedHandoffChars: null,
   },
   checkpointing: {
     appCanCheckpointFilesystem: true,
     supportsNestedCheckpointScopes: true,
-    // ACP lacks truncation; rollback starts a fresh agent session and turn start replays the kept history.
-    providerCanRollbackConversation: false,
-    providerRollbackReturnsSnapshot: true,
     providerCanReadConversationSnapshot: false,
   },
   identity: {
@@ -1156,61 +1104,17 @@ function canSwitchModelInSession(
 
 const STEER_DELIVERY_BOUND = "2 seconds";
 
-/**
- * `session/fork` `_meta` for a fork from `providerTurnId`: none for the session head,
- * the flavor's meta for a turn the agent named, or `null` when the agent can't fork there.
- */
-function forkFromTurnMetaFor(input: {
-  readonly driver: ProviderDriverKind;
-  readonly flavor: Pick<AcpAdapterV2Flavor, "forkFromTurn">;
-  readonly canForkFromTurn: boolean;
-  readonly forkInput: ProviderAdapter.ProviderAdapterV2ForkThreadInput;
-}): NonNullable<EffectAcpSchema.ForkSessionRequest["_meta"]> | undefined | null {
-  const { forkInput } = input;
-  if (forkInput.providerTurnId === undefined) return undefined;
-  const turns = (forkInput.sourceProviderTurns ?? []).filter(
-    (turn) => turn.providerThreadId === forkInput.sourceProviderThread.id,
-  );
-  const target = turns.find((turn) => turn.id === forkInput.providerTurnId);
-  if (target === undefined) return null;
-  if (turns.every((turn) => turn.ordinal <= target.ordinal)) return undefined;
-  const ref = target.nativeTurnRef;
-  if (
-    input.flavor.forkFromTurn === undefined ||
-    !input.canForkFromTurn ||
-    ref === null ||
-    ref.driver !== input.driver ||
-    ref.strength !== "strong" ||
-    ref.nativeId === null
-  ) {
-    return null;
-  }
-  return input.flavor.forkFromTurn.forkMeta(ref.nativeId);
-}
-
-function isCompactionMessage(message: ProviderAdapter.ProviderAdapterV2TurnMessage): boolean {
-  return message.text.trim() === "/compact" && message.attachments.length === 0;
-}
-
-/** `/compact`, optionally followed by preservation instructions that some agents accept. */
-function isCompactCommand(message: ProviderAdapter.ProviderAdapterV2TurnMessage): boolean {
-  return /^\/compact(?:\s|$)/.test(message.text.trim()) && message.attachments.length === 0;
-}
-
 function negotiatedCapabilities(
   base: OrchestrationV2ProviderCapabilities,
   started: AcpSessionRuntime.AcpSessionRuntimeStartResult,
   modelOptionArrivesLate: boolean,
-  forksFromTurn: boolean,
   steersWithPrompt: boolean,
 ): OrchestrationV2ProviderCapabilities {
   const agent = started.initializeResult.agentCapabilities ?? {};
-  const session = agent.sessionCapabilities;
   const setup = started.sessionSetupResult;
   const canSwitchModel =
     modelOptionArrivesLate || canSwitchModelInSession(setup.configOptions, setup.models);
   const canLoad = agent.loadSession === true;
-  const canFork = session?.fork != null;
   return {
     ...base,
     sessions: {
@@ -1220,8 +1124,6 @@ function negotiatedCapabilities(
     threads: {
       ...base.threads,
       canReadThreadSnapshot: canLoad,
-      canForkThread: canFork,
-      canForkFromTurn: canFork && forksFromTurn,
     },
     turns: {
       ...base.turns,
@@ -1449,7 +1351,6 @@ function makeProviderThread(input: {
   readonly providerSessionId: OrchestrationV2ProviderThread["providerSessionId"];
   readonly nativeThreadId: string;
   readonly ownerNodeId?: OrchestrationV2ProviderThread["ownerNodeId"];
-  readonly forkedFrom?: OrchestrationV2ProviderThread["forkedFrom"];
   readonly itemIdentityVersion?: 2;
   readonly now: DateTime.Utc;
 }): OrchestrationV2ProviderThread {
@@ -1473,8 +1374,6 @@ function makeProviderThread(input: {
     status: "idle",
     firstRunOrdinal: null,
     lastRunOrdinal: null,
-    handoffIds: [],
-    forkedFrom: input.forkedFrom ?? null,
     contextUsage: null,
     nativeMetadata:
       input.itemIdentityVersion === undefined
@@ -2198,8 +2097,6 @@ interface ActiveAcpTurn {
   unsettledReplyVerifyFiber: Fiber.Fiber<void> | undefined;
   /** `replyEndsWithUsageUpdate`: output arrived and its closing `usage_update` has not. */
   replyOpen: boolean;
-  /** The agent's own id for this turn's prompt, from `forkFromTurn.nativeTurnId`. */
-  nativePromptId: string | undefined;
   /** Clock millis of the prompt's last progress, for `promptInactivityTimeout`. */
   lastProgressAt: number;
   lastBackgroundProgressTokens: ReadonlyArray<string> | undefined;
@@ -3178,13 +3075,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             currentTurn.appContextCommittedSequence.clear();
           }
         });
-        const advertisedCommandNames = yield* SubscriptionRef.make(
-          new Map<string, ReadonlySet<string>>(),
-        );
-        const compactsContext =
-          flavor.supportsCompaction === true ||
-          flavor.compactSession !== undefined ||
-          flavor.compactViaAdvertisedCommand === true;
         const runtimeRestartRequired = yield* Ref.make(false);
         const runtimeTeardownState = yield* Ref.make<AcpRuntimeTeardownState>({ _tag: "Idle" });
         const runtimeCallbackGeneration = yield* Ref.make(0);
@@ -5700,10 +5590,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               providerSessionId: input.providerSessionId,
               nativeThreadId: childSessionId,
               ...(itemIdentityVersion === undefined ? {} : { itemIdentityVersion }),
-              forkedFrom: {
-                providerThreadId: context.input.providerThread.id,
-                providerTurnId: context.providerTurnId,
-              },
               now,
             });
             subagent.task = { ...subagent.task, providerThreadId: providerThread.id };
@@ -9315,13 +9201,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 return;
               }
               yield* notePromptProgress(rawNotification);
-              const nativePromptId = flavor.forkFromTurn?.nativeTurnId(rawNotification);
-              if (nativePromptId !== undefined) {
-                const context = yield* Ref.get(activeTurn);
-                if (context !== null && context.nativeThreadId === rawNotification.sessionId) {
-                  context.nativePromptId ??= nativePromptId;
-                }
-              }
               const injectedSteerId = flavor.steering?.injectedSteerId?.(rawNotification);
               if (injectedSteerId !== undefined) {
                 yield* Deferred.succeed(steerInjection(injectedSteerId), undefined);
@@ -9342,16 +9221,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                       clientTerminals.readOutputSnapshot,
                     );
               if (notification.update.sessionUpdate === "available_commands_update") {
-                const sessionId = rawNotification.sessionId;
                 const advertisedCommands = notification.update.availableCommands;
-                yield* SubscriptionRef.update(advertisedCommandNames, (current) => {
-                  const updated = new Map(current);
-                  updated.set(
-                    sessionId,
-                    new Set(advertisedCommands.map((command) => command.name.trim().toLowerCase())),
-                  );
-                  return updated;
-                });
                 yield* flavor.onAvailableCommandsUpdate?.(advertisedCommands) ?? Effect.void;
               }
               if (
@@ -10381,7 +10251,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           yield* readCapabilities,
           started,
           flavor.modelOptionArrivesLate === true,
-          flavor.forkFromTurn?.supported(started.initializeResult) === true,
           steersWithPrompt,
         );
         const canLoadSession = started.initializeResult.agentCapabilities?.loadSession === true;
@@ -10851,10 +10720,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           providerThreadId: context.input.providerThread.id,
           nodeId: context.input.rootNodeId,
           runAttemptId: context.input.attemptId,
-          nativeTurnRef:
-            context.nativePromptId === undefined
-              ? { driver, nativeId: context.nativeTurnId, strength: "weak" }
-              : { driver, nativeId: context.nativePromptId, strength: "strong" },
+          nativeTurnRef: { driver, nativeId: context.nativeTurnId, strength: "weak" },
           ordinal: context.input.providerTurnOrdinal,
           status,
           startedAt: context.startedAt,
@@ -11069,50 +10935,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           if (settledStatus !== "failed") {
             yield* emitProviderRetry(context, settledStatus);
           }
-          if (
-            compactsContext &&
-            isCompactCommand(context.input.message) &&
-            settledStatus === "completed"
-          ) {
-            yield* markSessionCompacted(context.nativeThreadId);
-          }
           const now = yield* DateTime.now;
-          if (
-            compactsContext &&
-            isCompactionMessage(context.input.message) &&
-            settledStatus === "completed" &&
-            !context.tools.keys().some((id) => id.startsWith("acp-compaction:"))
-          ) {
-            context.contextUsage = null;
-            yield* Ref.update(contextUsageBySessionId, (current) => {
-              const updated = new Map(current);
-              updated.delete(context.nativeThreadId);
-              return updated;
-            });
-            const nativeItemId = `${context.nativeTurnId}:compaction`;
-            yield* emitProviderEvent({
-              type: "turn_item.updated",
-              driver,
-              turnItem: {
-                id: idAllocator.derive.turnItemFromProviderItem({ driver, nativeItemId }),
-                threadId: context.input.threadId,
-                runId: context.input.runId,
-                nodeId: context.input.rootNodeId,
-                providerThreadId: context.input.providerThread.id,
-                providerTurnId: context.providerTurnId,
-                nativeItemRef: { driver, nativeId: nativeItemId, strength: "weak" },
-                parentItemId: null,
-                ordinal: yield* resolveItemOrdinal(context, nativeItemId),
-                type: "compaction",
-                driver,
-                status: "completed",
-                title: "Context compacted",
-                startedAt: context.startedAt,
-                completedAt: now,
-                updatedAt: now,
-              },
-            });
-          }
           yield* reportAgentModeChanges(context.input.threadId);
           const executedModel =
             flavor.executedModel === undefined
@@ -11905,7 +11728,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                   readonly sequence: number;
                 }
               | undefined;
-            readonly compactSession: AcpAdapterV2Flavor["compactSession"];
           },
         ): Effect.Effect<void> => {
           const sequence = ++context.promptSequence;
@@ -11950,10 +11772,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 Effect.gen(function* () {
                   // Record delivery only for this runtime: a replacement can reuse the session id.
                   // Grok cancels locally, refusals discard the prompt, and errors need a retry.
-                  // Native compaction sends no prompt, and the compacted session needs the notes.
-                  if (settle.compactSession !== undefined) {
-                    yield* markSessionCompacted(context.nativeThreadId);
-                  } else if (
+                  if (
                     result.stopReason !== "cancelled" &&
                     result.stopReason !== "refusal" &&
                     result.stopReason !== "error"
@@ -12273,31 +12092,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 yield* Ref.set(activeInteractionMode, turnInput.runtimePolicy.interactionMode);
               }
             }
-            // Checked after activation: a loaded session advertises its own commands.
-            const compactionSetup = yield* Ref.get(activeSessionSetup);
-            const sessionCommandNames =
-              flavor.compactViaAdvertisedCommand === true && isCompactionMessage(turnInput.message)
-                ? yield* SubscriptionRef.changes(advertisedCommandNames).pipe(
-                    Stream.map((names) => names.get(requestedSessionId)),
-                    Stream.filter((names) => names !== undefined),
-                    Stream.runHead,
-                    Effect.timeoutOption(ACP_LOADED_COMMANDS_WAIT),
-                    Effect.map(Option.flatten),
-                  )
-                : Option.none<ReadonlySet<string>>();
-            if (
-              isCompactionMessage(turnInput.message) &&
-              ((flavor.compactViaAdvertisedCommand === true &&
-                !Option.exists(sessionCommandNames, (names) => names.has("compact"))) ||
-                (flavor.compactSession !== undefined &&
-                  (compactionSetup === null ||
-                    !flavor.compactSession.supported(compactionSetup.initializeResult))))
-            ) {
-              return yield* new ProviderAdapter.ProviderCompactionUnsupportedError({
-                driver,
-                providerThreadId: turnInput.providerThread.id,
-              });
-            }
             yield* validateModelSelection(turnInput.modelSelection);
             yield* Ref.set(lastTurnRoute, {
               threadId: turnInput.threadId,
@@ -12456,7 +12250,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               unsettledReplyVerifyGeneration: 0,
               unsettledReplyVerifyFiber: undefined,
               replyOpen: false,
-              nativePromptId: undefined,
               lastProgressAt: 0,
               lastBackgroundProgressTokens: undefined,
               inactivityWatchdog: undefined,
@@ -12668,9 +12461,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 promptDispatched,
               ).pipe(Effect.forkIn(sessionScope));
             }
-            const compactSession = isCompactionMessage(turnInput.message)
-              ? flavor.compactSession
-              : undefined;
             const initialAppContext =
               promptParts !== null && promptParts.appContextEntries.length > 0
                 ? {
@@ -12684,24 +12474,16 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             yield* followPrompt(
               context,
               (superseded) =>
-                compactSession === undefined
-                  ? sendPromptWhenIdle(
-                      context,
-                      () => runtime.prompt({ prompt: promptParts!.prompt }, promptOptions),
-                      superseded,
-                    )
-                  : Deferred.succeed(context.promptDispatched, undefined).pipe(
-                      Effect.andThen(compactSession.compact(runtime, requestedSessionId)),
-                      Effect.as({
-                        stopReason: "end_turn",
-                      } satisfies EffectAcpSchema.PromptResponse),
-                    ),
+                sendPromptWhenIdle(
+                  context,
+                  () => runtime.prompt({ prompt: promptParts!.prompt }, promptOptions),
+                  superseded,
+                ),
               {
                 generation: promptGeneration,
                 checkPromptOutcome,
                 promptParts,
                 appContext: initialAppContext,
-                compactSession,
               },
             ).pipe(Effect.forkIn(sessionScope));
           },
@@ -12983,7 +12765,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                       checkPromptOutcome,
                       promptParts: null,
                       appContext: steerAppContext,
-                      compactSession: undefined,
                     },
                   ).pipe(Effect.forkIn(sessionScope));
                   yield* Deferred.succeed(released, undefined);
@@ -13308,18 +13089,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               ),
           ),
           startTurn,
-          ...(compactsContext
-            ? {
-                compactThread: Effect.fn("AcpAdapterV2.compactThread")(function* (
-                  turnInput: ProviderAdapter.ProviderAdapterV2TurnInput,
-                ) {
-                  return yield* startTurn({
-                    ...turnInput,
-                    message: { ...turnInput.message, text: "/compact" },
-                  });
-                }),
-              }
-            : {}),
           steerTurn: Effect.fn("AcpAdapterV2.steerTurn")(
             function* (turnInput) {
               if (steersWithPrompt) return yield* steerWithPrompt(turnInput);
@@ -13953,144 +13722,6 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                     new ProviderAdapter.ProviderAdapterReadThreadSnapshotError({
                       driver,
                       providerThreadId: snapshotInput.providerThread.id,
-                      cause,
-                    }),
-                ),
-              ),
-          ),
-          rollbackThread: (rollbackInput) =>
-            runtimeTransitionPermit
-              .withPermit(
-                Effect.gen(function* () {
-                  const currentTurn = yield* Ref.get(activeTurn);
-                  if (currentTurn !== null) {
-                    return yield* new ProviderAdapter.ProviderAdapterProtocolError({
-                      driver,
-                      detail: `Cannot roll back ACP provider thread ${rollbackInput.providerThread.id} while turn ${currentTurn.providerTurnId} is active`,
-                    });
-                  }
-                  yield* awaitRuntimeTeardown();
-                  itemIdentityVersion = 2;
-                  prepareTerminalEnvironment(
-                    yield* readMcpContext(rollbackInput.providerThread.appThreadId),
-                  );
-                  const replacement = yield* startFreshSession(
-                    rollbackInput.providerThread.appThreadId,
-                  ).pipe(Effect.retry({ times: 1 }));
-                  const now = yield* DateTime.now;
-                  return {
-                    providerThread: {
-                      ...rollbackInput.providerThread,
-                      nativeThreadRef: {
-                        driver,
-                        nativeId: replacement.sessionId,
-                        strength: "strong" as const,
-                      },
-                      nativeConversationHeadRef: null,
-                      nativeMetadata: {
-                        ...rollbackInput.providerThread.nativeMetadata,
-                        itemIdentityVersion: 2 as const,
-                      },
-                      status: "idle" as const,
-                      updatedAt: now,
-                    },
-                    messages: [],
-                    runtimeRequests: [],
-                  };
-                }),
-              )
-              .pipe(
-                Effect.mapError(
-                  (cause) =>
-                    new ProviderAdapter.ProviderAdapterRollbackThreadError({
-                      driver,
-                      providerThreadId: rollbackInput.providerThread.id,
-                      checkpointId: rollbackInput.target.checkpointId,
-                      cause,
-                    }),
-                ),
-              ),
-          forkThread: Effect.fn("AcpAdapterV2.forkThread")(
-            function* (forkInput) {
-              return yield* runtimeTransitionPermit.withPermit(
-                Effect.gen(function* () {
-                  yield* awaitRuntimeTeardown();
-                  useProviderThreadIdentity(forkInput.sourceProviderThread);
-                  yield* restartRuntimeAfterTeardownIfRequired(
-                    forkInput.sourceProviderThread.appThreadId,
-                  ).pipe(Effect.ensuring(Effect.suspend(() => reportStartupPhase(undefined))));
-                  if (!capabilities.threads.canForkThread) {
-                    return yield* new ProviderAdapter.ProviderAdapterProtocolError({
-                      driver,
-                      detail: "ACP driver did not negotiate session/fork",
-                    });
-                  }
-                  const forkMeta = forkFromTurnMetaFor({
-                    driver,
-                    flavor,
-                    canForkFromTurn: capabilities.threads.canForkFromTurn,
-                    forkInput,
-                  });
-                  if (forkMeta === null) {
-                    return yield* new ProviderAdapter.ProviderAdapterProtocolError({
-                      driver,
-                      detail: "ACP session/fork can only fork the current session head",
-                    });
-                  }
-                  const sourceSessionId = yield* nativeThreadId(
-                    driver,
-                    forkInput.sourceProviderThread,
-                  );
-                  const mcpContext = yield* readMcpContext(forkInput.targetThreadId);
-                  prepareTerminalEnvironment(mcpContext);
-                  const forked = yield* runtime.forkSession(
-                    sourceSessionId,
-                    acpMcpActivation(mcpContext),
-                    forkMeta,
-                  );
-                  rememberTerminalEnvironment(
-                    forked.sessionId,
-                    yield* readMcpContext(forkInput.targetThreadId),
-                  );
-                  yield* Ref.set(activeSessionId, forked.sessionId);
-                  yield* setActiveSessionSetup(forked);
-                  yield* Ref.set(activeSelection, null);
-                  yield* Ref.set(activeInteractionMode, null);
-                  itemIdentityVersion = 2;
-                  const now = yield* DateTime.now;
-                  const providerThread = makeProviderThread({
-                    driver,
-                    providerInstanceId: options.instanceId,
-                    idAllocator,
-                    appThreadId: forkInput.targetThreadId,
-                    providerSessionId: input.providerSessionId,
-                    nativeThreadId: forked.sessionId,
-                    itemIdentityVersion: 2,
-                    ...(forkInput.ownerNodeId === undefined
-                      ? {}
-                      : { ownerNodeId: forkInput.ownerNodeId }),
-                    forkedFrom: {
-                      providerThreadId: forkInput.sourceProviderThread.id,
-                      ...(forkInput.providerTurnId === undefined
-                        ? {}
-                        : { providerTurnId: forkInput.providerTurnId }),
-                    },
-                    now,
-                  });
-                  yield* Ref.update(providerThreadByNativeSessionId, (current) =>
-                    new Map(current).set(forked.sessionId, providerThread),
-                  );
-                  return providerThread;
-                }),
-              );
-            },
-            (effect, forkInput) =>
-              effect.pipe(
-                Effect.mapError(
-                  (cause) =>
-                    new ProviderAdapter.ProviderAdapterForkThreadError({
-                      driver,
-                      providerThreadId: forkInput.sourceProviderThread.id,
                       cause,
                     }),
                 ),

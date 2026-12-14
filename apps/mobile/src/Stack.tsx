@@ -73,7 +73,6 @@ import { ThreadPullRequestsSheet } from "./features/threads/ThreadPullRequestsSh
 import { ThreadAgentsSheet } from "./features/threads/ThreadAgentsSheet";
 import { LinkedThreadSheet } from "./features/threads/LinkedThreadSheet";
 import { ThreadGuestShareSheet } from "./features/threads/ThreadGuestShareSheet";
-import { ThreadWorkspaceSheet } from "./features/threads/ThreadWorkspaceSheet";
 import { ThreadHandoffSheet } from "./features/threads/ThreadHandoffSheet";
 import { ThreadBackgroundWorkSheet } from "./features/threads/ThreadBackgroundWorkSheet";
 import { ThreadQueueSheet } from "./features/threads/ThreadQueueControl";
@@ -848,10 +847,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
     ThreadWorkspaceFolder: createNativeStackScreen({
       screen: ThreadWorkspaceFolderRoute,
       options: pageRoute(),
-    }),
-    ThreadWorkspace: createNativeStackScreen({
-      screen: ThreadWorkspaceSheet,
-      options: sheetRoute({ detent: 0.62, androidMaxDetent: 0.9 }),
     }),
     ThreadHandoff: createNativeStackScreen({
       screen: ThreadHandoffSheet,

@@ -134,10 +134,6 @@ rl.on("line", (line) => {
     send({ type: "response", id: req.id, ok: true, result: req.runId === "run-worker-1" });
     return;
   }
-  if (req.type === "rewindAfterRun") {
-    send({ type: "response", id: req.id, ok: true, result: null });
-    return;
-  }
   if (req.type === "textGenerate" && mode === "hang-text") {
     send({ type: "protocolLog", providerSessionId: "provider-session-worker-test", event: { direction: "incoming", stage: "decoded", payload: { type: "run.started", runId: "text", agentId: "text" } } });
     return;
@@ -347,7 +343,6 @@ describe("CursorAgentSdkProcessRunner", () => {
           assert.deepEqual(usage, { usedTokens: 120, maxTokens: 1000 });
           assert.isTrue(yield* session.runCheckpointed!("run-worker-1"));
           assert.isFalse(yield* session.runCheckpointed!("other"));
-          yield* session.rewindAfterRun!("run-worker-1");
           yield* session.close;
           assert.isFalse(session.isAlive?.());
 

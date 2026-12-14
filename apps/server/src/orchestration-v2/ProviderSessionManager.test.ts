@@ -364,7 +364,6 @@ function makeThreadCreatedEvent(input: {
               relationshipToParent: "subagent",
               rootThreadId: input.delegatedBy,
             },
-      forkedFrom: null,
       createdAt: input.now,
       updatedAt: input.now,
       archivedAt: null,
@@ -411,8 +410,6 @@ function makeProviderThread(input: {
     status: "idle",
     firstRunOrdinal: null,
     lastRunOrdinal: null,
-    handoffIds: [],
-    forkedFrom: null,
     createdAt: input.now,
     updatedAt: input.now,
   };
@@ -590,7 +587,6 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
             })).pipe(Effect.as(threadInput.providerThread)),
           startTurn: () => options.startTurn ?? Effect.void,
           resumeTurn: () => options.startTurn ?? Effect.void,
-          compactThread: () => options.startTurn ?? Effect.void,
           steerTurn: () => Effect.void,
           interruptTurn: () =>
             Ref.update(state, (current) => ({
@@ -620,8 +616,6 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
             ),
           respondToRuntimeRequest: () => Effect.void,
           readThreadSnapshot: () => unimplemented("readThreadSnapshot unused in test"),
-          rollbackThread: () => unimplemented("rollbackThread unused in test"),
-          forkThread: () => unimplemented("forkThread unused in test"),
         } satisfies ProviderAdapter.ProviderAdapterV2SessionRuntime;
       }),
   });

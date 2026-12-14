@@ -1,0 +1,96 @@
+import * as Schema from "effect/Schema";
+
+import { MessageId, ThreadId } from "./baseSchemas.ts";
+
+/** `shared` reaches every project; any other value is a project's id. */
+export const MemoryPinScope = Schema.String;
+export type MemoryPinScope = typeof MemoryPinScope.Type;
+
+export const MemoryPinState = Schema.Literals(["full", "title", "archived", "removed"]);
+export type MemoryPinState = typeof MemoryPinState.Type;
+
+export const MemoryPin = Schema.Struct({
+  id: Schema.String,
+  text: Schema.String,
+  title: Schema.String,
+  scope: MemoryPinScope,
+  sourceSeq: Schema.NullOr(Schema.Number),
+  createdAt: Schema.Number,
+  lastUsedAt: Schema.Number,
+  state: MemoryPinState,
+});
+export type MemoryPin = typeof MemoryPin.Type;
+
+export const MemoryPinSuggestion = Schema.Struct({
+  id: Schema.String,
+  edit: Schema.Literals(["add", "replace", "remove"]),
+  pinId: Schema.NullOr(Schema.String),
+  text: Schema.NullOr(Schema.String),
+  title: Schema.NullOr(Schema.String),
+  scope: MemoryPinScope,
+  sourceSeq: Schema.Number,
+  at: Schema.Number,
+});
+export type MemoryPinSuggestion = typeof MemoryPinSuggestion.Type;
+
+/** A likely secret found in an entry; the preview shows its start, never all of it. */
+export const MemorySuspectedSecret = Schema.Struct({
+  id: Schema.String,
+  seq: Schema.Number,
+  sessionId: Schema.String,
+  label: Schema.String,
+  preview: Schema.String,
+});
+export type MemorySuspectedSecret = typeof MemorySuspectedSecret.Type;
+
+export const MemorySnapshot = Schema.Struct({
+  pins: Schema.Array(MemoryPin),
+  suggestions: Schema.Array(MemoryPinSuggestion),
+  secrets: Schema.Array(MemorySuspectedSecret),
+});
+export type MemorySnapshot = typeof MemorySnapshot.Type;
+
+export const MemorySubscribeInput = Schema.Struct({});
+export type MemorySubscribeInput = typeof MemorySubscribeInput.Type;
+
+/** Pin changes and redactions are the user's alone (DESIGN 3.8, 3.9), so only frontends send these. */
+export const MemoryActInput = Schema.Union([
+  Schema.Struct({
+    action: Schema.Literal("answer"),
+    suggestionId: Schema.String,
+    accept: Schema.Boolean,
+    text: Schema.optional(Schema.String),
+    title: Schema.optional(Schema.String),
+    scope: Schema.optional(MemoryPinScope),
+  }),
+  Schema.Struct({
+    action: Schema.Literal("pin_message"),
+    threadId: ThreadId,
+    messageId: MessageId,
+    scope: Schema.Literals(["shared", "project"]),
+    text: Schema.optional(Schema.String),
+    title: Schema.optional(Schema.String),
+  }),
+  Schema.Struct({
+    action: Schema.Literal("pin"),
+    text: Schema.String,
+    title: Schema.optional(Schema.String),
+    scope: MemoryPinScope,
+  }),
+  Schema.Struct({ action: Schema.Literal("remove"), pinId: Schema.String }),
+  Schema.Struct({ action: Schema.Literal("restore"), pinId: Schema.String }),
+  Schema.Struct({ action: Schema.Literal("redact_secret"), secretId: Schema.String }),
+  Schema.Struct({ action: Schema.Literal("keep_secret"), secretId: Schema.String }),
+  Schema.Struct({
+    action: Schema.Literal("redact_message"),
+    threadId: ThreadId,
+    messageId: MessageId,
+  }),
+  Schema.Struct({ action: Schema.Literal("redact_session"), threadId: ThreadId }),
+]);
+export type MemoryActInput = typeof MemoryActInput.Type;
+
+export class MemoryRequestError extends Schema.TaggedError<MemoryRequestError>()(
+  "MemoryRequestError",
+  { message: Schema.String },
+) {}

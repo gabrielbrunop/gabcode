@@ -70,7 +70,6 @@ it.effect("resolves the thread baseline after a second root run replaces scope o
         worktreePath: null,
         activeProviderThreadId: providerThreadId,
         lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         archivedAt: null,
@@ -110,7 +109,6 @@ it.effect("resolves the thread baseline after a second root run replaces scope o
           startedAt: now,
           completedAt: now,
           checkpointId: input.checkpointId,
-          contextHandoffId: null,
         },
       });
     const applyScope = (runId: RunId, nodeId: NodeId, ordinal: number) =>

@@ -441,7 +441,6 @@ export function ThreadMcpApp(props: {
           navigation.navigate("ThreadMcpApp", {
             environmentId: String(current.environmentId),
             threadId: String(current.threadId),
-            conversationThreadId: String(current.conversationThreadId),
             itemId: String(current.itemId),
             revision: current.revision,
           });

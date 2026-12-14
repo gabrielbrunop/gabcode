@@ -366,7 +366,7 @@ export function buildSearchSnippet(text: string, matchStart: number): string {
   return `${start > 0 ? "…" : ""}${shown.slice(0, end)}${cut ? "…" : ""}`;
 }
 
-// Filter hidden subagents and side chats before the hit limit; JS checks word starts and ranking.
+// Filter hidden subagents before the hit limit; JS checks word starts and ranking.
 // Both paths narrow Latin tokens with Latin-1 and Extended-A/B/Additional accent variants.
 // Without FTS5 trigrams, or for two-character CJK words, scan the same eligible messages;
 // accented queries and non-Latin case can still miss: "fermée"/"fermee", "ОШИБКА"/"ошибка".

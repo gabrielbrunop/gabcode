@@ -66,15 +66,15 @@ panel.
 
 A pop-out shows one thread's whole workspace: header, thread details, terminal and right panel.
 `ChatView` has three cases. The main window's chat follows the route and takes app-wide actions. A
-pop-out's chat is pinned to its thread and draws the same workspace. A side chat leaves its panels
-to its parent. A pop-out's panel leaves out the tabs that hold another conversation; they stay
+pop-out's chat is pinned to its thread and draws the same workspace. A thread in another thread's
+right panel leaves its panels to its parent. A pop-out's panel leaves out the tabs that hold another conversation; they stay
 stored for the thread's return. Code that opens such a tab checks `isThreadPoppedOut()` first and
 opens the conversation's own page instead, or the click shows nothing.
 
-A link to a side chat that has its own window depends on where the click was, so
+A link to a side thread that has its own window depends on where the click was, so
 `resolveThreadOpenRoute` takes that origin and never guesses it from focus. From a pop-out the
-side chat is the destination, and the pop-out's router raises its window. From the main window the
-link still opens the parent with the side chat's tab. A clicked quote is not a route question:
+side thread is the destination, and the pop-out's router raises its window. From the main window the
+link still opens the parent with the side thread's tab. A clicked quote is not a route question:
 only the thread's own window can show it, so `openAssistantCitation` gives the quote to that
 window from either origin and leaves the clicking window where it is.
 

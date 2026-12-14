@@ -37,7 +37,6 @@ import {
 
 import {
   buildServerProvider,
-  COMPACT_SLASH_COMMAND,
   DEFAULT_TIMEOUT_MS,
   isCommandMissingCause,
   parseCliVersionResult,
@@ -749,10 +748,9 @@ export const probeClaudeWorkspaceSnapshot = Effect.fn("probeClaudeWorkspaceSnaps
     skills,
     // With no answer from the workspace (a failed probe or a deleted worktree), the machine
     // probe's commands are the best known list.
-    slashCommands: dedupeSlashCommands([
-      COMPACT_SLASH_COMMAND,
-      ...(capabilities?.slashCommands ?? machineSnapshot.slashCommands),
-    ]),
+    slashCommands: dedupeSlashCommands(
+      capabilities?.slashCommands ?? machineSnapshot.slashCommands,
+    ),
     slashCommandsPending: cwdExists && !capabilities,
   };
 });
@@ -895,7 +893,7 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
   );
   // Skills are scanned per project when a composer asks (probeClaudeWorkspaceSnapshot), not at startup.
   const skills: ServerProvider["skills"] = [];
-  const slashCommands = [COMPACT_SLASH_COMMAND, ...(capabilities?.slashCommands ?? [])];
+  const slashCommands = capabilities?.slashCommands ?? [];
   const dedupedSlashCommands = dedupeSlashCommands(slashCommands);
 
   if (!capabilities) {

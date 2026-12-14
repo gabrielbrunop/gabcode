@@ -133,8 +133,6 @@ const seedOwner = Effect.fn(function* (
     status: "idle",
     firstRunOrdinal: 1,
     lastRunOrdinal: 1,
-    handoffIds: [],
-    forkedFrom: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -152,7 +150,6 @@ const seedOwner = Effect.fn(function* (
     worktreePath: null,
     activeProviderThreadId: providerThread.id,
     lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-    forkedFrom: null,
     createdAt: now,
     updatedAt: now,
     archivedAt: lifecycle === "archived" ? now : null,
@@ -588,7 +585,6 @@ it.effect("re-import leaves an import thread that has runs at its stored message
             startedAt: null,
             completedAt: null,
             checkpointId: null,
-            contextHandoffId: null,
           },
         },
       ],
@@ -926,7 +922,6 @@ it.effect("skips the native history when a run starts while it loads", () =>
           startedAt: null,
           completedAt: null,
           checkpointId: null,
-          contextHandoffId: null,
         },
       },
     ]);

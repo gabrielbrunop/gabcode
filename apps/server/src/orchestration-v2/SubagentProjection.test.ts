@@ -54,7 +54,6 @@ function makeParentThread(): OrchestrationV2AppThread {
       relationshipToParent: null,
       rootThreadId: parentThreadId,
     },
-    forkedFrom: null,
     createdAt: parentCreatedAt,
     updatedAt: snoozedAt,
     archivedAt: null,
@@ -91,7 +90,6 @@ function taskFixture() {
     startedAt: parentCreatedAt,
     completedAt: childCreatedAt,
     checkpointId: null,
-    contextHandoffId: null,
   };
   return { projection: { ...projection, runs: [run] }, run };
 }

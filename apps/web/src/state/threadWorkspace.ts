@@ -3,7 +3,6 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import type {
   EnvironmentId,
-  ProjectId,
   ScopedThreadRef,
   ThreadWorkspaceDestination,
 } from "@t3tools/contracts";
@@ -28,23 +27,7 @@ export const canMoveThreadWorkspaceAtom = Atom.family((environmentId: Environmen
   ),
 );
 
-export interface ThreadWorkspaceDialogRequest {
-  readonly id: number;
-  readonly thread: ScopedThreadRef;
-  readonly mode: "project" | "scratch";
-  /** Preselected destination, set when the thread was dropped on a project folder. */
-  readonly projectId?: ProjectId;
-}
-
-export const threadWorkspaceDialogAtom = Atom.make<ThreadWorkspaceDialogRequest | null>(null).pipe(
-  Atom.keepAlive,
-);
-
 registerThreadOverlay((shown) => {
-  const current = appAtomRegistry.get(threadWorkspaceDialogAtom);
-  if (current !== null && !shown(scopedThreadKey(current.thread))) {
-    appAtomRegistry.set(threadWorkspaceDialogAtom, null);
-  }
   const palette = useCommandPaletteStore.getState();
   if (
     palette.open &&
@@ -55,31 +38,13 @@ registerThreadOverlay((shown) => {
   }
 });
 
-let nextRequestId = 0;
-
-export function openThreadWorkspaceDialog(
+/** Opens the folder picker that moves the thread, or its project, to another folder. */
+export function openThreadWorkspaceFolder(
   thread: ScopedThreadRef,
   mode: ThreadWorkspaceDestination["type"],
-  projectId?: ProjectId,
 ) {
-  if (mode === "directory" || mode === "project-directory") {
-    if (isCommandPaletteMounted()) {
-      dispatchCommandPalette({ _tag: "OpenWorkspaceFolder", target: { thread, mode } });
-    }
-    return;
-  }
-  appAtomRegistry.set(threadWorkspaceDialogAtom, {
-    id: ++nextRequestId,
-    thread,
-    mode,
-    ...(projectId !== undefined ? { projectId } : {}),
-  });
-}
-
-/** Closes the dialog only while it still shows `request`, so a late move result spares a newer one. */
-export function closeThreadWorkspaceDialog(request: ThreadWorkspaceDialogRequest) {
-  if (appAtomRegistry.get(threadWorkspaceDialogAtom) === request) {
-    appAtomRegistry.set(threadWorkspaceDialogAtom, null);
+  if (isCommandPaletteMounted()) {
+    dispatchCommandPalette({ _tag: "OpenWorkspaceFolder", target: { thread, mode } });
   }
 }
 
@@ -87,7 +52,7 @@ export function readCanMoveThreadWorkspace(environmentId: EnvironmentId) {
   return appAtomRegistry.get(canMoveThreadWorkspaceAtom(environmentId));
 }
 
-/** The limits "Move to project" in the thread menu and a drop on a project folder share. */
+/** Whether the thread menu offers "Move to folder". */
 export function canMoveThreadWorkspace(
   thread: Pick<EnvironmentThreadShell, "environmentId" | "lineage" | "handoff">,
 ) {

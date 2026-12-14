@@ -595,7 +595,7 @@ it.layer(layerTest)("checkOpenCodeProviderStatus", (it) => {
       NodeAssert.equal(snapshot.showInteractionModeToggle, true);
       NodeAssert.deepEqual(
         snapshot.slashCommands.map((command) => command.name),
-        ["compact"],
+        [],
       );
       NodeAssert.deepEqual(
         snapshot.models.map((model) => model.slug),

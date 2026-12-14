@@ -185,6 +185,7 @@ import * as NativeTelemetryClient from "../src/resourceTelemetry/NativeTelemetry
 import * as ResourceAttribution from "../src/resourceTelemetry/ResourceAttribution.ts";
 import * as ResourceTelemetry from "../src/resourceTelemetry/ResourceTelemetry.ts";
 import * as ReviewService from "../src/review/ReviewService.ts";
+import * as Memory from "../src/gabcode/memory/Memory.ts";
 import * as ScheduledTasks from "../src/scheduledTasks/ScheduledTaskService.ts";
 import * as SecretCheck from "../src/secrets/SecretCheck.ts";
 import * as SecretRequests from "../src/secrets/SecretRequests.ts";
@@ -492,7 +493,6 @@ function makeRichMultiTurnThreadBatches(input: {
       startedAt: runStartAt,
       completedAt: null,
       checkpointId: null,
-      contextHandoffId: null,
     };
     const itemBase = (idSuffix: string, title: string | null, timestamp: DateTime.Utc) => ({
       id: TurnItemId.make(
@@ -1126,7 +1126,6 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
                           startedAt: FIXED_TIME,
                           completedAt: null,
                           checkpointId: null,
-                          contextHandoffId: null,
                         },
                       },
                       {
@@ -1379,6 +1378,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
           getDiffPreview: () => Effect.succeed(reviewDiffFixture),
         }),
         Layer.mock(ScheduledTasks.ScheduledTaskService)({}),
+        Layer.mock(Memory.Memory)({}),
         Workflows.layerDisabled,
         Layer.mock(WorkflowRuntime.WorkflowDefinitions)({}),
         Layer.mock(SecretRequests.SecretRequests)({}),
@@ -2128,7 +2128,6 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         startedAt: FIXED_TIME,
         completedAt: null,
         checkpointId: null,
-        contextHandoffId: null,
       };
       const liveCommon = (occurredAt: DateTime.Utc) => ({
         threadId: STREAM_THREAD_ID,

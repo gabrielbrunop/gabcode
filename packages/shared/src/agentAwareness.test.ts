@@ -71,10 +71,7 @@ describe("projectThreadAwarenessV2", () => {
     ).toBe(phase);
   });
 
-  it.each([
-    ["running", "subagent"],
-    ["running", "side chat"],
-  ] as const)("does not publish %s %s activity", (status, kind) => {
+  it.each([["running", "subagent"]] as const)("does not publish %s %s activity", (status) => {
     expect(
       projectThreadAwarenessV2({
         environmentId: "env-1" as EnvironmentId,
@@ -84,46 +81,9 @@ describe("projectThreadAwarenessV2", () => {
           lineage: {
             rootThreadId: "parent" as ThreadId,
             parentThreadId: "parent" as ThreadId,
-            ...(kind === "subagent"
-              ? { relationshipToParent: "subagent" }
-              : { relationshipToParent: "fork", sideChat: true }),
+            relationshipToParent: "subagent",
           },
         }),
-      }),
-    ).toBeNull();
-  });
-
-  it("lets a side chat's wait on the user reach its parent, but not its own cards", () => {
-    const sideChat = (overrides: Parameters<typeof v2Thread>[0]) =>
-      subagentUserWait({
-        creationSource: "web",
-        ...v2Thread({
-          lineage: {
-            rootThreadId: "parent" as ThreadId,
-            parentThreadId: "parent" as ThreadId,
-            relationshipToParent: "fork",
-            sideChat: true,
-          },
-          ...overrides,
-        }),
-      });
-    expect(
-      sideChat({
-        status: "completed",
-        pendingBackgroundTasks: [
-          { taskId: "login", kind: "command", awaited: true, needsUserAction: true },
-        ],
-      }),
-    ).toEqual({ id: "background:login", waitsForInput: true });
-    expect(
-      sideChat({
-        activityRunStatus: "running",
-        pendingRuntimeRequest: {
-          id: RuntimeRequestId.make("side-chat-approval"),
-          kind: "command",
-          createdAt: updatedAt,
-          blocking: true,
-        },
       }),
     ).toBeNull();
   });

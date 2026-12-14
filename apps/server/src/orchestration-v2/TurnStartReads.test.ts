@@ -51,7 +51,6 @@ it.effect.each(["sqlite"] as const)(
         worktreePath: null,
         activeProviderThreadId: null,
         lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-        forkedFrom: null,
         createdBy: "user",
         creationSource: "web",
         createdAt: now,
@@ -77,7 +76,6 @@ it.effect.each(["sqlite"] as const)(
         startedAt: null,
         completedAt: null,
         checkpointId: null,
-        contextHandoffId: null,
       };
       const putThread = (value: OrchestrationV2AppThread) =>
         store.apply({
@@ -284,7 +282,6 @@ it.effect.each(["sqlite"] as const)(
         [scopeId],
       );
       assert.equal(context.messages.find((m) => m.id === messageId)?.text, "Continue");
-      assert.isTrue(context.hasConversation);
       assert.deepEqual(context.turnItems, []);
       assert.deepEqual(yield* store.getTurnStartHistory(threadId), [item]);
       assert.deepEqual(yield* store.getTurnStartHistory(threadId, [oldRunId]), [item]);
@@ -343,35 +340,6 @@ it.effect.each(["sqlite"] as const)(
         payload: { ...item, status: "cancelled" },
       });
       assert.isFalse(yield* store.hasUnpairedRunInterruptRequest(threadId, item.id, resultId));
-      for (const text of ["/compact", " \t/COMPACT\n", "\u00a0/compact\u3000"]) {
-        yield* store.apply({
-          id: EventId.make("compact-input"),
-          type: "message.updated",
-          threadId,
-          runId,
-          occurredAt: now,
-          payload: { ...message, text },
-        });
-        assert.isFalse((yield* store.getTurnStartContext(threadId, runId)).hasConversation);
-      }
-      const marker = {
-        ...message,
-        id: MessageId.make("old-compact"),
-        runId: oldRunId,
-        text: "\t/COMPACT\n",
-      };
-      yield* store.apply({
-        id: EventId.make("old-compact-input"),
-        type: "message.updated",
-        threadId,
-        runId: oldRunId,
-        occurredAt: now,
-        payload: marker,
-      });
-      assert.include(
-        (yield* store.getTurnStartContext(threadId, runId)).messages.map((m) => m.id),
-        marker.id,
-      );
       const originalId = MessageId.make("unsent-original");
       yield* store.apply({
         id: EventId.make("unsent-original-event"),
@@ -407,7 +375,6 @@ it.effect.each(["sqlite"] as const)(
       yield* putThread({ ...thread, id: other });
       assert.deepEqual((yield* store.getTurnStartContext(other, runId)).messages, []);
       assert.deepEqual(yield* store.getTurnStartHistory(other, [oldRunId]), []);
-      assert.isFalse((yield* store.getTurnStartContext(other, runId)).hasConversation);
       assert.instanceOf(
         yield* store.getTurnStartContext(ThreadId.make("missing"), runId).pipe(Effect.flip),
         ProjectionStore.ProjectionStoreThreadNotFoundError,

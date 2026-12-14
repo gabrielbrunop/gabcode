@@ -54,7 +54,6 @@ const createThread = Effect.fn(function* (
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-    forkedFrom: null,
     createdAt: old,
     updatedAt: old,
     archivedAt: null,
@@ -101,7 +100,6 @@ const createRun = Effect.fn(function* (
       startedAt: status === "queued" ? null : old,
       completedAt: ["completed", "rolled_back", "failed"].includes(status) ? old : null,
       checkpointId: null,
-      contextHandoffId: null,
     },
   });
   return runId;
@@ -241,8 +239,6 @@ it.effect(
           status: "idle",
           firstRunOrdinal: null,
           lastRunOrdinal: null,
-          handoffIds: [],
-          forkedFrom: null,
           createdAt: old,
           updatedAt: old,
           pendingBackgroundTasks: [{ taskId: "running-task", kind: "subagent" }],

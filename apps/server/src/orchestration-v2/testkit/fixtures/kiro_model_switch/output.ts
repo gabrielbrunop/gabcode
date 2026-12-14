@@ -20,7 +20,7 @@ interface Frame {
   readonly params?: { readonly configId?: unknown; readonly value?: unknown };
 }
 
-/** The second turn runs on the newly picked model in the same Kiro session. */
+/** The second run opens a fresh Kiro session on the newly picked model. */
 export function assertKiroModelSwitchOutput(
   result: OrchestratorV2ScenarioResult,
   transcript: ProviderReplayTranscript,
@@ -43,11 +43,7 @@ export function assertKiroModelSwitchOutput(
       ? [entry.frame as Frame]
       : [],
   );
-  assert.equal(
-    outbound.filter((frame) => frame.method === "session/new").length,
-    1,
-    "the switch must reuse the live session",
-  );
+  assert.equal(outbound.filter((frame) => frame.method === "session/new").length, 2);
   const modelWrites = outbound.flatMap((frame) =>
     frame.method === "session/set_config_option" && frame.params?.configId === "model"
       ? [frame.params.value]

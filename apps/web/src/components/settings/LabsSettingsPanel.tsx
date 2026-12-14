@@ -1,8 +1,5 @@
 import { msg } from "gt-react";
-import {
-  backgroundCompactionDescription,
-  managedCapabilityDenial,
-} from "@t3tools/client-runtime/contract-labels";
+import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { useAuth } from "@clerk/react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { FlaskConicalIcon } from "lucide-react";
@@ -126,7 +123,6 @@ function LabsSettings() {
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
         <WorkflowsRow />
         <WorkflowSkippedRunsRow />
-        <BackgroundCompactionRow />
         <McpGatewayRow />
         <SimlockHostsRow />
         <FastWorktreeCheckoutRow />
@@ -369,32 +365,6 @@ function WorkflowSkippedRunsRow() {
             </NumberFieldGroup>
           </NumberField>
         </div>
-      }
-    />
-  );
-}
-
-function BackgroundCompactionRow() {
-  const searchableSetting = useSearchableSetting();
-  const settings = useScopedSettings();
-  const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
-  const m = useMessages();
-  return (
-    <SettingsRow
-      serverScoped
-      {...searchableSetting("background-compaction-beta")}
-      settingKeys={["backgroundCompactionEnabled"]}
-      description={m(backgroundCompactionDescription)}
-      control={
-        <ScopedSwitch
-          settingKeys={["backgroundCompactionEnabled"]}
-          checked={settings.backgroundCompactionEnabled}
-          onCheckedChange={(checked) =>
-            updateSettings({ backgroundCompactionEnabled: Boolean(checked) })
-          }
-          aria-label={gt`Background compaction`}
-        />
       }
     />
   );

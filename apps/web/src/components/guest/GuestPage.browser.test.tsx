@@ -51,7 +51,6 @@ const run = (id: string, ordinal: number, status: OrchestrationV2Run["status"]) 
     startedAt: started,
     completedAt: status === "running" ? null : finished,
     checkpointId: null,
-    contextHandoffId: null,
   }) satisfies OrchestrationV2Run;
 
 const itemBase = (id: string, ordinal: number, runId = "run-1") => ({

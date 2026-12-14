@@ -72,7 +72,6 @@ import {
   resolveProviderStatusCachePath,
   writeProviderStatusCache,
 } from "./providerStatusCache.ts";
-import { COMPACT_SLASH_COMMAND } from "@t3tools/provider-core/server/snapshotProbe";
 import type {
   AnyProviderDriver,
   ProviderInstance,
@@ -89,6 +88,8 @@ import * as ProviderHostPathWatcher from "./ProviderHostPathWatcher.ts";
 import * as DesktopTelemetryReceiver from "../resourceTelemetry/DesktopTelemetryReceiver.ts";
 import { providerHostEnvironment } from "../policy/managedProviders.ts";
 vi.mock("@anthropic-ai/claude-agent-sdk", { spy: true });
+
+const BUILT_IN_SLASH_COMMAND = { name: "logout" };
 
 const decodeServerProvider = Schema.decodeSync(ServerProvider);
 const encodeServerProvider = Schema.encodeSync(ServerProvider);
@@ -632,7 +633,7 @@ it.layer(
             shortDescription: "Debug failing GitHub Actions checks",
           },
         ]);
-        assert.deepStrictEqual(status.slashCommands.slice(1), [
+        assert.deepStrictEqual(status.slashCommands, [
           {
             name: "goal",
             description: "Set a goal Codex keeps working toward until it is done",
@@ -741,7 +742,7 @@ it.layer(
         assert.strictEqual(status.status, "error");
         assert.deepStrictEqual(
           status.slashCommands.map((command) => command.name),
-          ["compact", "goal", "feedback"],
+          ["goal", "feedback"],
         );
       }),
     );
@@ -752,7 +753,7 @@ it.layer(
 
         assert.deepStrictEqual(
           status.slashCommands.map((command) => command.name),
-          ["compact", "goal", "feedback"],
+          ["goal", "feedback"],
         );
       }),
     );
@@ -883,7 +884,7 @@ it.layer(
 
       const pendingSnapshot = {
         ...scopedSnapshot,
-        slashCommands: [COMPACT_SLASH_COMMAND],
+        slashCommands: [BUILT_IN_SLASH_COMMAND],
         slashCommandsPending: true,
         workspaceModelsPending: true,
       } satisfies ProviderWorkspaceSnapshot;
@@ -902,14 +903,14 @@ it.layer(
         pendingSnapshot,
       );
       assert.deepStrictEqual(otherProject.workspaceSnapshots?.[1]?.slashCommands, [
-        COMPACT_SLASH_COMMAND,
+        BUILT_IN_SLASH_COMMAND,
       ]);
       const recovered = ProviderRegistry.upsertProviderWorkspaceSnapshot(partial, "/project", {
         ...scopedSnapshot,
-        slashCommands: [COMPACT_SLASH_COMMAND, { name: "replacement" }],
+        slashCommands: [BUILT_IN_SLASH_COMMAND, { name: "replacement" }],
       });
       assert.deepStrictEqual(recovered.workspaceSnapshots?.[0]?.slashCommands, [
-        COMPACT_SLASH_COMMAND,
+        BUILT_IN_SLASH_COMMAND,
         { name: "replacement" },
       ]);
       assert.strictEqual(recovered.workspaceSnapshots?.[0]?.slashCommandsPending, undefined);

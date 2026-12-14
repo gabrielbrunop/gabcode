@@ -84,10 +84,7 @@ export function makeSubagentChildThread(input: {
       parentThreadId: input.parentThread.id,
       relationshipToParent: "subagent",
       rootThreadId: input.parentThread.lineage.rootThreadId,
-    },
-    forkedFrom: {
-      type: "node",
-      nodeId: input.parentNodeId,
+      parentNodeId: input.parentNodeId,
     },
     createdAt: input.now,
     updatedAt: input.now,

@@ -2,7 +2,6 @@ import {
   CheckpointId,
   CheckpointScopeId,
   CommandId,
-  ContextHandoffId,
   ContextTransferId,
   EventId,
   MessageId,
@@ -49,7 +48,6 @@ export const IdAllocatorV2Kind = Schema.Literals([
   "turn_item",
   "checkpoint_scope",
   "checkpoint",
-  "context_handoff",
   "context_transfer",
   "plan",
 ]);
@@ -113,11 +111,6 @@ export interface IdAllocatorV2Allocate {
     readonly checkpointScopeId: CheckpointScopeId;
     readonly name: string;
   }) => Effect.Effect<CheckpointId, IdAllocatorV2Error>;
-  readonly contextHandoff: (input: {
-    readonly threadId: ThreadId;
-    readonly fromProviderInstanceId: ProviderInstanceId;
-    readonly toProviderInstanceId: ProviderInstanceId;
-  }) => Effect.Effect<ContextHandoffId, IdAllocatorV2Error>;
   readonly contextTransfer: (input: {
     readonly sourceThreadId: ThreadId;
     readonly targetThreadId: ThreadId;
@@ -424,20 +417,6 @@ const make = Effect.gen(function* () {
             joinId("checkpoint", "scope", input.checkpointScopeId, "name", input.name),
           ),
         ),
-      contextHandoff: (input) =>
-        randomId<ContextHandoffId, typeof input>({
-          kind: "context_handoff",
-          prefix: "context-handoff",
-          parts: [
-            "thread",
-            input.threadId,
-            "from-provider-instance",
-            input.fromProviderInstanceId,
-            "to-provider-instance",
-            input.toProviderInstanceId,
-          ],
-          make: ContextHandoffId.make,
-        })(input),
       contextTransfer: (input) =>
         randomId<ContextTransferId, typeof input>({
           kind: "context_transfer",

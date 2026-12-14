@@ -1,0 +1,1381 @@
+import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
+
+import type { ChatAttachment, ModelSelection, ThreadId } from "@t3tools/contracts";
+import type { MemoryPinEdit } from "@t3tools/provider-core/server/textGeneration";
+import * as Clock from "effect/Clock";
+import * as PubSub from "effect/PubSub";
+import * as Stream from "effect/Stream";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { resolveMemoryModelSelection } from "@t3tools/shared/serverSettings";
+import * as Option from "effect/Option";
+import * as Random from "effect/Random";
+
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- deleting a redacted attachment's files.
+import * as NodeFS from "node:fs";
+import {
+  attachmentRelativePath,
+  resolveAttachmentPath,
+  resolveAttachmentPathById,
+} from "../../attachmentStore.ts";
+import * as ServerConfig from "../../config.ts";
+import * as DocumentText from "../../provider/DocumentText.ts";
+import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
+import * as ProjectStore from "../../orchestration-v2/ProjectStore.ts";
+import * as ServerSettings from "../../serverSettings.ts";
+
+import * as TextGeneration from "../../textGeneration/TextGeneration.ts";
+import { cleanLine, entryTask, mergeTask, RULER_TRIES, tooLongTask } from "./Compaction.ts";
+import { entriesOfTurnItem, isSettledTurnItem, type StoredAttachmentInfo } from "./Entries.ts";
+import { agentInstructions, MAIN_SESSION_NOTE } from "./Instructions.ts";
+import {
+  byteLength,
+  fitsOneLine,
+  lineId,
+  lineTexts,
+  NODE,
+  nodeKey,
+  renderLine,
+  type LineEntry,
+} from "./Lines.ts";
+import {
+  foldPins,
+  isLiveUserEntry,
+  nextPinId,
+  PIN_SUGGESTION_TASK,
+  pinState,
+  pinsForSuggestions,
+  pinsInSight,
+  pinTitle,
+  renderPins,
+  type Pin,
+  type PinEvent,
+  type PinFold,
+  type PinScope,
+  type PinState,
+  type PinSuggestion,
+} from "./Pins.ts";
+import { recentStart, renderRecent } from "./Recent.ts";
+import { attachmentLine, extractText, storeAttachment } from "./Attachments.ts";
+import { entrySecrets, mask, scanSecrets } from "./Redaction.ts";
+import {
+  MemoryStore,
+  type MemoryEntry,
+  type MemoryStoreError,
+  type NodeRecord,
+  type ViewKind,
+} from "./Store.ts";
+import {
+  childrenOf,
+  lineEnd,
+  lineSpan,
+  missingParents,
+  parentOf,
+  replay,
+  settle,
+  stepMatters,
+  type ViewBudget,
+  type ViewLine,
+  type ViewState,
+} from "./View.ts";
+
+/** The default view size that starts a batch (VIEW), and the size it merges down to (VIEW_LOW). */
+export const VIEW_BUDGET: ViewBudget = { high: 128_000, low: 64_000 };
+/** The compaction view's budget (CVIEW, CVIEW_LOW). */
+export const CVIEW_BUDGET: ViewBudget = { high: 32_000, low: 16_000 };
+/** Parallel compactor calls, shared by all sessions (JOBS). */
+export const JOBS = 8;
+/** One page of a long entry returned by zoom (PAGE). */
+export const PAGE = 8_000;
+const SEARCH_LIMIT = 40;
+/** Search paths shown in full under one view line; older matches there are listed by id only. */
+const SEARCH_FULL_PATHS = 3;
+
+/** Who runs a session's compactions: its project, its folder and the compactor's model. */
+export interface MemorySession {
+  readonly threadId: ThreadId;
+  readonly projectId: string;
+  readonly projectName: string;
+  readonly cwd: string;
+  readonly modelSelection: ModelSelection;
+  /** VIEW and VIEW_LOW, from the settings. */
+  readonly viewBudget: ViewBudget;
+  /** The project's RECENT. */
+  readonly recentBytes: number;
+}
+
+export type RedactionTarget =
+  | { readonly kind: "entry"; readonly seq: number }
+  | { readonly kind: "span"; readonly seq: number; readonly start: number; readonly end: number }
+  | { readonly kind: "session"; readonly threadId: string };
+
+interface SecretRecord {
+  readonly id: string;
+  readonly seq: number;
+  readonly start: number;
+  readonly end: number;
+  readonly label: string;
+  readonly sessionId: string;
+  /** Found in an attachment's extracted text rather than in the entry. */
+  readonly attachment?: boolean;
+}
+
+export interface MemoryContext {
+  /** Everything before the new messages: instructions, view, meter and recent window. */
+  readonly text: string;
+  readonly viewBytes: number;
+  readonly recentBytes: number;
+}
+
+export class MemoryError extends Schema.TaggedError<MemoryError>()("MemoryError", {
+  message: Schema.String,
+}) {}
+
+export class Memory extends Context.Service<
+  Memory,
+  {
+    /** Logs the session's settled turn items. */
+    readonly ingest: (threadId: ThreadId) => Effect.Effect<void, MemoryStoreError>;
+    /**
+     * Logs what is new, writes every level-0 line the view needs, settles the view, and returns
+     * the context that goes before the new message. Merges go on in the background.
+     */
+    readonly prepareTurn: (
+      threadId: ThreadId,
+      newMessageId: string | null,
+    ) => Effect.Effect<MemoryContext, MemoryStoreError | MemoryError>;
+    readonly zoom: (input: {
+      readonly threadId: ThreadId;
+      readonly id: string;
+      readonly page?: number | undefined;
+    }) => Effect.Effect<string, MemoryStoreError | MemoryError>;
+    readonly search: (input: {
+      readonly threadId: ThreadId;
+      readonly query: string;
+    }) => Effect.Effect<string, MemoryStoreError>;
+    readonly date: (seq: number) => Effect.Effect<string, MemoryStoreError | MemoryError>;
+    readonly rebuild: (input: {
+      readonly threadId: ThreadId;
+      readonly id: string;
+      readonly reason: string;
+    }) => Effect.Effect<string, MemoryStoreError | MemoryError>;
+    /** Every pin with its state, and the suggestions waiting for the user. */
+    readonly pins: Effect.Effect<
+      {
+        readonly pins: ReadonlyArray<Pin & { readonly state: PinState | "removed" }>;
+        readonly suggestions: ReadonlyArray<PinSuggestion>;
+      },
+      MemoryStoreError
+    >;
+    /** Emits after every change the user sees: pins, suggestions, secrets, redactions. */
+    readonly changes: Stream.Stream<void>;
+    readonly answerSuggestion: (input: {
+      readonly suggestionId: string;
+      readonly accept: boolean;
+      readonly text?: string | undefined;
+      readonly title?: string | undefined;
+      readonly scope?: PinScope | undefined;
+    }) => Effect.Effect<void, MemoryStoreError | MemoryError>;
+    readonly pinText: (input: {
+      readonly text: string;
+      readonly title?: string | undefined;
+      readonly scope: PinScope;
+      readonly sourceSeq?: number | undefined;
+    }) => Effect.Effect<void, MemoryStoreError | MemoryError>;
+    /** Pins a message of a session, in the user's words. */
+    readonly pinMessage: (input: {
+      readonly threadId: ThreadId;
+      readonly messageId: string;
+      readonly text?: string | undefined;
+      readonly title?: string | undefined;
+      readonly scope: "shared" | "project";
+    }) => Effect.Effect<void, MemoryStoreError | MemoryError>;
+    readonly setPinRemoved: (input: {
+      readonly pinId: string;
+      readonly removed: boolean;
+    }) => Effect.Effect<void, MemoryStoreError | MemoryError>;
+    /** Removes text from memory everywhere it is kept (DESIGN 3.8). Only the user calls this. */
+    readonly redact: (input: {
+      readonly target: RedactionTarget;
+      readonly reason?: string | undefined;
+    }) => Effect.Effect<void, MemoryStoreError>;
+    readonly redactSecret: (
+      secretId: string,
+    ) => Effect.Effect<void, MemoryStoreError | MemoryError>;
+    readonly keepSecret: (secretId: string) => Effect.Effect<void, MemoryStoreError>;
+    /** Redacts every entry logged from a message. */
+    readonly redactMessage: (input: {
+      readonly threadId: ThreadId;
+      readonly messageId: string;
+    }) => Effect.Effect<void, MemoryStoreError | MemoryError>;
+    /** Likely secrets the user has not answered. */
+    readonly secrets: Effect.Effect<
+      ReadonlyArray<{
+        readonly id: string;
+        readonly seq: number;
+        readonly sessionId: string;
+        readonly label: string;
+        readonly preview: string;
+      }>,
+      MemoryStoreError
+    >;
+    /** Records that an agent followed these pins; returns the ids that are not pins. */
+    readonly pinsUsed: (
+      ids: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<string>, MemoryStoreError>;
+  }
+>()("t3/gabcode/memory/Memory") {}
+
+/** The parsed form of `#12` or `#12+8`. */
+export function parseLineId(id: string): { readonly seq: number; readonly n: number } | undefined {
+  const match = /^#?(\d+)(?:\+(\d+))?$/u.exec(id.trim());
+  if (match === null) return undefined;
+  const n = match[2] === undefined ? 1 : Number(match[2]);
+  if (!Number.isSafeInteger(n) || n < 1 || (n & (n - 1)) !== 0) return undefined;
+  return { seq: Number(match[1]), n };
+}
+
+/** The store copy keeps the original's extension, so tools can tell what it is. */
+const extensionFor = (attachment: ChatAttachment): string => {
+  const relative = attachmentRelativePath(attachment) ?? "";
+  const dot = relative.lastIndexOf(".");
+  return dot < 0 ? "" : relative.slice(dot);
+};
+
+const nowIso = DateTime.now.pipe(Effect.map(DateTime.formatIso));
+
+// The memory of a session is its own timeline for now; projects give their main session's
+// timeline to their workers (DESIGN 3.2).
+const timelineOf = (threadId: ThreadId): string => threadId;
+
+const make = Effect.gen(function* () {
+  const store = yield* MemoryStore;
+  const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
+  const projects = yield* ProjectStore.ProjectStoreV2;
+  const serverSettings = yield* ServerSettings.ServerSettingsService;
+  const serverConfig = yield* ServerConfig.ServerConfig;
+  const textGeneration = yield* TextGeneration.TextGeneration;
+  // Batch records of one timeline must be written by one fiber at a time.
+  const settleLock = yield* Semaphore.make(1);
+  const jobs = yield* Semaphore.make(JOBS);
+  // Entries and node records are only appended, and this server is their one writer, so what was
+  // read once stays true: each turn reads only what is new.
+  const entryCache = new Map<string, Array<MemoryEntry>>();
+  const nodeCache = new Map<string, NodeRecord | null>();
+
+  const loadEntries = Effect.fn("Memory.loadEntries")(function* (timelineId: string) {
+    const cached = entryCache.get(timelineId) ?? [];
+    const fresh = yield* store.timelineEntries(timelineId, cached.length);
+    const all = fresh.length === 0 ? cached : [...cached, ...fresh];
+    entryCache.set(timelineId, all);
+    return all as ReadonlyArray<MemoryEntry>;
+  });
+
+  /** Every node of a timeline's tree that has a record, loading only keys not seen before. */
+  const loadNodes = Effect.fn("Memory.loadNodes")(function* (entries: ReadonlyArray<MemoryEntry>) {
+    const unseen = treeKeys(entries).filter((key) => !nodeCache.has(key));
+    if (unseen.length > 0) {
+      const found = yield* store.nodes(unseen);
+      for (const key of unseen) nodeCache.set(key, found.get(key) ?? null);
+    }
+    return nodeView;
+  });
+  const nodeView: ReadonlyMap<string, NodeRecord> = {
+    get: (key: string) => nodeCache.get(key) ?? undefined,
+    has: (key: string) => (nodeCache.get(key) ?? null) !== null,
+  } as ReadonlyMap<string, NodeRecord>;
+
+  const recordNode = Effect.fn("Memory.recordNode")(function* (record: NodeRecord) {
+    yield* store.appendNode(record, yield* nowIso);
+    nodeCache.set(record.key, record);
+  });
+
+  /** Where a session's compactions run and with which model: its project's text generation model. */
+  const sessionOf = Effect.fn("Memory.sessionOf")(
+    function* (threadId: ThreadId) {
+      const thread = yield* projectionStore.findThread(threadId);
+      if (thread === null)
+        return yield* new MemoryError({ message: `Session ${threadId} does not exist.` });
+      const project = Option.getOrUndefined(
+        yield* projects.get(thread.projectId, { includeDeleted: true }),
+      );
+      const { settings } = resolveProjectSettings(
+        yield* serverSettings.getSettings,
+        thread.projectId,
+      );
+      return {
+        threadId,
+        projectId: thread.projectId,
+        projectName: project?.title ?? thread.title,
+        cwd: thread.worktreePath ?? project?.workspaceRoot ?? serverConfig.cwd,
+        modelSelection: resolveMemoryModelSelection(settings),
+        viewBudget: {
+          high: settings.memoryViewBytes,
+          low: Math.floor(settings.memoryViewBytes / 2),
+        },
+        recentBytes: settings.memoryRecentBytes,
+      } satisfies MemorySession;
+    },
+    (effect, threadId) =>
+      effect.pipe(
+        Effect.mapError((cause) =>
+          cause._tag === "MemoryError"
+            ? cause
+            : new MemoryError({ message: `Could not read session ${threadId}: ${cause.message}` }),
+        ),
+      ),
+  );
+
+  const ingest = Effect.fn("Memory.ingest")(function* (threadId: ThreadId) {
+    const items = yield* store.pendingTurnItems(threadId);
+    const settled = items.filter(isSettledTurnItem);
+    if (settled.length === 0) return;
+    const stored = new Map<string, StoredAttachmentInfo>();
+    const attached: Array<ChatAttachment> = [];
+    for (const item of settled) {
+      if (item.type !== "user_message") continue;
+      for (const attachment of item.attachments) {
+        const source = resolveAttachmentPath({
+          attachmentsDir: serverConfig.attachmentsDir,
+          attachment,
+        });
+        if (source === null) continue;
+        const copy = yield* storeAttachment(
+          source,
+          attachmentStoreDir,
+          extensionFor(attachment),
+        ).pipe(Effect.option);
+        if (Option.isSome(copy)) {
+          stored.set(attachment.id, copy.value);
+          attached.push(attachment);
+        }
+      }
+    }
+    yield* store.appendEntries({
+      sessionId: threadId,
+      timelineId: timelineOf(threadId),
+      loggedAt: yield* nowIso,
+      drafts: settled.flatMap((item) => entriesOfTurnItem(item, stored)),
+    });
+    yield* scanNewEntries;
+    if (attached.length > 0) yield* readAttachments(threadId, attached, stored);
+  });
+
+  const attachmentStoreDir = `${serverConfig.stateDir}/memory/attachments`;
+  const documentText = yield* Effect.serviceOption(DocumentText.DocumentText);
+
+  /**
+   * Reads attachments for text in the background and writes their mechanical lines. Recognition
+   * of an image takes seconds, so turns do not wait for it (DESIGN 3.12).
+   */
+  const readAttachments = (
+    threadId: ThreadId,
+    attachments: ReadonlyArray<ChatAttachment>,
+    stored: ReadonlyMap<string, StoredAttachmentInfo>,
+  ) =>
+    Effect.forEach(
+      attachments,
+      (attachment) =>
+        Effect.gen(function* () {
+          const copy = stored.get(attachment.id)!;
+          const items = yield* store.turnItemIdForAttachment(threadId, attachment.id);
+          const [entry] = yield* store.entriesFromSources(
+            items.map((id) => `${id}:file:${attachment.id}`),
+          );
+          if (entry === undefined) return;
+          const done = yield* store.records(["attachment_text"]);
+          if (done.some((row) => (row.payload as { seq: number }).seq === entry.seq)) return;
+          const extracted = yield* extractText(attachment, copy.path, (path) =>
+            Option.isSome(documentText) ? documentText.value.ensure(path) : Effect.undefined,
+          );
+          const at = yield* nowIso;
+          yield* store.appendRecord(
+            "attachment_text",
+            { seq: entry.seq, hash: copy.hash, text: extracted.text, pages: extracted.pages },
+            at,
+          );
+          yield* recordNode({
+            key: `e${entry.seq}`,
+            first: entry.seq,
+            n: 1,
+            last: entry.seq,
+            text: attachmentLine(attachment, extracted),
+            model: null,
+          });
+          let index = 0;
+          for (const found of scanSecrets(extracted.text)) {
+            index += 1;
+            yield* store.appendRecord(
+              "secret",
+              {
+                id: `x${entry.seq}-a${index}`,
+                seq: entry.seq,
+                start: -1,
+                end: -1,
+                label: `${found.label} in ${attachment.name}`,
+                sessionId: entry.sessionId,
+                attachment: true,
+              },
+              at,
+            );
+          }
+          if (index > 0) yield* PubSub.publish(changes, undefined);
+        }).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("Memory could not read an attachment.", {
+              name: attachment.name,
+              cause,
+            }),
+          ),
+        ),
+      { concurrency: 2, discard: true },
+    ).pipe(Effect.forkDetach, Effect.asVoid);
+
+  // Secret scanning (DESIGN 3.8) reads each entry once, in log order, across all sessions.
+  const scanLock = yield* Semaphore.make(1);
+  const scanNewEntries = scanLock.withPermits(1)(
+    Effect.gen(function* () {
+      const marks = yield* store.records(["secrets_scanned"]);
+      const upTo = marks.reduce(
+        (max, mark) => Math.max(max, (mark.payload as { upTo: number }).upTo),
+        0,
+      );
+      const fresh = yield* store.entriesAfter(upTo);
+      if (fresh.length === 0) return;
+      const at = yield* nowIso;
+      for (const entry of fresh) {
+        let index = 0;
+        for (const found of scanSecrets(entry.text)) {
+          // Offsets only: a suspicion record must not hold the secret it points at.
+          let from = 0;
+          for (;;) {
+            const start = entry.text.indexOf(found.text, from);
+            if (start < 0) break;
+            index += 1;
+            yield* store.appendRecord(
+              "secret",
+              {
+                id: `x${entry.seq}-${index}`,
+                seq: entry.seq,
+                start,
+                end: start + found.text.length,
+                label: found.label,
+                sessionId: entry.sessionId,
+              },
+              at,
+            );
+            from = start + found.text.length;
+          }
+        }
+      }
+      yield* store.appendRecord("secrets_scanned", { upTo: fresh.at(-1)!.seq }, at);
+      yield* PubSub.publish(changes, undefined);
+    }),
+  );
+
+  const viewState = (timelineId: string, kind: ViewKind, count: number) =>
+    store.batches(timelineId, kind).pipe(Effect.map((steps) => replay(count, steps)));
+
+  /** Writes one line with the compactor's model, retrying with the cut marked when it is long. */
+  const writeLine = (session: MemorySession, task: string) =>
+    jobs.withPermits(1)(
+      Effect.gen(function* () {
+        let prompt = task;
+        let best: string | undefined;
+        let pins: ReadonlyArray<MemoryPinEdit> = [];
+        for (let attempt = 0; attempt < RULER_TRIES; attempt += 1) {
+          const result = yield* textGeneration.generateMemoryLine({
+            cwd: session.cwd,
+            prompt,
+            modelSelection: session.modelSelection,
+          });
+          // The first answer read the message fresh; retries only shorten the line.
+          if (attempt === 0) pins = result.pins ?? [];
+          const line = cleanLine(result.line);
+          if (best === undefined || byteLength(line) < byteLength(best)) best = line;
+          if (byteLength(line) <= NODE) return { line, pins };
+          prompt = tooLongTask(task, line);
+        }
+        return { line: best!, pins };
+      }),
+    );
+
+  // Pin changes are read-modify-write over the fold, so they take turns.
+  const pinLock = yield* Semaphore.make(1);
+  const changes = yield* PubSub.unbounded<void>();
+  const appendPinEvents = (events: ReadonlyArray<PinEvent>) =>
+    Effect.forEach(events, store.appendPinEvent, { discard: true }).pipe(
+      Effect.andThen(PubSub.publish(changes, undefined)),
+    );
+  const nowMs = Clock.currentTimeMillis;
+
+  /** Records what the compactor suggested for a live user message, and that it was read. */
+  const recordPinSuggestions = (
+    session: MemorySession,
+    entry: MemoryEntry,
+    edits: ReadonlyArray<MemoryPinEdit>,
+  ) =>
+    pinLock.withPermits(1)(
+      Effect.gen(function* () {
+        const fold = foldPins(yield* store.pinEvents);
+        const at = yield* nowMs;
+        const events: Array<PinEvent> = [];
+        for (const [index, edit] of edits.entries()) {
+          const known = edit.pin !== undefined && fold.pins.get(edit.pin)?.removed === false;
+          if (edit.edit === "restate") {
+            if (known) events.push({ type: "used", pinId: edit.pin!, at });
+            continue;
+          }
+          if (edit.edit !== "add" && !known) continue;
+          if (edit.edit !== "remove" && (edit.text ?? "").trim() === "") continue;
+          events.push({
+            type: "suggested",
+            suggestionId: `s${entry.seq}-${index + 1}`,
+            edit: edit.edit,
+            pinId: edit.edit === "add" ? null : edit.pin!,
+            text: edit.text?.trim() ?? null,
+            title: edit.title?.trim() ?? null,
+            scope: edit.scope === "shared" ? "shared" : session.projectId,
+            sourceSeq: entry.seq,
+            at,
+          });
+        }
+        events.push({ type: "checked", sourceSeq: entry.seq, at });
+        yield* appendPinEvents(events);
+      }),
+    );
+
+  const context = Effect.fn("Memory.context")(function* (session: MemorySession) {
+    const timelineId = timelineOf(session.threadId);
+    const entries = yield* loadEntries(timelineId);
+    const view = yield* viewState(timelineId, "view", entries.length);
+    const nodes = yield* loadNodes(entries);
+    return { timelineId, entries, view, nodes };
+  });
+
+  /** The compaction view's lines that end before `position`: context for a compaction there. */
+  const compactionContext = (
+    entries: ReadonlyArray<MemoryEntry>,
+    cview: ViewState,
+    texts: ReturnType<typeof lineTexts>,
+    position: number,
+  ) =>
+    cview.lines
+      .filter((line) => lineEnd(line) <= position)
+      .map((line) => renderLine(entries, texts, line));
+
+  /** Writes the level-0 line of every long entry that has none. */
+  const writeEntryLines = Effect.fn("Memory.writeEntryLines")(function* (
+    session: MemorySession,
+    entries: ReadonlyArray<MemoryEntry>,
+    nodes: ReadonlyMap<string, { readonly text: string }>,
+    cview: ViewState,
+  ) {
+    const texts = lineTexts(entries, nodes);
+    const missing = entries.flatMap((entry, index) =>
+      fitsOneLine(entry) || nodes.has(nodeKey(entries, { first: index, level: 0 })) ? [] : [index],
+    );
+    const instructions = agentInstructions(session.projectName);
+    const pinFold = foldPins(yield* store.pinEvents);
+    yield* Effect.forEach(
+      missing,
+      (index) =>
+        Effect.gen(function* () {
+          const entry = entries[index]!;
+          const line: ViewLine = { first: index, level: 0 };
+          const suggestPins = isLiveUserEntry(entry) && !pinFold.checked.has(entry.seq);
+          const task = entryTask({
+            instructions,
+            contextLines: compactionContext(entries, cview, texts, index),
+            entryId: lineId(entries, line),
+            kind: entry.kind,
+            text: entry.text,
+          });
+          const { line: text, pins } = yield* writeLine(
+            session,
+            suggestPins
+              ? `${task}\n\n${pinsForSuggestions(pinFold, session.projectId)}\n\n${PIN_SUGGESTION_TASK}`
+              : task,
+          );
+          if (suggestPins) yield* recordPinSuggestions(session, entry, pins);
+          yield* recordNode({
+            key: nodeKey(entries, line),
+            first: entry.seq,
+            n: 1,
+            last: entry.seq,
+            text,
+            model: session.modelSelection.model,
+          });
+        }).pipe(
+          // A failed line stays unsummarized and is tried again at the next turn.
+          Effect.catchCause((cause) =>
+            Effect.logWarning("Memory could not summarize an entry.", {
+              seq: entries[index]!.seq,
+              cause,
+            }),
+          ),
+        ),
+      { concurrency: "unbounded", discard: true },
+    );
+  });
+
+  /** Writes the parent of every sibling pair whose children are written and it is not. */
+  const writeMerges = Effect.fn("Memory.writeMerges")(function* (
+    session: MemorySession,
+    entries: ReadonlyArray<MemoryEntry>,
+    view: ViewState,
+    nodes: ReadonlyMap<string, { readonly text: string }>,
+    cview: ViewState,
+  ) {
+    const texts = lineTexts(entries, nodes);
+    const instructions = agentInstructions(session.projectName);
+    const parents = missingParents(view, (line) => texts.text(line) !== undefined).filter(
+      (parent) => childrenOf(parent).every((child) => texts.text(child) !== undefined),
+    );
+    let written = 0;
+    yield* Effect.forEach(
+      parents,
+      (parent) =>
+        Effect.gen(function* () {
+          const [left, right] = childrenOf(parent);
+          const { line: text } = yield* writeLine(
+            session,
+            mergeTask({
+              instructions,
+              contextLines: compactionContext(entries, cview, texts, parent.first),
+              lineId: lineId(entries, parent),
+              left: renderLine(entries, texts, left),
+              right: renderLine(entries, texts, right),
+            }),
+          );
+          yield* recordNode({
+            key: nodeKey(entries, parent),
+            first: entries[parent.first]!.seq,
+            n: lineSpan(parent),
+            last: entries[lineEnd(parent) - 1]!.seq,
+            text,
+            model: session.modelSelection.model,
+          });
+          written += 1;
+        }).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("Memory could not merge two lines.", { first: parent.first, cause }),
+          ),
+        ),
+      { concurrency: "unbounded", discard: true },
+    );
+    return written;
+  });
+
+  /** Runs the batch rule of one of a timeline's views and records what it changed. */
+  const settleView = (
+    timelineId: string,
+    kind: ViewKind,
+    budget: ViewBudget,
+    entries: ReadonlyArray<MemoryEntry>,
+    nodes: ReadonlyMap<string, { readonly text: string }>,
+  ) =>
+    settleLock.withPermits(1)(
+      Effect.gen(function* () {
+        // Read again under the lock: another fiber may have settled since.
+        let state = yield* viewState(timelineId, kind, entries.length);
+        const texts = lineTexts(entries, nodes);
+        const sizes = {
+          size: (line: ViewLine) => byteLength(renderLine(entries, texts, line)) + 1,
+          built: (line: ViewLine) => texts.text(line) !== undefined,
+        };
+        const settled = settle(state, budget, sizes);
+        if (stepMatters(state, settled.step)) {
+          yield* store.appendBatch({
+            timelineId,
+            view: kind,
+            step: settled.step,
+            recordedAt: yield* nowIso,
+          });
+        }
+        state = settled.state;
+        return state;
+      }),
+    );
+
+  /**
+   * Reads short live user messages for pin edits. They need no summary, so the turn does not
+   * wait; an accepted pin takes effect at the next turn anyway (DESIGN 3.9).
+   */
+  const suggestPinsForShortMessages = Effect.fn("Memory.suggestPinsForShortMessages")(function* (
+    session: MemorySession,
+    entries: ReadonlyArray<MemoryEntry>,
+  ) {
+    const fold = foldPins(yield* store.pinEvents);
+    const unread = entries.flatMap((entry, index) =>
+      isLiveUserEntry(entry) && fitsOneLine(entry) && !fold.checked.has(entry.seq) ? [index] : [],
+    );
+    if (unread.length === 0) return;
+    const nodes = yield* loadNodes(entries);
+    const texts = lineTexts(entries, nodes);
+    const cview = yield* viewState(timelineOf(session.threadId), "cview", entries.length);
+    const instructions = agentInstructions(session.projectName);
+    yield* Effect.forEach(
+      unread,
+      (index) =>
+        Effect.gen(function* () {
+          const entry = entries[index]!;
+          const task = entryTask({
+            instructions,
+            contextLines: compactionContext(entries, cview, texts, index),
+            entryId: lineId(entries, { first: index, level: 0 }),
+            kind: entry.kind,
+            text: entry.text,
+          });
+          const { pins } = yield* writeLine(
+            session,
+            `${task}\n\nThis entry is short enough to be its own line, so return "line" as an empty string.\n\n${pinsForSuggestions(fold, session.projectId)}\n\n${PIN_SUGGESTION_TASK}`,
+          );
+          yield* recordPinSuggestions(session, entry, pins);
+        }).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("Memory could not read a message for pins.", {
+              seq: entries[index]!.seq,
+              cause,
+            }),
+          ),
+        ),
+      { concurrency: "unbounded", discard: true },
+    );
+  });
+
+  /** Merges in the background until no batch can go further with the lines written so far. */
+  const compact = Effect.fn("Memory.compact")(
+    function* (session: MemorySession) {
+      yield* suggestPinsForShortMessages(session, (yield* context(session)).entries);
+      for (let round = 0; round < 64; round += 1) {
+        const current = yield* context(session);
+        const cview = yield* settleView(
+          current.timelineId,
+          "cview",
+          CVIEW_BUDGET,
+          current.entries,
+          current.nodes,
+        );
+        const written = yield* writeMerges(
+          session,
+          current.entries,
+          current.view,
+          current.nodes,
+          cview,
+        );
+        const after = yield* context(session);
+        yield* settleView(after.timelineId, "view", session.viewBudget, after.entries, after.nodes);
+        if (written === 0) return;
+      }
+    },
+    Effect.catchCause((cause) => Effect.logWarning("Memory compaction stopped.", { cause })),
+  );
+  const compactInBackground = (session: MemorySession) =>
+    compact(session).pipe(Effect.forkDetach, Effect.asVoid);
+
+  const prepareTurn = Effect.fn("Memory.prepareTurn")(function* (
+    threadId: ThreadId,
+    newMessageId: string | null,
+  ) {
+    const session = yield* sessionOf(threadId);
+    yield* ingest(session.threadId);
+    const first = yield* context(session);
+    const cview = yield* settleView(
+      first.timelineId,
+      "cview",
+      CVIEW_BUDGET,
+      first.entries,
+      first.nodes,
+    );
+    // A turn waits for the level-0 lines of its view (DESIGN 3.6).
+    yield* writeEntryLines(session, first.entries, first.nodes, cview);
+    const current = yield* context(session);
+    const view = yield* settleView(
+      current.timelineId,
+      "view",
+      session.viewBudget,
+      current.entries,
+      current.nodes,
+    );
+    yield* compactInBackground(session);
+
+    const texts = lineTexts(current.entries, current.nodes);
+    const viewText = view.lines.map((line) => renderLine(current.entries, texts, line)).join("\n");
+
+    const newItemId =
+      newMessageId === null
+        ? undefined
+        : yield* store.turnItemIdForMessage(session.threadId, newMessageId);
+    const newPosition =
+      newItemId === undefined ? undefined : yield* store.positionOf(current.timelineId, newItemId);
+    const end = newPosition ?? current.entries.length;
+    const previousStart = yield* store.recentStart(current.timelineId);
+    const start = recentStart({
+      entries: current.entries,
+      previousStart,
+      end,
+      budget: session.recentBytes,
+    });
+    if (start !== previousStart) {
+      yield* store.moveRecentStart({
+        timelineId: current.timelineId,
+        start,
+        recordedAt: yield* nowIso,
+      });
+    }
+    const recentText = renderRecent(current.entries, start, end, session.recentBytes);
+
+    const viewBytes = byteLength(viewText);
+    const recentBytes = byteLength(recentText);
+    const pinsText = renderPins(
+      pinsInSight(foldPins(yield* store.pinEvents), session.projectId, yield* nowMs),
+    );
+    const pinsBytes = byteLength(pinsText);
+    const text = [
+      agentInstructions(session.projectName),
+      `## Memory view\n${viewText === "" ? "(empty: this is the project's first message)" : viewText}`,
+      ...(pinsText === "" ? [] : [pinsText]),
+      `## Meter\nview ${viewBytes} bytes, pins ${pinsBytes} bytes, recent window ${recentBytes} bytes`,
+      `## Latest entries, word for word\n${recentText === "" ? "(none)" : recentText}`,
+      MAIN_SESSION_NOTE,
+    ].join("\n\n");
+    return { text, viewBytes, recentBytes } satisfies MemoryContext;
+  });
+
+  /** A line of the caller's timeline from its id, checked against the tree's alignment. */
+  const resolveLine = Effect.fn("Memory.resolveLine")(function* (
+    entries: ReadonlyArray<MemoryEntry>,
+    timelineId: string,
+    id: string,
+  ) {
+    const parsed = parseLineId(id);
+    if (parsed === undefined)
+      return yield* new MemoryError({ message: `"${id}" is not a line id such as #42 or #42+8.` });
+    const position = yield* store.positionOf(timelineId, parsed.seq);
+    if (position === undefined)
+      return yield* new MemoryError({ message: `#${parsed.seq} is not in this timeline.` });
+    const line: ViewLine = { first: position, level: Math.log2(parsed.n) };
+    if (position % parsed.n !== 0 || lineEnd(line) > entries.length) {
+      return yield* new MemoryError({
+        message: `#${parsed.seq}+${parsed.n} is not a line of this timeline's tree.`,
+      });
+    }
+    return line;
+  });
+
+  const usePins = (ids: ReadonlyArray<string>) =>
+    pinLock.withPermits(1)(
+      Effect.gen(function* () {
+        const fold = foldPins(yield* store.pinEvents);
+        const at = yield* nowMs;
+        const known = ids.filter((id) => fold.pins.get(id)?.removed === false);
+        yield* appendPinEvents(known.map((pinId) => ({ type: "used" as const, pinId, at })));
+        return ids.filter((id) => !known.includes(id));
+      }),
+    );
+
+  const pins = Effect.gen(function* () {
+    const fold = foldPins(yield* store.pinEvents);
+    const now = yield* nowMs;
+    return {
+      pins: [...fold.pins.values()].map((pin) => ({
+        ...pin,
+        state: pin.removed ? ("removed" as const) : pinState(pin, now),
+      })),
+      suggestions: fold.suggestions,
+    };
+  });
+
+  const changePins = (
+    change: (fold: PinFold, at: number) => Effect.Effect<ReadonlyArray<PinEvent>, MemoryError>,
+  ) =>
+    pinLock.withPermits(1)(
+      Effect.gen(function* () {
+        const events = yield* change(foldPins(yield* store.pinEvents), yield* nowMs);
+        yield* appendPinEvents(events);
+      }),
+    );
+
+  const answerSuggestion: Memory["Service"]["answerSuggestion"] = (input) =>
+    changePins((fold, at) =>
+      Effect.gen(function* () {
+        const suggestion = fold.suggestions.find(
+          (candidate) => candidate.id === input.suggestionId,
+        );
+        if (suggestion === undefined) {
+          return yield* new MemoryError({ message: "This suggestion was already answered." });
+        }
+        if (!input.accept) return [{ type: "dismissed", suggestionId: suggestion.id, at }];
+        const text = input.text?.trim() ?? suggestion.text;
+        if (suggestion.edit !== "remove" && (text === null || text === "")) {
+          return yield* new MemoryError({ message: "A pin needs its text." });
+        }
+        return [
+          {
+            type: "accepted",
+            suggestionId: suggestion.id,
+            pinId: suggestion.pinId ?? nextPinId(fold),
+            text,
+            title: input.title?.trim() || suggestion.title || pinTitle(text ?? ""),
+            scope: input.scope ?? suggestion.scope,
+            at,
+          },
+        ];
+      }),
+    );
+
+  const pinText: Memory["Service"]["pinText"] = (input) =>
+    changePins((fold, at) => {
+      const text = input.text.trim();
+      if (text === "") return Effect.fail(new MemoryError({ message: "A pin needs its text." }));
+      return Effect.succeed([
+        {
+          type: "pinned",
+          pinId: nextPinId(fold),
+          text,
+          title: input.title?.trim() || pinTitle(text),
+          scope: input.scope,
+          sourceSeq: input.sourceSeq ?? null,
+          at,
+        },
+      ]);
+    });
+
+  const pinMessage: Memory["Service"]["pinMessage"] = Effect.fn("Memory.pinMessage")(
+    function* (input) {
+      const itemId = yield* store.turnItemIdForMessage(input.threadId, input.messageId);
+      const seq =
+        itemId === undefined
+          ? undefined
+          : yield* store.positionOf(timelineOf(input.threadId), itemId);
+      const entries = yield* loadEntries(timelineOf(input.threadId));
+      const entry = seq === undefined ? undefined : entries[seq];
+      const thread = yield* projectionStore
+        .findThread(input.threadId)
+        .pipe(Effect.mapError((cause) => new MemoryError({ message: cause.message })));
+      yield* pinText({
+        text: input.text ?? entry?.text ?? "",
+        title: input.title,
+        scope: input.scope === "project" ? (thread?.projectId ?? "shared") : "shared",
+        sourceSeq: entry?.seq,
+      });
+    },
+  );
+
+  const setPinRemoved: Memory["Service"]["setPinRemoved"] = (input) =>
+    changePins((fold, at) => {
+      const pin = fold.pins.get(input.pinId);
+      if (pin === undefined)
+        return Effect.fail(new MemoryError({ message: `There is no pin ${input.pinId}.` }));
+      return Effect.succeed([
+        input.removed
+          ? { type: "removed" as const, pinId: pin.id, at }
+          : { type: "restored" as const, pinId: pin.id, at },
+      ]);
+    });
+
+  const redactionLock = yield* Semaphore.make(1);
+
+  /** Applies a recorded redaction. Running it again finds nothing left to overwrite. */
+  const applyRedaction = Effect.fn("Memory.applyRedaction")(function* (
+    id: string,
+    target: RedactionTarget,
+  ) {
+    const entries: Array<MemoryEntry> =
+      target.kind === "session"
+        ? [
+            ...(yield* Effect.forEach(yield* store.sessionEntrySeqs(target.threadId), store.entry)),
+          ].filter((entry): entry is MemoryEntry => entry !== undefined)
+        : [yield* store.entry(target.seq)].filter(
+            (entry): entry is MemoryEntry => entry !== undefined,
+          );
+    const plans = entries.map((entry) => {
+      if (target.kind === "span") {
+        const secret = entry.text.slice(target.start, target.end);
+        return {
+          entry,
+          secrets: [secret] as Array<string>,
+          text: entry.text.slice(0, target.start) + mask(secret) + entry.text.slice(target.end),
+        };
+      }
+      return {
+        entry,
+        secrets: [entry.text, ...entrySecrets(entry.text)] as Array<string>,
+        text: mask(entry.text),
+      };
+    });
+    // An attachment's extracted text leaves with it, and so do its stored copy and the chat's file.
+    const extractedRows = yield* store.records(["attachment_text"]);
+    const files = plans.filter((plan) => plan.entry.kind === "file" && target.kind !== "span");
+    for (const plan of files) {
+      const extracted = extractedRows.find(
+        (row) => (row.payload as { seq: number }).seq === plan.entry.seq,
+      )?.payload as { text: string } | undefined;
+      if (extracted !== undefined && extracted.text !== "") {
+        plan.secrets.push(extracted.text, ...entrySecrets(extracted.text));
+      }
+    }
+    const secrets = [...new Set(plans.flatMap((plan) => plan.secrets))].filter(
+      (secret) => secret.trim() !== "" && secret !== mask(secret),
+    );
+    const seqs = plans.map((plan) => plan.entry.seq);
+    // A pin quoting the text goes first, while its text can still be matched.
+    yield* pinLock.withPermits(1)(
+      Effect.gen(function* () {
+        const fold = foldPins(yield* store.pinEvents);
+        const at = yield* nowMs;
+        const quoting = [...fold.pins.values()].filter(
+          (pin) =>
+            !pin.removed &&
+            (secrets.some((secret) => pin.text.includes(secret)) ||
+              (target.kind !== "span" && pin.sourceSeq !== null && seqs.includes(pin.sourceSeq))),
+        );
+        yield* appendPinEvents(
+          quoting.map((pin) => ({ type: "removed" as const, pinId: pin.id, at })),
+        );
+      }),
+    );
+    if (secrets.length > 0) {
+      yield* store.maskRecords(secrets);
+      for (const sessionId of new Set(plans.map((plan) => plan.entry.sessionId))) {
+        yield* store.maskSessionStores(sessionId, secrets);
+      }
+    }
+    yield* store.redactNodes(seqs);
+    for (const plan of files) yield* deleteAttachmentFiles(plan.entry);
+    // The entry is overwritten last: until then, a resumed redaction can still read what to find.
+    for (const plan of plans) yield* store.overwriteEntryText(plan.entry.seq, plan.text);
+    yield* store.appendRecord("redaction_done", { id }, yield* nowIso);
+    entryCache.clear();
+    nodeCache.clear();
+    yield* PubSub.publish(changes, undefined);
+  });
+
+  const deleteAttachmentFiles = Effect.fn("Memory.deleteAttachmentFiles")(
+    function* (entry: MemoryEntry) {
+      const stored = /\npath: (.+)$/u.exec(entry.text)?.[1];
+      // The store copy is shared by content; another entry may still hold the same file.
+      if (stored !== undefined && stored.startsWith(attachmentStoreDir)) {
+        const hash = stored.slice(attachmentStoreDir.length + 1).split(".")[0] ?? "";
+        const others = (yield* store.records(["attachment_text"])).filter(
+          (row) =>
+            (row.payload as { hash?: string; seq: number }).hash === hash &&
+            (row.payload as { seq: number }).seq !== entry.seq,
+        );
+        if (others.length === 0) yield* Effect.sync(() => NodeFS.rmSync(stored, { force: true }));
+      }
+      const attachmentId = (yield* store.sourceIdOf(entry.seq))?.split(":file:")[1];
+      if (attachmentId !== undefined) {
+        const original = resolveAttachmentPathById({
+          attachmentsDir: serverConfig.attachmentsDir,
+          attachmentId,
+        });
+        if (original !== null) yield* Effect.sync(() => NodeFS.rmSync(original, { force: true }));
+      }
+    },
+    Effect.catchCause((cause) =>
+      Effect.logWarning("Memory could not delete an attachment.", { cause }),
+    ),
+  );
+
+  const redact: Memory["Service"]["redact"] = (input) =>
+    redactionLock.withPermits(1)(
+      Effect.gen(function* () {
+        const at = yield* nowMs;
+        const id = `r${at}-${(yield* Random.nextIntBetween(0, 0xffffff)).toString(36)}`;
+        // The record comes first and never holds the text (DESIGN 3.8).
+        yield* store.appendRecord(
+          "redaction",
+          { id, target: input.target, reason: input.reason ?? null, at },
+          DateTime.formatIso(DateTime.makeUnsafe(at)),
+        );
+        yield* applyRedaction(id, input.target);
+      }),
+    );
+
+  const redactSecret: Memory["Service"]["redactSecret"] = Effect.fn("Memory.redactSecret")(
+    function* (secretId) {
+      const secret = (yield* openSecrets).find((candidate) => candidate.id === secretId);
+      if (secret === undefined)
+        return yield* new MemoryError({ message: "This secret was already handled." });
+      yield* redact({
+        target:
+          secret.attachment === true
+            ? { kind: "entry", seq: secret.seq }
+            : { kind: "span", seq: secret.seq, start: secret.start, end: secret.end },
+      });
+      yield* store.appendRecord("secret_handled", { id: secretId }, yield* nowIso);
+    },
+  );
+
+  const keepSecret: Memory["Service"]["keepSecret"] = Effect.fn("Memory.keepSecret")(
+    function* (secretId) {
+      yield* store.appendRecord("secret_handled", { id: secretId }, yield* nowIso);
+      yield* PubSub.publish(changes, undefined);
+    },
+  );
+
+  const redactMessage: Memory["Service"]["redactMessage"] = Effect.fn("Memory.redactMessage")(
+    function* (input) {
+      const itemId = yield* store.turnItemIdForMessage(input.threadId, input.messageId);
+      if (itemId === undefined)
+        return yield* new MemoryError({ message: "This message is not in memory yet." });
+      // Redacting a message deletes its attachments too (DESIGN 3.12).
+      for (const entry of yield* store.entriesOfItem(itemId)) {
+        yield* redact({ target: { kind: "entry", seq: entry.seq } });
+      }
+    },
+  );
+
+  /** Suspected secrets the user has not answered, in entries not redacted since. */
+  const openSecrets = Effect.gen(function* () {
+    const rows = yield* store.records(["secret", "secret_handled"]);
+    const handled = new Set(
+      rows
+        .filter((row) => row.kind === "secret_handled")
+        .map((row) => (row.payload as { id: string }).id),
+    );
+    const open = rows
+      .filter((row) => row.kind === "secret")
+      .map((row) => row.payload as SecretRecord)
+      .filter((secret) => !handled.has(secret.id));
+    return yield* Effect.filter(open, (secret) =>
+      store.entry(secret.seq).pipe(
+        Effect.map((entry) => {
+          // A secret in an attachment's text stays open until the attachment is redacted.
+          if (secret.attachment === true)
+            return entry !== undefined && entry.text !== mask(entry.text);
+          const text = entry?.text.slice(secret.start, secret.end) ?? "";
+          return text !== "" && text !== mask(text);
+        }),
+      ),
+    );
+  });
+
+  const secrets: Memory["Service"]["secrets"] = Effect.gen(function* () {
+    const open = yield* openSecrets;
+    return yield* Effect.forEach(open, (secret) =>
+      store.entry(secret.seq).pipe(
+        Effect.map((entry) => {
+          const text =
+            secret.attachment === true ? "" : (entry?.text.slice(secret.start, secret.end) ?? "");
+          return {
+            id: secret.id,
+            seq: secret.seq,
+            sessionId: secret.sessionId,
+            label: secret.label,
+            // Enough to recognize it, never the whole secret.
+            preview:
+              secret.attachment === true
+                ? "in an attachment; redacting it removes the attachment"
+                : `${text.slice(0, 4)}… (${text.length} characters)`,
+          };
+        }),
+      ),
+    );
+  });
+
+  // A redaction a crash interrupted finishes at the next start (DESIGN 3.8).
+  yield* Effect.gen(function* () {
+    const rows = yield* store.records(["redaction", "redaction_done"]);
+    const done = new Set(
+      rows
+        .filter((row) => row.kind === "redaction_done")
+        .map((row) => (row.payload as { id: string }).id),
+    );
+    for (const row of rows) {
+      const record = row.payload as { readonly id: string; readonly target: RedactionTarget };
+      if (row.kind === "redaction" && !done.has(record.id)) {
+        yield* redactionLock.withPermits(1)(applyRedaction(record.id, record.target));
+      }
+    }
+  }).pipe(
+    Effect.catchCause((cause) =>
+      Effect.logError("Memory could not finish a redaction.", { cause }),
+    ),
+    Effect.forkDetach,
+  );
+
+  const zoom = Effect.fn("Memory.zoom")(function* (input: {
+    readonly threadId: ThreadId;
+    readonly id: string;
+    readonly page?: number | undefined;
+  }) {
+    const pinId = /^p\d+$/u.exec(input.id.trim())?.[0];
+    if (pinId !== undefined) {
+      const pin = foldPins(yield* store.pinEvents).pins.get(pinId);
+      if (pin === undefined)
+        return yield* new MemoryError({ message: `There is no pin ${pinId}.` });
+      yield* usePins([pinId]);
+      return `[${pin.id}] ${pin.title}${pin.removed ? " (removed by the user)" : ""}\n${pin.text}`;
+    }
+    const timelineId = timelineOf(input.threadId);
+    const entries = yield* loadEntries(timelineId);
+    const line = yield* resolveLine(entries, timelineId, input.id);
+    if (line.level === 0) {
+      const entry = entries[line.first]!;
+      const pages = Math.max(1, Math.ceil(byteLength(entry.text) / PAGE));
+      const page = Math.min(Math.max(input.page ?? 1, 1), pages);
+      const body = Buffer.from(entry.text, "utf8")
+        .subarray((page - 1) * PAGE, page * PAGE)
+        .toString("utf8");
+      const header = `#${entry.seq} ${entry.kind}, ${entry.originalAt ?? entry.loggedAt}${pages > 1 ? `, page ${page} of ${pages}` : ""}`;
+      return `${header}\n${body}`;
+    }
+    const texts = lineTexts(entries, yield* loadNodes(entries));
+    return childrenOf(line)
+      .map((child) => renderLine(entries, texts, child))
+      .join("\n");
+  });
+
+  const search = Effect.fn("Memory.search")(function* (input: {
+    readonly threadId: ThreadId;
+    readonly query: string;
+  }) {
+    const words = input.query.split(/\s+/u).filter((word) => word !== "");
+    if (words.length === 0) return "Give at least one word to search for.";
+    const timelineId = timelineOf(input.threadId);
+    const positions = yield* store.searchTimeline({ timelineId, words, limit: SEARCH_LIMIT });
+    if (positions.length === 0) return `No entry holds every word of "${input.query}".`;
+    const entries = yield* loadEntries(timelineId);
+    const view = yield* viewState(timelineId, "view", entries.length);
+    // Group matches under the view line that covers them; newest groups first.
+    const groups = new Map<ViewLine, Array<number>>();
+    for (const position of positions) {
+      const owner = view.lines.find((line) => line.first <= position && position < lineEnd(line));
+      if (owner === undefined) continue;
+      const list = groups.get(owner) ?? [];
+      list.push(position);
+      groups.set(owner, list);
+    }
+    const out: Array<string> = [];
+    for (const [owner, matches] of groups) {
+      out.push(`under ${lineId(entries, owner)}:`);
+      matches.forEach((position, index) => {
+        const entry = entries[position]!;
+        const date = entry.originalAt ?? entry.loggedAt;
+        if (index >= SEARCH_FULL_PATHS) {
+          out.push(`  #${entry.seq} (${date})`);
+          return;
+        }
+        const path: Array<string> = [];
+        let line = owner;
+        while (line.level > 0) {
+          path.push(lineId(entries, line));
+          const [left, right] = childrenOf(line);
+          line = position < lineEnd(left) ? left : right;
+        }
+        path.push(`#${entry.seq}`);
+        out.push(`  #${entry.seq} (${date}): ${path.join(" > ")}`);
+      });
+    }
+    return out.join("\n");
+  });
+
+  const date = Effect.fn("Memory.date")(function* (seq: number) {
+    const entry = yield* store.entry(seq);
+    if (entry === undefined) return yield* new MemoryError({ message: `#${seq} does not exist.` });
+    return entry.originalAt === null
+      ? `#${seq}: ${entry.loggedAt}`
+      : `#${seq}: ${entry.originalAt} (imported ${entry.loggedAt})`;
+  });
+
+  const rebuild = Effect.fn("Memory.rebuild")(function* (input: {
+    readonly threadId: ThreadId;
+    readonly id: string;
+    readonly reason: string;
+  }) {
+    const session = yield* sessionOf(input.threadId);
+    const current = yield* context(session);
+    const { entries, view, nodes } = current;
+    const target = yield* resolveLine(entries, current.timelineId, input.id);
+    const cview = yield* viewState(current.timelineId, "cview", entries.length);
+    const instructions = agentInstructions(session.projectName);
+    const rebuilt: Array<string> = [];
+    // The line itself, then each ancestor up to the view line that covers it (DESIGN 3.7).
+    for (let line = target; ; line = parentOf(line)) {
+      const texts = lineTexts(entries, nodes);
+      const entry = entries[line.first]!;
+      const isOwnLine = line.level === 0 && fitsOneLine(entry);
+      if (!isOwnLine) {
+        const [left, right] = line.level === 0 ? [line, line] : childrenOf(line);
+        const contextLines = compactionContext(entries, cview, texts, line.first);
+        const { line: text } = yield* writeLine(
+          session,
+          line.level === 0
+            ? entryTask({
+                instructions,
+                contextLines,
+                entryId: lineId(entries, line),
+                kind: entry.kind,
+                text: entry.text,
+              })
+            : mergeTask({
+                instructions,
+                contextLines,
+                lineId: lineId(entries, line),
+                left: renderLine(entries, texts, left),
+                right: renderLine(entries, texts, right),
+              }),
+        ).pipe(Effect.mapError((error) => new MemoryError({ message: error.message })));
+        yield* recordNode({
+          key: nodeKey(entries, line),
+          first: entry.seq,
+          n: lineSpan(line),
+          last: entries[lineEnd(line) - 1]!.seq,
+          text,
+          model: session.modelSelection.model,
+          reason: input.reason,
+        });
+        rebuilt.push(lineId(entries, line));
+      }
+      const owner = view.lines.find(
+        (viewLine) => viewLine.first <= line.first && lineEnd(line) <= lineEnd(viewLine),
+      );
+      if (owner === undefined || owner.level <= line.level) break;
+    }
+    return rebuilt.length === 0
+      ? `${input.id} is an entry short enough to be its own line; there is nothing to rebuild.`
+      : `Rebuilt ${rebuilt.join(", ")}.`;
+  });
+
+  return Memory.of({
+    ingest,
+    prepareTurn,
+    zoom,
+    search,
+    date,
+    rebuild,
+    pins,
+    changes: Stream.fromPubSub(changes),
+    answerSuggestion,
+    pinText,
+    pinMessage,
+    setPinRemoved,
+    pinsUsed: usePins,
+    redact,
+    redactSecret,
+    keepSecret,
+    redactMessage,
+    secrets,
+  });
+});
+
+/** Keys of every node a timeline's tree can have: each aligned block of its entries. */
+function treeKeys(entries: ReadonlyArray<LineEntry>): ReadonlyArray<string> {
+  const keys: Array<string> = [];
+  for (let level = 0; 2 ** level <= entries.length; level += 1) {
+    const span = 2 ** level;
+    for (let first = 0; first + span <= entries.length; first += span) {
+      keys.push(nodeKey(entries, { first, level }));
+    }
+  }
+  return keys;
+}
+
+export const layer = Layer.effect(Memory, make);

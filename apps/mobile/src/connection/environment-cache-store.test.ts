@@ -9,7 +9,6 @@ import {
   EnvironmentId,
   ProjectId,
   ProviderInstanceId,
-  RunId,
   ThreadId,
   TurnItemId,
   type OrchestrationV2ShellSnapshot,
@@ -71,7 +70,6 @@ const SHELL_SNAPSHOT: OrchestrationV2ShellSnapshot = {
         parentThreadId: null,
         relationshipToParent: null,
       },
-      forkedFrom: null,
       createdBy: "user",
       creationSource: "mobile",
       latestRunId: null,
@@ -123,7 +121,6 @@ const THREAD_SNAPSHOT: OrchestrationV2ThreadDetailSnapshot = {
         parentThreadId: null,
         relationshipToParent: null,
       },
-      forkedFrom: null,
       createdBy: "user",
       creationSource: "mobile",
       createdAt: NOW,
@@ -147,7 +144,6 @@ const THREAD_SNAPSHOT: OrchestrationV2ThreadDetailSnapshot = {
     turnItems: [],
     checkpointScopes: [],
     checkpoints: [],
-    contextHandoffs: [],
     contextTransfers: [],
     visibleTurnItems: [],
     updatedAt: NOW,
@@ -407,27 +403,11 @@ describe("mobile SQLite environment cache store", () => {
       const local = original.projection.visibleTurnItems[1]!;
       const inherited = original.projection.visibleTurnItems[0]!;
       const synthetic = { ...local.item, id: TurnItemId.make("synthetic-notice"), ordinal: 12 };
-      const fork = {
-        id: TurnItemId.make("fork-marker"),
-        threadId: THREAD_ID,
-        runId: null,
-        nodeId: null,
-        providerTurnId: null,
-        nativeItemRef: null,
-        parentItemId: null,
+      const parentNotice = {
+        ...local.item,
+        id: TurnItemId.make("parent-notice"),
+        threadId: ThreadId.make("parent-thread"),
         ordinal: 0,
-        status: "completed" as const,
-        title: null,
-        startedAt: null,
-        completedAt: NOW,
-        updatedAt: NOW,
-        type: "fork" as const,
-        source: {
-          type: "run" as const,
-          threadId: ThreadId.make("parent-thread"),
-          runId: RunId.make("parent-run"),
-        },
-        targetThreadId: THREAD_ID,
       };
       const snapshot = {
         ...original,
@@ -452,9 +432,9 @@ describe("mobile SQLite environment cache store", () => {
             {
               position: 3,
               visibility: "synthetic" as const,
-              sourceThreadId: fork.source.threadId,
-              sourceItemId: fork.id,
-              item: fork,
+              sourceThreadId: parentNotice.threadId,
+              sourceItemId: parentNotice.id,
+              item: parentNotice,
             },
           ],
         },

@@ -17,7 +17,6 @@ import {
   type WorktreeSetupStageId,
   worktreeSetupStageLabel as contractsWorktreeSetupStageLabel,
 } from "@t3tools/contracts";
-import type { IdleCompactionMode } from "@t3tools/contracts/settings";
 import { mFallback, msg, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
@@ -192,23 +191,6 @@ export function managedCapabilityDenial(
     contractsManagedCapabilityDenial(summary, capability) !== undefined
     ? managedCapabilityDeniedMessage(summary.organization, capability, resolve)
     : undefined;
-}
-
-export const backgroundCompactionDescription = msg`Prepare context while the agent works with ${{ providers: "Codex, Claude, Pi, OpenCode 1.x" }}. In Codex tests, pauses fell from 7–8 seconds to about 20 ms. Codex requires remote compaction v2 and applies changes on the next turn.`;
-
-const IDLE_COMPACTION_MODE_LABELS: Record<IdleCompactionMode | "default", string | Msg> = {
-  default: msg("Use default"),
-  onReturn: msg("When you return"),
-  beforeCacheExpires: msg("Before the cache expires (beta)"),
-  off: msg({ context: "idle compaction mode" })`Never`,
-};
-
-/** @public Labels for `IDLE_COMPACTION_MODES` values, plus the per-instance "default". */
-export function idleCompactionModeLabel(
-  mode: IdleCompactionMode | "default",
-  resolve: M = mFallback,
-): string {
-  return resolve(IDLE_COMPACTION_MODE_LABELS[mode]);
 }
 
 const BROWSER_IMPORT_FAILURE_MESSAGES: Record<BrowserImportFailureReason, string> = {

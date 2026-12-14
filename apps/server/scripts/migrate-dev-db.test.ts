@@ -54,6 +54,7 @@ const createFixtureSource = Effect.fn("createMigrateDevDbFixtureSource")(functio
         ('project-deleted', 'Deleted', '/tmp/deleted', '[]', '2026-08-01', '2026-08-02', '2026-08-02'),
         ('project-forks', 'Forks', '/tmp/forks', '[]', '2026-08-01', '2026-08-01', NULL)`;
 
+      // Since migration 137 a former fork is a thread family of its own, so three families are kept.
       const forkPayload =
         '{"lineage":{"parentThreadId":"stopped-thread","relationshipToParent":"fork","rootThreadId":"stopped-thread"}}';
       const subagentPayload =
@@ -102,8 +103,8 @@ const createFixtureSource = Effect.fn("createMigrateDevDbFixtureSource")(functio
           '{"limitRecovery":{"autoResume":true}}',
           "2026-08-05",
         ],
-        ["subagent-parent", "project-kept", "completed", "{}", "2026-08-05"],
-        ["subagent-child", "project-kept", "completed", subagentPayload, "2026-08-05"],
+        ["subagent-parent", "project-kept", "completed", "{}", "2026-07-30"],
+        ["subagent-child", "project-kept", "completed", subagentPayload, "2026-07-30"],
         ["deleted-project-thread", "project-deleted", "completed", "{}", "2026-08-05"],
         // A fork stays listed after its source is archived; a side chat never is.
         [
@@ -196,7 +197,7 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest))("migrate-dev-d
       const source = yield* createFixtureSource(sourceDir);
 
       const result = yield* runMigrateDevDb(
-        { baseDir: destDir, source, projects: 5, threadsPerProject: 2 },
+        { baseDir: destDir, source, projects: 5, threadsPerProject: 3 },
         { sharedHome: sourceDir },
       );
 
@@ -237,11 +238,27 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest))("migrate-dev-d
       );
       assert.deepStrictEqual(
         kept.threads.map((row) => row.thread_id),
-        ["archived-root", "fork-thread", "listed-fork", "settled-thread", "stopped-thread"],
+        [
+          "archived-root",
+          "fork-thread",
+          "listed-fork",
+          "settled-thread",
+          "stopped-thread",
+          "subagent-child",
+          "subagent-parent",
+        ],
       );
       assert.deepStrictEqual(
         kept.events.map((row) => row.stream_id),
-        ["archived-root", "fork-thread", "listed-fork", "settled-thread", "stopped-thread"],
+        [
+          "archived-root",
+          "fork-thread",
+          "listed-fork",
+          "settled-thread",
+          "stopped-thread",
+          "subagent-child",
+          "subagent-parent",
+        ],
       );
       assert.deepStrictEqual(
         kept.sessions.map((row) => row.provider_session_id),

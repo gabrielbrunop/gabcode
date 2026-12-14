@@ -1,5 +1,4 @@
 import { parseMarkdownFileLink, SCRIPT_PUNCTUATION } from "./markdownLinks.ts";
-import { trimMessageText } from "./model.ts";
 
 export type ComposerTriggerKind = "path" | "pull-request" | "slash-command" | "skill";
 export type ComposerSlashCommand = "model" | "plan" | "default";
@@ -215,15 +214,4 @@ export function isSlashCommand(message: {
   readonly attachments: ReadonlyArray<unknown>;
 }): boolean {
   return message.attachments.length === 0 && /^\/[\w:-]+(?:\s|$)/u.test(message.text.trim());
-}
-
-/** `/clear` as the whole message arms a fresh session instead of sending. */
-export function isClearComposerCommand(text: string): boolean {
-  return /^\/clear\s*$/i.test(text.trim());
-}
-
-/** `/side [prompt]`, or its alias `/btw [prompt]`, as the whole message. */
-export function parseSideChatCommand(text: string): { prompt: string } | null {
-  const match = /^\/(?:side|btw)(?=\s|$)[^\S\n]*([\s\S]*)$/i.exec(text.trim());
-  return match ? { prompt: trimMessageText(match[1] ?? "") } : null;
 }

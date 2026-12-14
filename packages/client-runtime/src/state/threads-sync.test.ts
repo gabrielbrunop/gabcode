@@ -2193,7 +2193,6 @@ describe("EnvironmentThreads", () => {
             startedAt: v2Now,
             completedAt: null,
             checkpointId: null,
-            contextHandoffId: null,
           },
         ],
       };

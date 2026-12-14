@@ -176,7 +176,6 @@ describe("ProviderContinuationService", () => {
                 startedAt: now,
                 completedAt: now,
                 checkpointId: null,
-                contextHandoffId: null,
                 delegatedCompletion: {
                   disposition: "open",
                   nextGeneration: 2,
@@ -300,7 +299,6 @@ describe("ProviderContinuationService", () => {
               startedAt: now,
               completedAt: now,
               checkpointId: null,
-              contextHandoffId: null,
               delegatedCompletion: {
                 disposition: "open",
                 nextGeneration: 2,
@@ -336,7 +334,6 @@ describe("ProviderContinuationService", () => {
               startedAt: now,
               completedAt: now,
               checkpointId: null,
-              contextHandoffId: null,
             },
           },
           {

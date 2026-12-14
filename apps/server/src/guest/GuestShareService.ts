@@ -685,17 +685,9 @@ const make = Effect.gen(function* () {
   ) {
     const { thread, share } = yield* authorize(session, "session");
     const id = TurnItemId.make(itemId);
-    const item =
-      (yield* orchestrator
-        .getTurnItem({ threadId: thread.id, itemId: id })
-        .pipe(Effect.mapError(() => unavailable))) ??
-      // A fork shows its source's earlier items, which stay in the source thread.
-      (thread.forkedFrom === null
-        ? null
-        : yield* orchestrator.getTimelinePage(thread.id, { itemId: id, limit: 1 }).pipe(
-            Effect.map((page) => page.items[0]?.item ?? null),
-            Effect.mapError(() => unavailable),
-          ));
+    const item = yield* orchestrator
+      .getTurnItem({ threadId: thread.id, itemId: id })
+      .pipe(Effect.mapError(() => unavailable));
     return item === null ? yield* unavailable : { thread, share, item };
   });
 
@@ -780,18 +772,7 @@ const make = Effect.gen(function* () {
             .find((candidate) => candidate.id === attachmentId),
         ),
         Effect.mapError(() => unavailable),
-      )) ??
-      // A fork shows its source's earlier messages, which stay in the source thread.
-      (thread.forkedFrom === null
-        ? undefined
-        : yield* orchestrator.getTimelinePage(thread.id, { attachmentId, limit: 1 }).pipe(
-            Effect.map(({ items }) =>
-              items
-                .flatMap(({ item }) => (item.type === "user_message" ? item.attachments : []))
-                .find((candidate) => candidate.id === attachmentId),
-            ),
-            Effect.mapError(() => unavailable),
-          ));
+      ));
     const path =
       found === undefined ? null : resolveAttachmentPath({ attachmentsDir, attachment: found });
     if (found === undefined || path === null) return yield* unavailable;

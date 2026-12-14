@@ -92,8 +92,6 @@ function Picker(props: {
     activeProjectSettings: { settings: { newWorktreesStartFromOrigin: false } },
     settings: props.settings ?? DEFAULT_UNIFIED_SETTINGS,
     providerStatuses: props.providers ?? providers,
-    lockedProvider: null,
-    supportsProviderSwitchingViaHandoff: true,
     multipleModelSelections: null,
     runtimeMode: "full-access",
     isLocalDraftThread: false,

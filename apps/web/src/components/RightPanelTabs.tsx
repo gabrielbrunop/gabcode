@@ -169,7 +169,7 @@ export interface RightPanelTabsProps {
   onRenameDevice?: (surfaceId: string, title: string) => void;
   onCloseSurface: (surface: RightPanelSurface) => void;
   onCloseSelectedSurfaces: (surfaces: readonly RightPanelSurface[]) => void;
-  /** Moves a subagent, side chat or linked thread tab to the main screen. */
+  /** Moves a subagent or linked thread tab to the main screen. */
   onOpenInMainView?: (
     surface: Extract<RightPanelSurface, { kind: "thread" | "linked-thread" }>,
   ) => void;
@@ -190,8 +190,6 @@ export interface RightPanelTabsProps {
   onAddDevice: () => void;
   /** Absent where subagents are not offered (e.g. non-thread pages). */
   onAddSubagents?: (() => void) | undefined;
-  /** Absent where side chats are not offered. */
-  onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -201,9 +199,6 @@ export interface RightPanelTabsProps {
   deviceAvailable: boolean;
   subagentsAvailable?: boolean;
   subagentsStatus?: "approval" | "user_input" | "running" | null | undefined;
-  sideChatAvailable?: boolean;
-  /** Overrides the default reason while side chats are available but cannot start. */
-  sideChatDisabledReason?: string | null;
   pullRequestStatusSeeds?: Readonly<Record<string, PullRequestTabStatusSeed>>;
   children: ReactNode;
 }
@@ -231,7 +226,6 @@ const SURFACE_DISABLED_REASONS = {
   pullRequests: msg("This thread has no linked items."),
   device: msg("Devices are only available from a thread."),
   subagents: msg("This thread has no subagents yet."),
-  sideChat: msg("Side chats start after the first message."),
 } as const;
 
 // Closed keepMounted popups must stop blocking shortcuts once their exit transition ends.
@@ -258,7 +252,6 @@ const SURFACE_UNAVAILABLE_HINTS = {
   pullRequests: msg("No linked items available."),
   device: msg("Available from a thread."),
   subagents: msg("No subagents in this thread yet."),
-  sideChat: msg("Available after the first message."),
 } as const;
 
 type TabContextMenuAction =
@@ -384,8 +377,6 @@ function RightPanelEmptyState(props: {
   onAddDevice: () => void;
   /** Absent where subagents are not offered. */
   onAddSubagents?: (() => void) | undefined;
-  /** Absent where side chats are not offered. */
-  onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -394,8 +385,6 @@ function RightPanelEmptyState(props: {
   pullRequestsAvailable: boolean;
   deviceAvailable: boolean;
   subagentsAvailable: boolean;
-  sideChatAvailable: boolean;
-  sideChatDisabledReason: string | null;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -471,20 +460,6 @@ function RightPanelEmptyState(props: {
             available: props.subagentsAvailable,
             disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.subagents),
             onClick: props.onAddSubagents,
-          },
-        ]
-      : []),
-    ...(props.onAddSideChat
-      ? [
-          {
-            label: msg("Side chat"),
-            description: msg("Ask a side question while this thread keeps working."),
-            icon: MessagesSquare,
-            shortcut: "S",
-            available: props.sideChatAvailable && !props.sideChatDisabledReason,
-            disabledReason:
-              props.sideChatDisabledReason ?? messages(SURFACE_UNAVAILABLE_HINTS.sideChat),
-            onClick: props.onAddSideChat,
           },
         ]
       : []),
@@ -806,7 +781,7 @@ function SurfaceIcon({
     case "issue":
       return <IssueSurfaceIcon surface={surface} environmentId={environmentId} />;
     case "thread":
-      return <SideChatTabIcon environmentId={environmentId} threadId={surface.threadId} />;
+      return <ThreadTabIcon environmentId={environmentId} threadId={surface.threadId} />;
     case "linked-thread":
       return <MessagesSquare className="size-3 shrink-0" />;
     case "workflow-run":
@@ -822,14 +797,14 @@ function SurfaceIcon({
   }
 }
 
-const SIDE_CHAT_STATE_LABELS = {
+const THREAD_TAB_STATE_LABELS = {
   "needs approval": msg("needs approval"),
   "needs input": msg("needs input"),
-  running: msg({ context: "side chat status" })`running`,
+  running: msg({ context: "subagent status" })`running`,
 } as const;
 
-/** What a side chat tab's dot shows and its title's accessible name says. */
-function sideChatTabState(shell: EnvironmentThreadShell | null) {
+/** What a thread tab's dot shows and its title's accessible name says. */
+function threadTabState(shell: EnvironmentThreadShell | null) {
   if (shell === null) return null;
   if (shell.hasPendingApprovals || shell.pendingSubagentRequest === "approval") {
     return "needs approval";
@@ -840,16 +815,15 @@ function sideChatTabState(shell: EnvironmentThreadShell | null) {
   return threadRuntimeIsActive(shell.runtime) ? "running" : null;
 }
 
-// Static dots: a side chat or subagent tab can stay open for a whole run.
-function SideChatTabIcon(props: { environmentId: EnvironmentId | null; threadId: ThreadId }) {
+// Static dots: a subagent tab can stay open for a whole run.
+function ThreadTabIcon(props: { environmentId: EnvironmentId | null; threadId: ThreadId }) {
   const shell = useQuietThreadShell(
     props.environmentId === null ? null : scopeThreadRef(props.environmentId, props.threadId),
   );
-  const state = sideChatTabState(shell);
-  const Icon = shell !== null && shell.lineage.sideChat !== true ? Bot : MessagesSquare;
+  const state = threadTabState(shell);
   return (
     <>
-      <Icon className="size-3 shrink-0" />
+      <Bot className="size-3 shrink-0" />
       {state === null ? null : (
         <span
           className={cn(
@@ -1127,18 +1101,13 @@ function RightPanelTab(
       strip.style.removeProperty("--selected-tab-drag-transform");
     };
   }, [groupTranslation, tabListRef]);
-  const sideChatShell = useQuietThreadShell(
+  const threadShell = useQuietThreadShell(
     surface.kind === "thread" && props.environmentId !== null
       ? scopeThreadRef(props.environmentId, surface.threadId)
       : null,
   );
-  const title =
-    sideChatShell === null
-      ? props.title
-      : sideChatShell.lineage.sideChat === true
-        ? sideChatShell.title
-        : formatSubagentDisplayTitle(sideChatShell.title);
-  const sideChatState = sideChatTabState(sideChatShell);
+  const title = threadShell === null ? props.title : formatSubagentDisplayTitle(threadShell.title);
+  const threadState = threadTabState(threadShell);
   const subagentsTabState =
     surface.kind !== "subagents" ||
     props.subagentsStatus === null ||
@@ -1149,7 +1118,7 @@ function RightPanelTab(
         : props.subagentsStatus === "user_input"
           ? "needs input"
           : "running";
-  const tabActivityState = sideChatState ?? subagentsTabState;
+  const tabActivityState = threadState ?? subagentsTabState;
   const content = (
     <>
       <PanelTabCloseButton label={gt`Close ${{ title }}`} onClick={() => onClose(surface)}>
@@ -1231,7 +1200,7 @@ function RightPanelTab(
               aria-label={
                 tabActivityState === null
                   ? undefined
-                  : gt`${{ title }}, ${{ state: messages(SIDE_CHAT_STATE_LABELS[tabActivityState]) }}`
+                  : gt`${{ title }}, ${{ state: messages(THREAD_TAB_STATE_LABELS[tabActivityState]) }}`
               }
               onPointerEnter={
                 props.active ? undefined : () => preloadRightPanelSurface(surface.kind)
@@ -1241,7 +1210,7 @@ function RightPanelTab(
             >
               <span
                 className={cn("truncate", isPreviewFileSurface(surface) && "italic")}
-                dir={sideChatShell === null ? undefined : textDirection(title)}
+                dir={threadShell === null ? undefined : textDirection(title)}
               >
                 {title}
               </span>
@@ -1254,7 +1223,7 @@ function RightPanelTab(
                 environmentId={props.environmentId}
                 title={title}
               />
-            ) : sideChatShell === null ? (
+            ) : threadShell === null ? (
               title
             ) : (
               <div dir={textDirection(title)}>{title}</div>
@@ -1442,19 +1411,6 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             available: props.subagentsAvailable === true,
             disabledReason: messages(SURFACE_DISABLED_REASONS.subagents),
             onClick: props.onAddSubagents,
-          },
-        ]
-      : []),
-    ...(props.onAddSideChat
-      ? [
-          {
-            label: msg("Side chat"),
-            icon: MessagesSquare,
-            shortcut: "S",
-            available: props.sideChatAvailable === true && !props.sideChatDisabledReason,
-            disabledReason:
-              props.sideChatDisabledReason ?? messages(SURFACE_DISABLED_REASONS.sideChat),
-            onClick: props.onAddSideChat,
           },
         ]
       : []),
@@ -2003,7 +1959,6 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
             onAddSubagents={props.onAddSubagents}
-            onAddSideChat={props.onAddSideChat}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}
             diffAvailable={props.diffAvailable}
@@ -2012,8 +1967,6 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             pullRequestsAvailable={props.pullRequestsAvailable}
             deviceAvailable={props.deviceAvailable}
             subagentsAvailable={props.subagentsAvailable === true}
-            sideChatAvailable={props.sideChatAvailable === true}
-            sideChatDisabledReason={props.sideChatDisabledReason ?? null}
           />
         ) : (
           props.children

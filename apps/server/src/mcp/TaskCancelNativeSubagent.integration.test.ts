@@ -133,8 +133,6 @@ const cancelBackgroundOnlyTask = (
                   status: "idle",
                   firstRunOrdinal: null,
                   lastRunOrdinal: null,
-                  handoffIds: [],
-                  forkedFrom: null,
                   createdAt: now,
                   updatedAt: now,
                 }),
@@ -165,8 +163,6 @@ const cancelBackgroundOnlyTask = (
                 }),
               respondToRuntimeRequest: () => Effect.die("unused"),
               readThreadSnapshot: () => Effect.die("unused"),
-              rollbackThread: () => Effect.die("unused"),
-              forkThread: () => Effect.die("unused"),
             };
           }),
       };

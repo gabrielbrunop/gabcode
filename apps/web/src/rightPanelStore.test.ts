@@ -42,7 +42,7 @@ async function reloadRightPanelStore() {
 }
 
 describe("rightPanelStore", () => {
-  it("opens a hosted side chat's panel actions in its parent's panel until unhosted", () => {
+  it("opens a hosted side thread's panel actions in its parent's panel until unhosted", () => {
     const store = useRightPanelStore.getState();
     const unhost = hostRightPanel(refB, refA);
     store.openFile(refB, "src/app.ts");
@@ -404,7 +404,7 @@ describe("rightPanelStore", () => {
     });
   });
 
-  it("opens a side chat or subagent once per thread, and never the panel's own thread", () => {
+  it("opens a side thread or subagent once per thread, and never the panel's own thread", () => {
     const store = useRightPanelStore.getState();
     const child = ThreadId.make("child");
     store.openThread(refA, child);

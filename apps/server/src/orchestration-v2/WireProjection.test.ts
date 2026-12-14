@@ -3,8 +3,6 @@ import {
   CheckpointRef,
   CheckpointScopeId,
   MessageId,
-  ContextHandoffId,
-  ProviderThreadId,
   NodeId,
   EventId,
   ProjectId,
@@ -61,32 +59,6 @@ const base = {
 };
 
 describe("orchestration V2 wire projection", () => {
-  it("keeps copied handoff transcripts out of activity items and live events", () => {
-    const item = {
-      ...base,
-      type: "handoff" as const,
-      contextHandoffId: ContextHandoffId.make("handoff:wire"),
-      fromProviderThreadIds: [],
-      toProviderThreadId: ProviderThreadId.make("target"),
-      fromProviderInstanceIds: [],
-      toProviderInstanceId: ProviderInstanceId.make("codex"),
-      strategy: "full_thread_summary" as const,
-      summary: "PRIVATE_HANDOFF_TRANSCRIPT",
-    };
-    const projected = projectTurnItemForWire(item);
-    expect(projected).not.toHaveProperty("summary");
-    expect(decodeTurnItem(projected)).toMatchObject({ contextHandoffId: item.contextHandoffId });
-    const event = {
-      id: EventId.make("handoff:wire"),
-      type: "turn-item.updated" as const,
-      threadId: base.threadId,
-      occurredAt: base.updatedAt,
-      payload: item,
-    };
-    expect(JSON.stringify(projectDomainEventForWire(event))).not.toContain(item.summary);
-    expect(item.summary).toBe("PRIVATE_HANDOFF_TRANSCRIPT");
-  });
-
   it("keeps transcript bodies out of shell rows", () => {
     const now = DateTime.makeUnsafe("2026-08-13T00:00:00.000Z");
     const threadId = ThreadId.make("thread-shell-budget");
@@ -108,7 +80,6 @@ describe("orchestration V2 wire projection", () => {
           relationshipToParent: null,
           rootThreadId: threadId,
         },
-        forkedFrom: null,
         activeProviderThreadId: null,
         createdAt: now,
         updatedAt: now,
@@ -721,7 +692,6 @@ describe("compactItemBodies wire projection", () => {
       turnItems: [failedItem],
       checkpointScopes: [],
       checkpoints: [],
-      contextHandoffs: [],
       contextTransfers: [],
       visibleTurnItems: [
         {
@@ -804,7 +774,6 @@ describe("compactItemBodies wire projection", () => {
       turnItems: [checkpointItem],
       checkpointScopes: [],
       checkpoints: [checkpointRecord],
-      contextHandoffs: [],
       contextTransfers: [],
       visibleTurnItems: [
         {

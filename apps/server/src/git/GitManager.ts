@@ -80,7 +80,7 @@ import {
   renderHistory,
   limitCommandOutput,
   selectHistory,
-} from "@t3tools/provider-core/server/handoffBudget";
+} from "@t3tools/provider-core/server/history";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import {
   conventionalCommitsTextGenerationPolicy,

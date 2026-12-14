@@ -11,29 +11,26 @@ const parentThreadId = ThreadId.make("parent");
 const lineage = (
   overrides: Partial<{
     parentThreadId: ThreadId | null;
-    relationshipToParent: "fork" | "subagent" | null;
-    sideChat: boolean;
+    relationshipToParent: "subagent" | null;
   }>,
 ) => ({
   lineage: {
     rootThreadId: parentThreadId,
     parentThreadId,
     relationshipToParent: null,
-    forkedFrom: null,
     ...overrides,
   },
 });
 
 describe("sideThreadKindOf", () => {
   it.each([
-    ["a side chat", lineage({ relationshipToParent: "fork", sideChat: true }), "side-chat"],
     ["an app subagent", { ...lineage({ relationshipToParent: "subagent" }) }, "subagent"],
     [
       "a provider's own subagent",
       { ...lineage({ relationshipToParent: "subagent" }), creationSource: "provider" as const },
       "provider-subagent",
     ],
-    ["a fork", lineage({ relationshipToParent: "fork" }), null],
+    ["a top-level thread", lineage({ parentThreadId: null }), null],
   ])("classifies %s", (_name, thread, kind) => {
     expect(sideThreadKindOf(thread as Parameters<typeof sideThreadKindOf>[0])).toBe(kind);
   });

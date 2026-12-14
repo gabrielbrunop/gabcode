@@ -4,7 +4,7 @@ import { observeSelectionActions } from "./selectionActions";
 describe("observeSelectionActions", () => {
   it("consumes Escape only while an action element is shown", () => {
     using stack = new DisposableStack();
-    // A side chat pane listens around the viewport; the main chat listens on the window.
+    // A side thread pane listens around the viewport; the main chat listens on the window.
     const pane = stack.adopt(document.body.appendChild(document.createElement("div")), (e) =>
       e.remove(),
     );

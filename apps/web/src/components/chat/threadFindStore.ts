@@ -81,7 +81,7 @@ interface ThreadFindTimeline {
   readonly navigate: () => void;
 }
 
-// One per mounted timeline, as a side chat shows its own beside the thread's.
+// One per mounted timeline, as a side thread shows its own beside the thread's.
 const attachedTimelines = new Set<ThreadFindTimeline>();
 
 function timelineFor(threadKey: string): ThreadFindTimeline | null {
@@ -191,7 +191,7 @@ export function closeThreadFindIn(threadKey: string): void {
 /**
  * Find belongs to the thread it was opened in: a route showing anything else
  * closes it. Settings and Usage draw over the thread, so they keep it, and a
- * side chat is shown by its parent's route while its pane is open there. This
+ * side thread is shown by its parent's route while its pane is open there. This
  * is the main window's find: a thread pop-out has its own, off the route.
  */
 export function retainThreadFindForRoute(route: {

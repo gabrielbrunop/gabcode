@@ -3,11 +3,7 @@ import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  detectComposerTrigger,
-  parseSideChatCommand,
-  serializeComposerFileLink,
-} from "./composerTrigger.ts";
+import { detectComposerTrigger, serializeComposerFileLink } from "./composerTrigger.ts";
 
 interface MarkdownNode {
   readonly type: string;
@@ -185,23 +181,4 @@ describe("serializeComposerFileLink", () => {
       expect(parsedLinkLabel(serializeComposerFileLink(path))).toBe(basename);
     },
   );
-});
-
-describe("parseSideChatCommand", () => {
-  it("reads an optional prompt after /side or /btw", () => {
-    expect(parseSideChatCommand("/side")).toEqual({ prompt: "" });
-    expect(parseSideChatCommand("  /SIDE  why does this fail?\nline two ")).toEqual({
-      prompt: "why does this fail?\nline two",
-    });
-    expect(parseSideChatCommand("/btw check @src/a.ts")).toEqual({ prompt: "check @src/a.ts" });
-  });
-
-  it("keeps the first line's indentation of a fragment on the lines after /side", () => {
-    expect(parseSideChatCommand('/side\n    if ready:\n        print("go")\n')).toEqual({
-      prompt: '    if ready:\n        print("go")',
-    });
-    expect(parseSideChatCommand("/btw \n\n  retries: 3\n  timeout: 30")).toEqual({
-      prompt: "  retries: 3\n  timeout: 30",
-    });
-  });
 });

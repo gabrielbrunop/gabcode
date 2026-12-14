@@ -242,7 +242,6 @@ function importedThread(row: LegacyThreadRow, importedAt: DateTime.Utc): Orchest
       relationshipToParent: null,
       rootThreadId: threadId,
     },
-    forkedFrom: null,
     createdAt,
     updatedAt,
     archivedAt: nullableDateTime(row.archived_at, updatedAt),

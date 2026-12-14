@@ -39,9 +39,6 @@ describe("resolveT3McpSummaryAction", () => {
       "queue-list",
     );
     expect(resolveT3McpSummaryAction("t3_queue", { action: "edit" })).toBe("queue-edit");
-    expect(resolveT3McpSummaryAction("t3_thread_transfer", { action: "status" })).toBe(
-      "thread-transfers",
-    );
     expect(resolveT3McpSummaryAction("t3_thread_configure", {})).toBe("thread-configuration");
     expect(resolveT3McpSummaryAction("schedule_task", { scheduledTaskId: "task-1" })).toBe(
       "schedule-update",

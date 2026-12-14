@@ -103,7 +103,6 @@ export function ReadOnlyThreadTimeline(props: {
             latestRun={activityRun}
             runningRunId={runningRunId}
             turnDiffSummaries={NO_TURN_DIFFS}
-            runs={projection.runs}
             routeThreadKey={threadKey}
             onOpenThread={ignore}
             supportsConversationRollback={false}

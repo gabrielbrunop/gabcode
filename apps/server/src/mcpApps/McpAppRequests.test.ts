@@ -24,15 +24,7 @@ const threadId = ThreadId.make("thread-app");
 const itemId = TurnItemId.make("item-app");
 const providerThreadId = ProviderThreadId.make("provider-thread-app");
 const providerSessionId = ProviderSessionId.make("provider-session-app");
-const forkId = ThreadId.make("thread-fork");
-const unrelatedId = ThreadId.make("thread-unrelated");
-const deepForkId = (depth: number) => ThreadId.make(`thread-deep-${depth}`);
-const deepParent = (id: ThreadId): ThreadId | null => {
-  const match = /^thread-deep-(\d+)$/.exec(id);
-  if (match === null) return null;
-  const depth = Number(match[1]);
-  return depth === 1 ? threadId : deepForkId(depth - 1);
-};
+const otherThreadId = ThreadId.make("thread-other");
 
 const appItem = (output: unknown): OrchestrationV2TurnItem => ({
   id: itemId,
@@ -87,20 +79,7 @@ function makeLayer(input: {
           getThreadRecords: (id: ThreadId) =>
             Effect.succeed({
               thread: {
-                lineage:
-                  deepParent(id) !== null
-                    ? {
-                        parentThreadId: deepParent(id),
-                        relationshipToParent: "fork",
-                        rootThreadId: threadId,
-                      }
-                    : id === forkId
-                      ? {
-                          parentThreadId: threadId,
-                          relationshipToParent: "fork",
-                          rootThreadId: threadId,
-                        }
-                      : { parentThreadId: null, relationshipToParent: null, rootThreadId: id },
+                lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: id },
               },
               providerThreads: [
                 { id: providerThreadId, providerSessionId } as OrchestrationV2ProviderThread,
@@ -227,36 +206,22 @@ describe("McpAppRequests", () => {
     }).pipe(Effect.provide(makeLayer({ item: appItem({ t3McpApp: app }), live: false }))),
   );
 
-  it.effect("stores a fork's model context under the fork, and refuses unrelated threads", () =>
+  it.effect("refuses model context sent for another thread", () =>
     Effect.gen(function* () {
       const requests = yield* McpAppRequests.McpAppRequests;
-      const content = [{ type: "text", text: "Seen from the fork" }];
-      yield* requests.updateModelContext({
-        threadId,
-        itemId,
-        conversationThreadId: forkId,
-        content,
-      });
-      assert.equal(storedContext.get(`${forkId}/${itemId}`), "Seen from the fork");
-      assert.isFalse(storedContext.has(`${threadId}/${itemId}`));
       assert.equal(
         yield* reason(
           requests.updateModelContext({
             threadId,
             itemId,
-            conversationThreadId: unrelatedId,
-            content,
+            conversationThreadId: otherThreadId,
+            content: [{ type: "text", text: "Seen from another thread" }],
           }),
         ),
         "not-an-app",
       );
-      yield* requests.updateModelContext({
-        threadId,
-        itemId,
-        conversationThreadId: deepForkId(70),
-        content,
-      });
-      assert.isTrue(storedContext.has(`${deepForkId(70)}/${itemId}`));
+      assert.isFalse(storedContext.has(`${otherThreadId}/${itemId}`));
+      assert.isFalse(storedContext.has(`${threadId}/${itemId}`));
     }).pipe(Effect.provide(makeLayer({ item: appItem({ t3McpApp: app }), live: false }))),
   );
 });

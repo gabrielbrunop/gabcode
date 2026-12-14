@@ -391,7 +391,6 @@ describe("threadHistoryMerge", () => {
             startedAt: NOW,
             completedAt: NOW,
             checkpointId: null,
-            contextHandoffId: null,
           },
         ],
         runtimeRequests: [
@@ -652,7 +651,6 @@ describe("threadHistoryMerge", () => {
           startedAt: t0,
           completedAt: t1,
           checkpointId: null,
-          contextHandoffId: null,
         },
         {
           id: activeRunId,
@@ -669,7 +667,6 @@ describe("threadHistoryMerge", () => {
           startedAt: t2,
           completedAt: null,
           checkpointId: null,
-          contextHandoffId: null,
         },
       ],
       providerThreads: [
@@ -685,8 +682,6 @@ describe("threadHistoryMerge", () => {
           status: "active",
           firstRunOrdinal: 1,
           lastRunOrdinal: 2,
-          handoffIds: [],
-          forkedFrom: null,
           pendingBackgroundTasks: [{ kind: "command", taskId: "bg_task_1", runId: bgRunId }],
           contextUsage: null,
           nativeMetadata: null,
@@ -1000,7 +995,6 @@ describe("threadHistoryMerge", () => {
           startedAt: NOW,
           completedAt: NOW,
           checkpointId: null,
-          contextHandoffId: null,
         },
         {
           id: "run-queued" as never,
@@ -1017,7 +1011,6 @@ describe("threadHistoryMerge", () => {
           startedAt: null,
           completedAt: null,
           checkpointId: null,
-          contextHandoffId: null,
         },
       ],
       messages: [workflowMsg, u1Msg, queuedMsg],
@@ -1172,7 +1165,6 @@ describe("threadHistoryMerge", () => {
           startedAt: null,
           completedAt: null,
           checkpointId: null,
-          contextHandoffId: null,
         },
       ],
       messages: existingMessages,
@@ -1383,7 +1375,6 @@ describe("threadHistoryMerge", () => {
           startedAt: NOW,
           completedAt: NOW,
           checkpointId: null,
-          contextHandoffId: null,
         },
       ],
     };
@@ -1474,7 +1465,6 @@ describe("threadHistoryMerge", () => {
           startedAt: null,
           completedAt: null,
           checkpointId: null,
-          contextHandoffId: null,
         },
       ],
       messages: [workflowMsg, u1Msg, queuedMsg],

@@ -524,8 +524,6 @@ export function applyOrchestrationV2ProjectionEvent(
       return { ...base, checkpoints: upsertEntity(base.checkpoints, event.payload) };
     case "checkpoint.rollback-requested":
       return base;
-    case "context-handoff.updated":
-      return { ...base, contextHandoffs: upsertEntity(base.contextHandoffs, event.payload) };
     case "context-transfer.created":
     case "context-transfer.updated":
       return { ...base, contextTransfers: upsertEntity(base.contextTransfers, event.payload) };

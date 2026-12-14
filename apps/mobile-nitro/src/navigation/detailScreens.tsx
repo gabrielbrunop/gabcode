@@ -49,7 +49,6 @@ import { ThreadGuestShareScreen } from "../features/thread/ThreadGuestShareScree
 import { ThreadHandoffSheet } from "../features/thread/ThreadHandoffSheet.tsx";
 import { ThreadPullRequestsScreen } from "../features/thread/ThreadPullRequestsScreen.tsx";
 import { ThreadScreen } from "../features/thread/ThreadScreen.tsx";
-import { ThreadWorkspaceSheet } from "../features/thread/ThreadWorkspaceSheet.tsx";
 import { WorkflowsScreen } from "../features/workflows/WorkflowsScreen.tsx";
 import { WorkflowRunScreen } from "../features/workflows/WorkflowRunScreen.tsx";
 import { WorkflowStepScreen } from "../features/workflows/WorkflowStepScreen.tsx";
@@ -300,16 +299,6 @@ export function detailScreens(m: MessageResolver) {
         name="ThreadHandoff"
         component={ThreadHandoffSheet}
         options={{ title: m(msg("Continue on another machine")) }}
-      />
-      <DetailStack.Screen
-        name="ThreadWorkspace"
-        component={ThreadWorkspaceSheet}
-        options={({ route }) => ({
-          title:
-            route.params.mode === "scratch"
-              ? m(msg("Continue without project"))
-              : m(msg("Move thread to project")),
-        })}
       />
       <DetailStack.Screen
         name="ThreadWorkspaceFolder"

@@ -1,10 +1,8 @@
 import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
 import {
   areAllVisibleThreadsSelected,
-  beginThreadSelectionDelete,
   enterThreadSelection,
   exitThreadSelection,
-  finishThreadSelectionDelete,
   IDLE_THREAD_SELECTION,
   pruneThreadSelection,
   removeSelectedThreadKeys,
@@ -72,7 +70,7 @@ describe("layoutThreadListV2RowMenuActions", () => {
   const leafIds = (items: readonly MenuAction[]): string[] =>
     items.flatMap((item) => (item.subactions ? leafIds(item.subactions) : [item.id!]));
 
-  it("keeps primary actions and Delete at root while grouping secondary actions inside More", () => {
+  it("keeps primary actions at root while grouping secondary actions inside More", () => {
     const full = {
       direct: actions("settle", "snooze", "unpin", "select", "rename"),
       secondary: actions("mark-unread", "regenerate-title"),
@@ -85,7 +83,6 @@ describe("layoutThreadListV2RowMenuActions", () => {
       ),
       handOff: actions("continue-elsewhere", "share-guest"),
       trailing: actions("copy-thread", "copy-thread-id", "auto-settle", "archive"),
-      destructive: actions("delete"),
     };
     const laidOut = layoutThreadListV2RowMenuActions(full);
 
@@ -96,7 +93,6 @@ describe("layoutThreadListV2RowMenuActions", () => {
       "select",
       "rename",
       "more",
-      "delete",
     ]);
     const more = laidOut.find((action) => action.id === "more");
     expect(more?.subactions?.map((action) => action.id)).toEqual([
@@ -110,14 +106,7 @@ describe("layoutThreadListV2RowMenuActions", () => {
       "archive",
     ]);
     expect(leafIds(laidOut).toSorted()).toEqual(
-      [
-        ...full.direct,
-        ...full.secondary,
-        ...full.organize,
-        ...full.handOff,
-        ...full.trailing,
-        ...full.destructive,
-      ]
+      [...full.direct, ...full.secondary, ...full.organize, ...full.handOff, ...full.trailing]
         .map((action) => action.id!)
         .toSorted(),
     );
@@ -145,15 +134,11 @@ describe("layoutThreadListV2RowMenuActions", () => {
     const singleMore = layoutThreadListV2RowMenuActions({
       direct: actions("settle"),
       trailing: actions("copy-thread"),
-      destructive: actions("delete"),
     });
-    expect(singleMore.map((action) => action.id)).toEqual(["settle", "copy-thread", "delete"]);
+    expect(singleMore.map((action) => action.id)).toEqual(["settle", "copy-thread"]);
 
-    const minimal = layoutThreadListV2RowMenuActions({
-      direct: actions("settle"),
-      destructive: actions("delete"),
-    });
-    expect(minimal.map((action) => action.id)).toEqual(["settle", "delete"]);
+    const minimal = layoutThreadListV2RowMenuActions({ direct: actions("settle") });
+    expect(minimal.map((action) => action.id)).toEqual(["settle"]);
   });
 });
 
@@ -1098,24 +1083,19 @@ describe("cross-section thread drops", () => {
   });
 });
 
-it("excludes subagents from navigation, search and ordering while retaining user forks", () => {
+it("excludes subagents from navigation, search and ordering", () => {
   const root = makeThread({ id: ThreadId.make("root"), title: "Root" });
   const child = makeThread({
     id: ThreadId.make("child"),
     title: "Child",
     lineage: { parentThreadId: root.id, rootThreadId: root.id, relationshipToParent: "subagent" },
   });
-  const fork = makeThread({
-    id: ThreadId.make("fork"),
-    title: "Fork",
-    lineage: { parentThreadId: root.id, rootThreadId: root.id, relationshipToParent: "fork" },
-  });
-  const threads = [root, child, fork];
+  const threads = [root, child];
   expect(
     buildThreadListV2Items({ threads, environmentId: null, searchQuery: "", now: NOW }).items.map(
       (item) => item.thread.id,
     ),
-  ).toEqual([fork.id, root.id]);
+  ).toEqual([root.id]);
   expect(
     buildThreadListV2Items({ threads, environmentId: null, searchQuery: "Child", now: NOW }).items,
   ).toEqual([]);
@@ -1123,7 +1103,7 @@ it("excludes subagents from navigation, search and ordering while retaining user
     getThreadListV2OrderedSection({ threads, section: "active", now: NOW }).map(
       (thread) => thread.id,
     ),
-  ).toEqual([fork.id, root.id]);
+  ).toEqual([root.id]);
 });
 
 const BASE_MS = Date.parse(NOW);
@@ -1405,37 +1385,13 @@ describe("thread multi-select state and bulk action planning", () => {
     const pruned = pruneThreadSelection(selectedAll, new Set(["env:a", "env:c"]));
     expect(pruned.active ? [...pruned.selectedKeys].toSorted() : []).toEqual(["env:a", "env:c"]);
 
-    // Pruning + deleting the last visible selected thread exits selection instead of leaving 0 visible selected rows.
+    // Pruning + removing the last visible selected thread exits selection instead of leaving 0 visible selected rows.
     const removedWithHiddenLeftover = removeSelectedThreadKeys(
       selectedAll,
       new Set(["env:a", "env:c"]),
       new Set(["env:a", "env:c"]),
     );
     expect(removedWithHiddenLeftover).toEqual({ active: false });
-
-    const deleting = beginThreadSelectionDelete(pruned);
-    expect(deleting).toMatchObject({ active: true, phase: "deleting" });
-    expect(toggleThreadSelection(deleting, "env:a")).toBe(deleting);
-    expect(toggleSelectAllThreads(deleting, ["env:a", "env:c"])).toBe(deleting);
-
-    const cancelled = finishThreadSelectionDelete(deleting, new Set(), new Set(["env:a", "env:c"]));
-    expect(cancelled).toMatchObject({ active: true, phase: "selecting" });
-
-    const partial = finishThreadSelectionDelete(
-      beginThreadSelectionDelete(pruned),
-      new Set(["env:a"]),
-      new Set(["env:a", "env:c"]),
-    );
-    expect(
-      partial.active && partial.phase === "selecting" ? [...partial.selectedKeys] : [],
-    ).toEqual(["env:c"]);
-
-    const finished = finishThreadSelectionDelete(
-      beginThreadSelectionDelete(selectedAll),
-      new Set(["env:a", "env:c"]),
-      new Set(["env:a", "env:c"]),
-    );
-    expect(finished).toEqual({ active: false });
 
     const removed = removeSelectedThreadKeys(pruned, new Set(["env:a", "env:c"]));
     expect(removed).toEqual({ active: false });
@@ -1583,13 +1539,5 @@ describe("thread multi-select state and bulk action planning", () => {
       "legacy",
     ]);
     expect(mixed.markUnread.map((thread) => thread.id)).toEqual(["active", "settled"]);
-    expect(mixed.delete.map((thread) => thread.id)).toEqual([
-      "active",
-      "settled",
-      "snoozed",
-      "pinned-working",
-      "queued",
-      "legacy",
-    ]);
   });
 });

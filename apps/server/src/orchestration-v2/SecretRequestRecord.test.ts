@@ -159,8 +159,6 @@ const seedRunningTurn = Effect.fn("seedRunningTurn")(function* (
       status: "idle",
       firstRunOrdinal: 1,
       lastRunOrdinal: 1,
-      handoffIds: [],
-      forkedFrom: null,
       createdAt: now,
       updatedAt: now,
     },
@@ -185,7 +183,6 @@ const seedRunningTurn = Effect.fn("seedRunningTurn")(function* (
       startedAt: now,
       completedAt: null,
       checkpointId: null,
-      contextHandoffId: null,
     },
   });
   yield* projections.apply({
@@ -319,7 +316,6 @@ it.effect("closes a secret card recorded under an earlier root after a steering 
         startedAt: now,
         completedAt: null,
         checkpointId: null,
-        contextHandoffId: null,
       },
     });
     yield* projections.apply({

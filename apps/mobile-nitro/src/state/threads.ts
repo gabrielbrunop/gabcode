@@ -315,10 +315,6 @@ export function sendMessage(
     /** The send-mode menu's pick while a turn runs; else the follow-up setting. */
     readonly followUp?: ActiveTurnComposerAction;
     readonly canSteer?: boolean;
-    /** `/clear`: starts a new provider session without the thread's earlier context. */
-    readonly freshContext?: boolean;
-    /** apps/mobile's compact-before-send: `/compact` the idle thread's history, then send. */
-    readonly compactFirst?: boolean;
     /** The model the composer shows; without it, the composer's pick. */
     readonly modelSelection?: ModelSelection | null;
   },
@@ -330,10 +326,8 @@ export function sendMessage(
   const modelSelection =
     pick && !modelSelectionsEqual(pick, thread.projection.thread.modelSelection) ? pick : undefined;
   const running = thread.projection.runs.some((run) => BUSY_THREAD_STATUSES.has(run.status));
-  // Queued, since steering a running turn with a compaction is rejected.
-  const dispatchMode = input.compactFirst
-    ? ("queue" as const)
-    : running && input.followUp !== undefined
+  const dispatchMode =
+    running && input.followUp !== undefined
       ? input.followUp
       : resolveComposerDispatchMode({
           running,
@@ -343,52 +337,26 @@ export function sendMessage(
         });
   const runtimeMode = settings.runtimeMode ?? thread.projection.thread.runtimeMode;
   const interactionMode = thread.projection.thread.interactionMode;
-  const compaction = input.compactFirst
-    ? runAtomCommand(appAtomRegistry, threadEnvironment.startTurn, {
-        environmentId: input.environmentId,
-        input: {
-          threadId: input.threadId,
-          message: {
-            messageId: MessageId.make(randomUUID()),
-            role: "user",
-            text: "/compact",
-            attachments: [],
-            idleCompaction: "onReturn",
-          },
-          ...(modelSelection ? { modelSelection } : {}),
-          runtimeMode,
-          interactionMode,
-          dispatchMode: "queue",
-        },
-      })
-    : null;
-  const send = () =>
-    runAtomCommand(appAtomRegistry, threadEnvironment.startTurn, {
-      environmentId: input.environmentId,
-      input: {
-        threadId: input.threadId,
-        message: {
-          messageId: MessageId.make(randomUUID()),
-          role: "user",
-          text: restoreAttachmentOnlyBootstrapPrompt(
-            input.text,
-            (input.attachments ?? []).length > 0,
-          ),
-          attachments: input.attachments ?? [],
-          ...(input.context === undefined ? {} : { context: input.context }),
-        },
-        ...(modelSelection ? { modelSelection } : {}),
-        runtimeMode,
-        interactionMode,
-        dispatchMode,
-        ...(input.freshContext ? { freshContext: true } : {}),
+  return runAtomCommand(appAtomRegistry, threadEnvironment.startTurn, {
+    environmentId: input.environmentId,
+    input: {
+      threadId: input.threadId,
+      message: {
+        messageId: MessageId.make(randomUUID()),
+        role: "user",
+        text: restoreAttachmentOnlyBootstrapPrompt(
+          input.text,
+          (input.attachments ?? []).length > 0,
+        ),
+        attachments: input.attachments ?? [],
+        ...(input.context === undefined ? {} : { context: input.context }),
       },
-    });
-  return (
-    compaction === null
-      ? send()
-      : compaction.then((result) => (result._tag === "Success" ? send() : result))
-  ).then((result) => {
+      ...(modelSelection ? { modelSelection } : {}),
+      runtimeMode,
+      interactionMode,
+      dispatchMode,
+    },
+  }).then((result) => {
     if (result._tag === "Success" && pick !== undefined) {
       updateComposerSettings(input, ({ modelSelection: current, ...rest }) =>
         current === pick ? rest : { ...rest, ...(current ? { modelSelection: current } : {}) },

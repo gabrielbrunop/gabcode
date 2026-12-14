@@ -19,7 +19,7 @@ const UNFINISHED_RUN_STATUSES = new Set(["queued", "preparing", "starting", "run
 const STOPPED_SUBAGENT_STATUSES = new Set(["completed", "interrupted", "cancelled"]);
 
 export const SHARED_WORKSPACE_RESTORE_MESSAGE =
-  "File restore requires an isolated worktree. This workspace may contain changes from another thread or a side chat. Rewind the conversation without restoring files instead, or delete side chats you no longer need.";
+  "File restore requires an isolated worktree. This workspace may contain changes from another thread. Rewind the conversation without restoring files instead.";
 
 // Check isolation at admission and rollback; checkpoints restore whole checkouts, which may become shared.
 export const isCheckpointRestoreIsolated = Effect.fn("orchestrationV2.isCheckpointRestoreIsolated")(
@@ -103,21 +103,6 @@ export const isCheckpointRestoreIsolated = Effect.fn("orchestrationV2.isCheckpoi
         const checkedPaths = new Set<string>();
         for (const otherThread of threads) {
           if (otherThread.id === thread.id || otherThread.deletedAt !== null) continue;
-          // An idle side chat that only answered questions never touched the shared worktree.
-          if (
-            otherThread.lineage.sideChat === true &&
-            otherThread.activeRunId === null &&
-            otherThread.worktreePath === worktreePath
-          ) {
-            const { turnItems } = yield* projections.getThreadRecords(
-              otherThread.id,
-              ["turnItems"],
-              {
-                turnItemTypes: ["command_execution", "file_change", "dynamic_tool"],
-              },
-            );
-            if (turnItems.length === 0) continue;
-          }
           const other = yield* projections.getCheckpointContext(otherThread.id);
           const nativeSubagent = isProviderNativeSubagentThread(otherThread);
           const ancestors = subagentAncestors(otherThread);
@@ -131,9 +116,9 @@ export const isCheckpointRestoreIsolated = Effect.fn("orchestrationV2.isCheckpoi
             ancestors !== undefined &&
             !other.runs.some((run) => UNFINISHED_RUN_STATUSES.has(run.status)) &&
             otherThread.lineage.parentThreadId !== null &&
-            otherThread.forkedFrom?.type === "node"
+            otherThread.lineage.parentNodeId !== undefined
           ) {
-            const taskNodeId = otherThread.forkedFrom.nodeId;
+            const taskNodeId = otherThread.lineage.parentNodeId;
             const { subagents } = yield* projections.getThreadRecords(
               otherThread.lineage.parentThreadId,
               ["subagents"],

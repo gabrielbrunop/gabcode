@@ -74,7 +74,7 @@ vi.mock("../state/entities", () => ({
   useProjects: () => [{ id: "project", environmentId: "secondary" }],
 }));
 vi.mock("../state/threadWorkspace", () => ({
-  openThreadWorkspaceDialog: () => recordEffect("move-workspace"),
+  openThreadWorkspaceFolder: () => recordEffect("move-workspace"),
   readCanMoveThreadWorkspace: (environmentId: string) => state.granted.has(environmentId),
 }));
 vi.mock("../state/threadHandoff", () => ({
@@ -129,13 +129,13 @@ vi.mock("../components/Sidebar.snooze", () => ({
 vi.mock("./useCopyToClipboard", () => ({
   useCopyToClipboard: () => ({ copyToClipboard: () => recordEffect("copy") }),
 }));
+vi.mock("./useForgetThreadFromMemory", () => ({ useForgetThreadFromMemory: () => vi.fn() }));
 vi.mock("./useHandleNewThread", () => ({
   useNewThreadHandler: () => async () => recordEffect("draft"),
 }));
 vi.mock("./useSettings", () => ({
   useClientSettings: (select: (settings: unknown) => unknown) =>
     select({
-      confirmThreadDelete: true,
       confirmThreadArchive: true,
       timestampFormat: "12-hour",
     }),
@@ -153,7 +153,6 @@ vi.mock("./useThreadActions", () => ({
         "pinThread",
         "confirmAndUnpinThread",
         "archiveThread",
-        "deleteThread",
       ].map((action) => [
         action,
         async () => {
@@ -190,7 +189,7 @@ beforeEach(() => {
 });
 
 describe("thread menu permissions", () => {
-  it.each(["delete"] as const)("%s rechecks after the native menu closes", async (action) => {
+  it.each(["archive"] as const)("%s rechecks after the native menu closes", async (action) => {
     state.granted.add("secondary");
     const choice = deferred<ThreadActionMenuId | null>();
     state.show.mockReturnValue(choice.promise);

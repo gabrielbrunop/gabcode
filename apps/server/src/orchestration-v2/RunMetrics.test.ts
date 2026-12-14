@@ -136,7 +136,6 @@ describe("EventSink run outcomes", () => {
         worktreePath: null,
         activeProviderThreadId: null,
         lineage,
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         archivedAt: null,
@@ -163,7 +162,6 @@ describe("EventSink run outcomes", () => {
     startedAt: at("2026-10-19T12:00:10.000Z"),
     completedAt: status === "running" ? null : at("2026-10-19T12:01:10.000Z"),
     checkpointId: null,
-    contextHandoffId: null,
   });
   const runEvent = (type: "run.created" | "run.updated", status: OrchestrationV2Run["status"]) =>
     ({

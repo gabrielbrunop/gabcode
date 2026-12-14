@@ -30,7 +30,6 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
             key={child.id}
             environmentId={ctx.activeThreadEnvironmentId}
             item={child}
-            runs={ctx.runs}
             onOpenThread={ctx.onOpenThread}
           />
         ))}
@@ -90,7 +89,6 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
       environmentId={ctx.activeThreadEnvironmentId}
       item={item}
       resourceSummary={row.resourceSummary}
-      runs={ctx.runs}
       onOpenThread={ctx.onOpenThread}
       onRetryWorkspacePreparation={
         retryRunId === null ? undefined : () => ctx.onRetryWorkspacePreparation?.(retryRunId)

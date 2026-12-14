@@ -182,12 +182,7 @@ const measureOnce = Effect.fn("mobileMetrics.measureOnce")(function* (options: M
   const { env, device } = session;
   const short = yield* env.launch("Bench short", "Hi. [[eval:reply]]");
   yield* env.settled(short);
-  // A side chat people open holds a message; an empty one shows a placeholder, not a timeline.
-  const sideChat = yield* env.forkSideChat(short, "Bench side chat");
-  yield* env.send(sideChat, "Hi from the side. [[eval:reply]]");
-  yield* env.settled(sideChat);
   const fixtures: Fixtures = {
-    sideChat: { id: sideChat, title: "Bench side chat" },
     short: { id: short, title: "Bench short" },
     long: { id: session.longThread, title: session.longTitle },
   };
@@ -788,7 +783,6 @@ Cases (real taps, swipes and typing through agent-device):
   pull-request     The PR list, then the branch PR (40 files, long body, comments; fake GitHub).
   issues           The issues list, which shares the PR tab's slot.
   diff             A thread's git menu, then Review changes on the 40-file branch.
-  side-chat        A thread's side chat chip.
   type             Keys typed into a composer, each to its next JS frame.
   scroll-long      Drag up through the long timeline: JS and UI frame drops.
   scroll-home      Scroll the chat list after seeding 60 extra threads.

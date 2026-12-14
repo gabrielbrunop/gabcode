@@ -44,12 +44,7 @@ import {
   ThreadStatusLine,
   type ThreadStatusLineModel,
 } from "./thread-context-divider";
-import {
-  ThreadHandoffDivider,
-  ThreadMovedDivider,
-  ThreadHandoffRow,
-  ThreadModelSwitchDivider,
-} from "./thread-handoff-row";
+import { ThreadMovedDivider, ThreadModelSwitchDivider } from "./thread-dividers";
 import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle";
 import { ThreadGuestPendingMessage, useThreadGuestShare } from "./ThreadGuestShareBar";
 import { LinkRequestCard } from "./LinkRequestCard";
@@ -70,20 +65,15 @@ import { KeyboardAwareLegendList } from "@legendapp/list/keyboard";
 import { KeyboardController } from "react-native-keyboard-controller";
 import { useViewabilityAmount, type LegendListRef } from "@legendapp/list/react-native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { HandoffEndpoints } from "@t3tools/client-runtime/handoff";
 import {
-  IDLE_COMPACTING_LABELS,
   fileQuotePreview,
   resolveUserMessageFileCards,
   resolveUserMessagePresentation,
   splitUserMessageFileQuotes,
 } from "@t3tools/client-runtime/user-message";
-import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
 import {
   AuthFilesystemReadScope,
-  idleCompactionOf,
-  isOrchestrationV2WorkActive,
   type OrchestrationMessageContext,
   type ReviewCommentContextRecord,
   ThreadId,
@@ -124,13 +114,11 @@ import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments"
 import { useFormattingLocale } from "../../i18n/formattingLocale";
 import {
   executeAtomQuery,
-  isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { classifyMarkdownImageSource } from "@t3tools/client-runtime/markdown-images";
 import {
-  contextCompactionTokenCounts,
   resolveViewedImageAsset,
   viewedImageMarkdownSource,
 } from "@t3tools/client-runtime/work-log/presentation";
@@ -261,7 +249,6 @@ import {
   deriveThreadWorkLogSizing,
   type LayoutVariant,
 } from "../../lib/layout";
-import { uuidv4 } from "../../lib/uuid";
 import { resolveNativeMarkdownTypography } from "../../lib/appearancePreferences";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { resolveHighlightLanguage } from "../../lib/highlightLanguage";
@@ -275,12 +262,10 @@ import {
   createThreadFeedCache,
   createWorkRowCopyCoordinator,
   feedEntryHistoryEndOrdinal,
-  threadFeedCompactionLabels,
   failedFeedRunIds,
   deriveThreadFeedPresentation,
   threadFeedRunIsUnsettled,
   isContextCompactionActivityGroup,
-  isContextHandoffActivityGroup,
   isLinkRequestActivityGroup,
   isFeedbackRequestActivityGroup,
   isHandoffRequestActivityGroup,
@@ -326,7 +311,6 @@ import {
   appendPendingThreadMessages,
   createPendingTurnAppender,
   createThreadFeedGrouping,
-  isCompactionCommandFeedEntry,
   type GroupedThreadFeedRow,
   type ThreadFeedRow,
 } from "./pending-thread-feed";
@@ -375,7 +359,6 @@ import {
 } from "../../state/threads";
 import { ThreadWorkflowOpening, useWorkflowOpening } from "./thread-workflow-opening";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { useV2ItemSupport } from "../../state/v2-item-support";
 import {
   fileRoutePathSegments,
   isAbsolutePath,
@@ -383,7 +366,6 @@ import {
   resolveWorkspaceFilePath,
   resolveWorkspaceRelativeFilePath,
 } from "../files/filePath";
-import { waitForThreadShell, watchShownPage } from "./threadForkNavigation";
 import { resolveUserMessageIntentBadge } from "./userMessageIntentBadge";
 import { fileChipClipboardPath, fileChipMenu, resolveFileChipTarget } from "./fileChipMenu";
 import { mediaLibraryKind } from "../../lib/saveToMediaLibrary";
@@ -401,7 +383,6 @@ import { ZoomableImagePressable } from "./ZoomableImagePressable";
 import { openSettings } from "../settings/settings-navigation";
 import { loopbackUrlForDevice } from "../browser/browserTabs";
 import { useOpenLocalPreview } from "../browser/useOpenLocalPreview";
-import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import {
   THREAD_FEED_MAINTAIN_SCROLL_AT_END,
   THREAD_FEED_MAINTAIN_SCROLL_AT_END_THRESHOLD,
@@ -474,7 +455,6 @@ export interface ThreadFeedProps {
   readonly threadTitle: string;
   readonly workspaceRoot?: string | null;
   readonly feed: ReadonlyArray<ThreadFeedEntry>;
-  readonly pendingHandoff?: HandoffEndpoints | null;
   /** Thread states that close the feed: background work, then snooze or settle. */
   readonly statusLines?: ReadonlyArray<ThreadStatusLineModel>;
   readonly footer?: ReactNode;
@@ -554,99 +534,6 @@ function UserMessageCopyButton(props: {
     >
       {button}
     </Menu>
-  );
-}
-
-function AssistantForkButton(props: {
-  readonly environmentId: EnvironmentId;
-  readonly iconColor: ColorValue;
-  readonly buttonSize: number;
-  readonly iconSize: number;
-  readonly projectedItem: OrchestrationV2ProjectedTurnItem;
-  readonly sourceTitle: string;
-}) {
-  const support = useV2ItemSupport({
-    environmentId: props.environmentId,
-    sourceThreadId: props.projectedItem.sourceThreadId,
-    sourceItemId: props.projectedItem.sourceItemId,
-  });
-  const gt = useGT();
-  const forkFromRun = useAtomCommand(threadEnvironment.forkFromRun, "fork from response");
-  const selectDetail = useSelectWorkspaceDetail();
-  const [busy, setBusy] = useState(false);
-  const canFork = canForkProjectedAssistantItem({
-    projectedItem: props.projectedItem,
-    capabilities: support.providerSession?.capabilities,
-  });
-  const runId = props.projectedItem.item.runId;
-
-  if (!canFork || runId === null) return null;
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={gt`Fork from this response`}
-      disabled={busy}
-      onPress={() => {
-        const targetThreadId = ThreadId.make(uuidv4());
-        const stillOnSourcePage = watchShownPage();
-        setBusy(true);
-        void Haptics.selectionAsync();
-        void forkFromRun({
-          environmentId: props.environmentId,
-          input: {
-            sourceThreadId: props.projectedItem.sourceThreadId,
-            targetThreadId,
-            runId,
-            title: gt`${{ title: props.sourceTitle }} fork`,
-            creationSource: "mobile",
-          },
-        })
-          .then(async (result) => {
-            if (isAtomCommandInterrupted(result)) return;
-            if (result._tag !== "Success") {
-              Dialog.alert(
-                gt`Could not confirm fork`,
-                gt`Reconnect and check the thread list before trying again.`,
-              );
-              return;
-            }
-            const targetThreadReady = await waitForThreadShell(
-              scopeThreadRef(props.environmentId, targetThreadId),
-            );
-            if (!targetThreadReady) {
-              Dialog.alert(
-                gt`Fork created`,
-                gt`Its thread data did not reach this client. Reconnect and try opening it from the thread list.`,
-              );
-              return;
-            }
-            if (!stillOnSourcePage()) return;
-            selectDetail({
-              name: "Thread",
-              params: { environmentId: props.environmentId, threadId: targetThreadId },
-            });
-          })
-          .finally(() => setBusy(false));
-      }}
-      className="h-7 w-7 items-center justify-center disabled:opacity-40"
-      style={
-        Platform.OS === "android"
-          ? { width: props.buttonSize, height: props.buttonSize }
-          : undefined
-      }
-    >
-      {busy ? (
-        <AppActivityIndicator size="small" />
-      ) : (
-        <SymbolView
-          name="arrow.triangle.branch"
-          size={props.iconSize}
-          tintColor={props.iconColor}
-          type="monochrome"
-        />
-      )}
-    </Pressable>
   );
 }
 
@@ -1978,29 +1865,6 @@ function ThreadAutomationMessageRow(props: {
 }
 
 /** Leads with why T3 Code compacted, when it did so without being asked. */
-function compactionLabel(
-  label: string,
-  title: string | undefined,
-  item: OrchestrationV2ProjectedTurnItem["item"],
-  m: ReturnType<typeof useMessages>,
-) {
-  const compacted =
-    item.type === "compaction" &&
-    item.status !== "failed" &&
-    item.status !== "cancelled" &&
-    item.status !== "interrupted" &&
-    !isOrchestrationV2WorkActive(item.status);
-  const tokens = compacted ? contextCompactionTokenCounts(item) : null;
-  const text =
-    title === undefined || !compacted
-      ? label
-      : tokens
-        ? m(msg`${{ title }} ${{ before: tokens.before }} → ${{ after: tokens.after }} tokens`)
-        : title;
-  // Non-breaking spaces keep "549K → 16.8K tokens" on one line when the label wraps.
-  return text.replace(/ (→|tokens)/g, "\u00A0$1").replace(/→ /g, "→\u00A0");
-}
-
 function RunFoldWorking(props: {
   environmentId: EnvironmentId;
   startedAt: string;
@@ -2150,7 +2014,6 @@ function renderFeedEntry(
     readonly workGroupScrollPositions: Map<string, ThreadWorkGroupScrollPosition>;
     readonly terminalAssistantMessageIds: ReadonlySet<string>;
     readonly unsettledTurnId: RunId | null;
-    readonly compactionLabelsByEntryId: ReadonlyMap<string, { title: string; compacting: string }>;
     readonly failedRunIds: ReadonlySet<RunId>;
     readonly onCancelPendingWorkRowCopy: () => void;
     readonly onCopyWorkRow: (request: WorkRowCopyRequest) => void;
@@ -2390,17 +2253,6 @@ function renderFeedEntry(
     );
   }
 
-  if (entry.type === "activity-group" && isContextHandoffActivityGroup(entry)) {
-    return (
-      <ThreadHandoffRow
-        environmentId={props.environmentId}
-        projectedItem={entry.activities[0]!.projectedItem}
-        iconColor={iconSubtleColor}
-        surfaceColor={props.screenColor}
-      />
-    );
-  }
-
   if (entry.type === "activity-group" && isSecretRequestActivityGroup(entry)) {
     return (
       <SecretRequestCard
@@ -2448,18 +2300,11 @@ function renderFeedEntry(
       props.unsettledTurnId !== null &&
       entry.runId === props.unsettledTurnId &&
       item.status === "running";
-    const labels = props.compactionLabelsByEntryId.get(entry.id);
     const failure =
       item.type === "compaction" && item.status === "failed" ? item.summary?.trim() : undefined;
     return (
       <ThreadContextDivider
-        label={
-          failure
-            ? `${label} · ${failure}`
-            : active && labels
-              ? labels.compacting
-              : compactionLabel(label, labels?.title, item, m)
-        }
+        label={failure ? `${label} · ${failure}` : label}
         icon={
           item.status === "failed" ? "exclamationmark.circle" : "arrow.down.right.and.arrow.up.left"
         }
@@ -2505,25 +2350,6 @@ function renderFeedEntry(
           fromEnvironmentId={message.linkedSender?.environmentId}
           toEnvironmentId={props.environmentId}
           iconColor={iconSubtleColor}
-        />
-      );
-    }
-    if (isCompactionCommandFeedEntry(entry)) {
-      // Stands in for the compaction item until the provider reports it.
-      const active = props.unsettledTurnId !== null && message.runId === props.unsettledTurnId;
-      const reason = idleCompactionOf(message);
-      return (
-        <ThreadContextDivider
-          label={
-            !active
-              ? m(msg("Context compaction"))
-              : reason === undefined
-                ? m(msg("Compacting context"))
-                : props.m(IDLE_COMPACTING_LABELS[reason])
-          }
-          icon="arrow.down.right.and.arrow.up.left"
-          iconColor={iconSubtleColor}
-          active={active}
         />
       );
     }
@@ -2936,16 +2762,6 @@ function renderFeedEntry(
               buttonSize={props.replyActionSize.button}
               iconSize={props.replyActionSize.icon}
             />
-            {message.projectedItem ? (
-              <AssistantForkButton
-                environmentId={props.environmentId}
-                iconColor={iconSubtleColor}
-                buttonSize={props.replyActionSize.button}
-                iconSize={props.replyActionSize.icon}
-                projectedItem={message.projectedItem}
-                sourceTitle={props.threadTitle}
-              />
-            ) : null}
             <ReadAloudButton
               id={readAloudId}
               text={renderedText}
@@ -4150,10 +3966,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   );
   const reviewCommentColors = useReviewCommentColors();
   const unsettledTurnId = threadFeedRunIsUnsettled(props.latestRun) ? props.latestRun.runId : null;
-  const compactionLabelsByEntryId = useMemo(
-    () => threadFeedCompactionLabels(props.feed, m),
-    [props.feed, m],
-  );
   // LegendList does not invalidate visible rows when only the renderItem closure changes.
   // Include turn completion so unchanged message rows reveal their footer and spacing
   // even when the final message update arrives before the turn settles.
@@ -4876,7 +4688,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         if (entry.activities[0]?.projectedItem.item.type === "subagent") {
           return undefined;
         }
-        if (isContextCompactionActivityGroup(entry) || isContextHandoffActivityGroup(entry)) {
+        if (isContextCompactionActivityGroup(entry)) {
           return undefined;
         }
         if (
@@ -4989,16 +4801,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           {gapControls(info.item.id)}
           {info.item.type === "message" &&
           info.item.message.projectedItem?.item.type === "user_message" &&
-          info.item.message.projectedItem.item.freshContext ? (
-            <ThreadContextDivider
-              label={gt`New session`}
-              icon="arrow.clockwise"
-              iconColor={iconSubtleColor}
-            />
-          ) : null}
-          {info.item.type === "message" &&
-          !isCompactionCommandFeedEntry(info.item) &&
-          info.item.message.projectedItem?.item.type === "user_message" &&
           info.item.message.projectedItem.item.modelSwitch ? (
             <ThreadModelSwitchDivider
               environmentId={props.environmentId}
@@ -5028,7 +4830,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             workGroupScrollPositions,
             terminalAssistantMessageIds,
             unsettledTurnId,
-            compactionLabelsByEntryId,
             failedRunIds,
             onCancelPendingWorkRowCopy: cancelPendingWorkRowCopy,
             onCopyWorkRow,
@@ -5131,7 +4932,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               // Same container as the live fold that replaces it.
               if (entry.type === "pending-fold") return "run-fold";
               if (entry.type !== "message") return entry.type;
-              if (isCompactionCommandFeedEntry(entry)) return "message:compaction";
               if (
                 entry.message.role === "assistant" &&
                 !terminalAssistantMessageIds.has(entry.message.id)
@@ -5223,21 +5023,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               </>
             }
             ListFooterComponent={
-              props.pendingHandoff ||
-              props.statusLines?.length ||
-              gapSeamsByRow.has(null) ||
-              props.footer ? (
+              props.statusLines?.length || gapSeamsByRow.has(null) || props.footer ? (
                 <>
                   {gapControls(null)}
-                  {props.pendingHandoff ? (
-                    <ThreadHandoffDivider
-                      environmentId={props.environmentId}
-                      endpoints={props.pendingHandoff}
-                      iconColor={iconSubtleColor}
-                      surfaceColor={screenColor}
-                      label={gt`Context handoff pending`}
-                    />
-                  ) : null}
                   {props.statusLines?.map((line) => (
                     <ThreadStatusLine key={line.key} line={line} iconColor={iconSubtleColor} />
                   ))}

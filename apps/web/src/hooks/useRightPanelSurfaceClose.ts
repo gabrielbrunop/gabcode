@@ -1,13 +1,10 @@
 import {
-  AuthOrchestrationOperateScope,
   AuthPreviewOperateScope,
   AuthTerminalOperateScope,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
 import { agentControlledBrowserCloseConfirmation } from "../components/ChatView.logic";
-import { useClosedViewStore } from "../closedViewStore";
 import { closePreviewSession } from "../components/preview/closePreviewSession";
 import { useThreadTerminalActions } from "../components/terminal/useThreadTerminalActions";
 import { m } from "../i18n/messages";
@@ -22,17 +19,15 @@ import {
   useRightPanelStore,
   type RightPanelSurface,
 } from "../rightPanelStore";
-import { readThreadShell, waitForThreadShellRemoval } from "../state/entities";
 import { previewEnvironment } from "../state/preview";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
-import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useStableCallback } from "./useStableCallback";
 
 /**
- * Closing releases preview and terminal sessions, and deletes a side chat that never ran.
- * Agent-driven browsers and terminal tabs require confirmation.
+ * Closing releases preview and terminal sessions. Agent-driven browsers and terminal tabs require
+ * confirmation.
  */
 export function useRightPanelSurfaceClose(input: {
   readonly threadRef: ScopedThreadRef | null;
@@ -41,7 +36,6 @@ export function useRightPanelSurfaceClose(input: {
   const { threadRef, terminalLabelsById } = input;
   const view = useOwnerWindow();
   const closePreview = useAtomCommand(previewEnvironment.close, "preview close");
-  const deleteThread = useAtomCommand(threadEnvironment.delete, "side chat delete");
   const canOperatePreview = useEnvironmentScope(
     threadRef?.environmentId ?? null,
     AuthPreviewOperateScope,
@@ -71,25 +65,6 @@ export function useRightPanelSurfaceClose(input: {
         storeCloseTerminal(ref, terminalId);
         terminalActions.closeTerminalSession(terminalId, ref);
       }
-    }
-    if (
-      surface.kind === "thread" &&
-      // Only a side chat the shell still lists is thrown away with its tab; a subagent belongs to
-      // its parent's work, and an unlisted side chat is already deleted.
-      readThreadShell(scopeThreadRef(ref.environmentId, surface.threadId))?.lineage.sideChat ===
-        true &&
-      readEnvironmentScope(ref.environmentId, AuthOrchestrationOperateScope)
-    ) {
-      const sideChatRef = scopeThreadRef(ref.environmentId, surface.threadId);
-      // The server keeps a side chat with a run or message. Reopen cannot tell one it deleted from
-      // an idle subagent the shell leaves out, so forget the tab once the server has removed it.
-      void deleteThread({
-        environmentId: ref.environmentId,
-        input: { threadId: surface.threadId, onlyIfUnused: true },
-      }).then(async (result) => {
-        if (result._tag !== "Success" || !(await waitForThreadShellRemoval(sideChatRef))) return;
-        useClosedViewStore.getState().forget({ kind: "panel-tab", threadRef: ref, surface });
-      });
     }
   };
   const closeAfterAgentBrowserConfirmation = (

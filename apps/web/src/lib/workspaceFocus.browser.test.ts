@@ -123,12 +123,12 @@ describe("workspace area focus", () => {
   });
 
   it.each([
-    ["side chat prompt", "removed"],
-    ["side chat Send button", "disabled"],
+    ["side thread prompt", "removed"],
+    ["side thread Send button", "disabled"],
     ["main Send button", "disabled"],
   ])("keeps recovery from a %s that is %s in its own chat", async (source, change) => {
     using fixture = setup();
-    // The main chat comes first in DOM order; a side chat reuses its area names and labels.
+    // The main chat comes first in DOM order; a side thread reuses its area names and labels.
     const chat = (parent: HTMLElement) => {
       const conversation = fixture.area("conversation", 1, parent);
       const composer = fixture.area("composer", 2, parent);
@@ -138,7 +138,7 @@ describe("workspace area focus", () => {
       return { conversation, composer, send };
     };
     const main = chat(fixture.append("<div></div>"));
-    const pane = fixture.append("<div data-side-chat-pane></div>");
+    const pane = fixture.append("<div data-side-thread-pane></div>");
     const side = chat(pane);
     const own = source.startsWith("main") ? main : side;
     const control = source.endsWith("prompt")
@@ -159,7 +159,7 @@ describe("workspace area focus", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(composer.button));
   });
 
-  it("focuses a side chat's message input when the panel opens on it", () => {
+  it("focuses a side thread's message input when the panel opens on it", () => {
     using fixture = setup();
     const panel = fixture.area("panel", 3);
     const content = document.createElement("div");
@@ -182,7 +182,7 @@ describe("workspace area focus", () => {
     expect(document.activeElement).toBe(bringBack);
   });
 
-  it("visits a side chat's areas in the panel's place in the cycle", () => {
+  it("visits a side thread's areas in the panel's place in the cycle", () => {
     using fixture = setup();
     const sidebar = fixture.area("sidebar", 0);
     const conversation = fixture.area("conversation", 1);

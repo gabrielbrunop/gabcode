@@ -1,7 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
-  CheckpointId,
   MessageId,
   type ModelSelection,
   NodeId,
@@ -136,7 +135,6 @@ export const appThread = (input: {
     relationshipToParent: null,
     rootThreadId: input.threadId,
   },
-  forkedFrom: null,
   createdAt: input.now,
   updatedAt: input.now,
   archivedAt: null,
@@ -188,7 +186,6 @@ export interface OpenHarnessOptions {
   readonly interactionMode?: ProviderInteractionMode;
   readonly runtimePolicy?: Partial<ProviderAdapter.ProviderAdapterV2RuntimePolicy>;
   readonly promptSuggestions?: Effect.Effect<boolean>;
-  readonly backgroundCompaction?: Effect.Effect<boolean>;
   readonly resumeFromSession?: ProviderAdapter.ProviderAdapterV2OpenSessionInput["resumeFromSession"];
   readonly initialNativeThreadId?: string;
   readonly initialProviderItemIdentityVersion?: 2;
@@ -273,30 +270,12 @@ export interface ThreadHandle {
     readonly importedNativeSession?: boolean;
     readonly restartContinuationRunId?: RunId;
   }) => Effect.Effect<OrchestrationV2ProviderThread, ProviderAdapter.ProviderAdapterV2Error>;
-  readonly rollback: (
-    target?: ProviderAdapter.ProviderAdapterV2RollbackTarget,
-    providerThreadTurns?: ReadonlyArray<OrchestrationV2ProviderTurn>,
-  ) => Effect.Effect<
-    ProviderAdapter.ProviderAdapterV2ThreadSnapshot,
-    ProviderAdapter.ProviderAdapterV2Error
-  >;
-  readonly fork: (options?: {
-    readonly targetThreadId?: ThreadId;
-    readonly providerTurnId?: ProviderTurnId;
-    readonly sourceProviderTurns?: ReadonlyArray<OrchestrationV2ProviderTurn>;
-    readonly modelSelection?: ModelSelection;
-    readonly runtimePolicy?: Partial<ProviderAdapter.ProviderAdapterV2RuntimePolicy>;
-  }) => Effect.Effect<OrchestrationV2ProviderThread, ProviderAdapter.ProviderAdapterV2Error>;
   readonly applyModel: (
     model: string | ModelSelection,
   ) => Effect.Effect<void, ProviderAdapter.ProviderAdapterV2Error>;
   readonly applyTitle: (
     title: string,
   ) => Effect.Effect<void, ProviderAdapter.ProviderAdapterV2Error>;
-  readonly compact: (
-    text?: string,
-    options?: StartTurnOptions,
-  ) => Effect.Effect<TurnHandle, ProviderAdapter.ProviderAdapterV2Error>;
   readonly readSnapshot: () => Effect.Effect<
     ProviderAdapter.ProviderAdapterV2ThreadSnapshot,
     ProviderAdapter.ProviderAdapterV2Error
@@ -406,9 +385,6 @@ export const open = Effect.fn("AdapterHarness.open")(function* (
     ...(options.promptSuggestions === undefined
       ? {}
       : { promptSuggestions: options.promptSuggestions }),
-    ...(options.backgroundCompaction === undefined
-      ? {}
-      : { backgroundCompaction: options.backgroundCompaction }),
     ...(options.resumeFromSession === undefined
       ? {}
       : { resumeFromSession: options.resumeFromSession }),
@@ -940,56 +916,6 @@ export const open = Effect.fn("AdapterHarness.open")(function* (
                 }),
               ),
             ),
-        rollback: (target, providerThreadTurns) => {
-          syncDerivedMaps();
-          const latest = refreshProviderThread();
-          const turns =
-            providerThreadTurns ??
-            [...latestProviderTurnsById.values()].filter(
-              (candidate) => candidate.providerThreadId === latest.id,
-            );
-          return session
-            .rollbackThread({
-              providerThread: latest,
-              target: target ?? {
-                type: "thread_start",
-                checkpointId: CheckpointId.make(`checkpoint:${threadId}:0`),
-                appRunOrdinal: 0,
-              },
-              providerThreadTurns: turns,
-            })
-            .pipe(
-              Effect.tap((snapshot) =>
-                Effect.sync(() => {
-                  setAuthoritativeProviderThread(snapshot.providerThread);
-                }),
-              ),
-            );
-        },
-        fork: (forkOptions = {}) => {
-          syncDerivedMaps();
-          const latest = refreshProviderThread();
-          const turns =
-            forkOptions.sourceProviderTurns ??
-            [...latestProviderTurnsById.values()].filter(
-              (candidate) => candidate.providerThreadId === latest.id,
-            );
-          return session.forkThread({
-            sourceProviderThread: latest,
-            sourceProviderTurns: turns,
-            targetThreadId:
-              forkOptions.targetThreadId ?? ThreadId.make(`${threadId}:fork:${index}`),
-            ...(forkOptions.providerTurnId === undefined
-              ? {}
-              : { providerTurnId: forkOptions.providerTurnId }),
-            ...(forkOptions.modelSelection === undefined
-              ? {}
-              : { modelSelection: forkOptions.modelSelection }),
-            ...(forkOptions.runtimePolicy === undefined
-              ? {}
-              : { runtimePolicy: runtimePolicy({ ...policy, ...forkOptions.runtimePolicy }) }),
-          });
-        },
         applyModel: (model) => {
           const nextSelection: ModelSelection =
             typeof model === "string" ? { instanceId: modelSelection.instanceId, model } : model;
@@ -1020,20 +946,6 @@ export const open = Effect.fn("AdapterHarness.open")(function* (
             title,
           });
         },
-        compact: Effect.fn("AdapterHarness.compact")(function* (
-          text = "/compact",
-          compactOptions = {},
-        ) {
-          if (session.compactThread === undefined) {
-            return yield* new ProviderAdapter.ProviderAdapterProtocolError({
-              driver: adapter.driver,
-              detail: `${adapter.driver} session does not implement compactThread`,
-            });
-          }
-          const built = buildTurnInput(text, compactOptions);
-          yield* session.compactThread(built.input);
-          return makeTurnHandle(built.input, built.runOrdinal, built.providerTurnOrdinal);
-        }),
         readSnapshot: () => session.readThreadSnapshot({ providerThread: refreshProviderThread() }),
       };
 

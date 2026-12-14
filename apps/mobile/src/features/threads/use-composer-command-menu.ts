@@ -123,11 +123,7 @@ export function buildComposerSlashCommandItems(
     readonly query: string;
     readonly atMessageStart: boolean;
     readonly hasThread: boolean;
-    readonly hasCompactableConversation?: boolean;
     readonly offersUsageLimits?: boolean;
-    /** T3's `/clear` replaces the provider's, which would clear a session T3 still treats as live. */
-    readonly offersFreshSession?: boolean;
-    readonly offersSideChat?: boolean;
     readonly selectedProviderStatus: Pick<ServerProvider, "driver" | "slashCommands"> | null;
   },
   resolve: MessageResolver = m,
@@ -145,37 +141,10 @@ export function buildComposerSlashCommandItems(
       ]
     : [];
 
-  // Providers expand commands only at the start of a message. T3 commands
-  // change local state and do not have this restriction, except `/clear`.
+  // Providers expand commands only at the start of a message.
   if (!input.atMessageStart) return items;
-  if (input.offersSideChat) {
-    for (const [command, description] of [
-      ["side", resolve(msg("Ask a side question in a new side chat"))],
-      ["btw", resolve(msg("Same as /side"))],
-    ] as const) {
-      if (!command.includes(query)) continue;
-      items.push({
-        id: `cmd:${command}`,
-        type: "slash-command",
-        command,
-        label: `/${command}`,
-        description,
-      });
-    }
-  }
-  if (input.offersFreshSession && "clear".includes(query)) {
-    items.push({
-      id: "cmd:clear",
-      type: "slash-command",
-      command: "clear",
-      label: "/clear",
-      description: resolve(msg("Start a fresh session")),
-    });
-  }
   for (const command of input.selectedProviderStatus?.slashCommands ?? []) {
     if (!command.name.toLowerCase().includes(query)) continue;
-    if (command.name === "clear" && input.offersFreshSession) continue;
-    if (command.name === "compact" && !input.hasCompactableConversation) continue;
     if (command.name === USAGE_LIMITS_COMMAND.name && input.offersUsageLimits && !input.hasThread) {
       continue;
     }
@@ -277,7 +246,6 @@ export function useComposerCommandMenu({
   threadPullRequests,
   selectedProviderStatus,
   hasThread,
-  hasCompactableConversation,
   offersUsageLimits = false,
   enabled = true,
   onChangeDraftMessage,
@@ -285,8 +253,6 @@ export function useComposerCommandMenu({
   onOpenModelPicker,
   modelOptions,
   modelProviders,
-  onFreshSession,
-  offersSideChat = false,
 }: {
   readonly draftMessage: string;
   readonly ownerKey: string | null;
@@ -303,7 +269,6 @@ export function useComposerCommandMenu({
   readonly threadPullRequests?: ReadonlyArray<ThreadPullRequestLink>;
   readonly selectedProviderStatus: ServerProvider | null;
   readonly hasThread: boolean;
-  readonly hasCompactableConversation: boolean;
   readonly offersUsageLimits?: boolean;
   readonly enabled?: boolean;
   readonly onChangeDraftMessage: (value: string) => void;
@@ -312,9 +277,6 @@ export function useComposerCommandMenu({
   readonly onOpenModelPicker: () => void;
   readonly modelOptions?: ReadonlyArray<ModelOption>;
   readonly modelProviders?: ReadonlyArray<ServerProvider>;
-  /** Arms a fresh session for the next message; absent where `/clear` is unavailable. */
-  readonly onFreshSession?: () => void;
-  readonly offersSideChat?: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -420,10 +382,7 @@ export function useComposerCommandMenu({
           query: q,
           atMessageStart: isTriggerAtPromptStart(draftMessage, trigger),
           hasThread,
-          hasCompactableConversation,
           offersUsageLimits,
-          offersFreshSession: onFreshSession !== undefined,
-          offersSideChat,
           selectedProviderStatus: selectedProviderStatus
             ? {
                 ...selectedProviderStatus,
@@ -696,10 +655,6 @@ export function useComposerCommandMenu({
     };
     if (item.type === "slash-command" && item.command === "model") {
       clearTriggerThen(onOpenModelPicker);
-      return;
-    }
-    if (item.type === "slash-command" && item.command === "clear" && onFreshSession) {
-      clearTriggerThen(onFreshSession);
       return;
     }
     if (

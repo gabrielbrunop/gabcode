@@ -523,8 +523,7 @@ export function hasAnyThreadSubagents(input: {
       shell.id !== input.currentThreadId &&
       !rolledBackOnlyChildThreadIds.has(shell.id) &&
       shell.lineage.parentThreadId === input.currentThreadId &&
-      shell.lineage.relationshipToParent === "subagent" &&
-      shell.lineage.sideChat !== true,
+      shell.lineage.relationshipToParent === "subagent",
   );
 }
 
@@ -550,13 +549,7 @@ export function deriveThreadSubagentsOverview(input: {
   for (const shell of input.shells) {
     if (shellsById.has(shell.id)) continue;
     shellsById.set(shell.id, shell);
-    if (
-      isHidden(shell.id) ||
-      shell.lineage.relationshipToParent !== "subagent" ||
-      shell.lineage.sideChat === true
-    ) {
-      continue;
-    }
+    if (isHidden(shell.id) || shell.lineage.relationshipToParent !== "subagent") continue;
     const parentId = shell.lineage.parentThreadId;
     if (parentId === null || parentId === shell.id) continue;
     const list = childSubagentsByParentId.get(parentId);

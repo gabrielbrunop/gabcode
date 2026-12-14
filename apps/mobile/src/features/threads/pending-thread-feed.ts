@@ -1,8 +1,4 @@
-import {
-  isCompactionCommandMessage,
-  type ThreadGuestMessage,
-  type ThreadGuestShare,
-} from "@t3tools/contracts";
+import type { ThreadGuestMessage, ThreadGuestShare } from "@t3tools/contracts";
 import {
   LIVE_ACTIVITY_ROW_ID,
   type ThreadFeedEntry,
@@ -86,7 +82,6 @@ export function createThreadFeedGrouping() {
       const entry = feed[index];
       return entry?.type === "message" &&
         entry.message.role === "user" &&
-        !isCompactionCommandFeedEntry(entry) &&
         entry.message.id !== options.workflowOpeningMessageId
         ? entry.message
         : undefined;
@@ -212,7 +207,6 @@ export function createPendingTurnAppender() {
       last.message.role !== "user" ||
       last.pendingMessage === undefined ||
       last.pendingMessage.creation !== undefined ||
-      isCompactionCommandMessage(last.message) ||
       feed.some(
         (entry) =>
           (entry.type === "run-fold" && entry.workingSince !== undefined) ||
@@ -242,12 +236,4 @@ export function createPendingTurnAppender() {
     }
     return [...feed, fold, activity];
   };
-}
-
-export function isCompactionCommandFeedEntry(entry: PendingThreadFeedEntry): boolean {
-  return (
-    entry.type === "message" &&
-    entry.pendingMessage === undefined &&
-    isCompactionCommandMessage(entry.message)
-  );
 }

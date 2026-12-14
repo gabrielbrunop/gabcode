@@ -82,7 +82,6 @@ const createThread = Effect.fn(function* (
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-    forkedFrom: null,
     createdAt: now,
     updatedAt: now,
     archivedAt: null,
@@ -132,7 +131,6 @@ const createRun = Effect.fn(function* (
       startedAt: now,
       completedAt: status === "completed" ? now : null,
       checkpointId: null,
-      contextHandoffId: null,
       ...overrides,
     },
   });
@@ -272,8 +270,6 @@ it.effect.each(["startup", "shutdown"] as const)(
           status: "active",
           firstRunOrdinal: null,
           lastRunOrdinal: null,
-          handoffIds: [],
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
         },
@@ -460,8 +456,12 @@ it.effect("recovers terminal subagent results until their cross-thread transfer 
     const children: Array<ThreadId> = [];
     for (const name of ["terminal", "archived", "deleted", "running", "held", "queued"]) {
       const child = yield* createThread(`subagent-${name}`, {
-        lineage: { parentThreadId: parent, relationshipToParent: "subagent", rootThreadId: parent },
-        forkedFrom: { type: "node", nodeId: NodeId.make(`node:${name}`) },
+        lineage: {
+          parentThreadId: parent,
+          relationshipToParent: "subagent",
+          rootThreadId: parent,
+          parentNodeId: NodeId.make(`node:${name}`),
+        },
         archivedAt: name === "archived" ? now : null,
         deletedAt: name === "deleted" ? now : null,
       });
@@ -499,7 +499,6 @@ it.effect("recovers terminal subagent results until their cross-thread transfer 
         targetProviderInstanceId: providerInstanceId,
         targetRunId: null,
         status: "pending",
-        resolution: null,
         createdBy: "system",
         error: null,
         createdAt: now,
@@ -531,8 +530,12 @@ it.effect("recovers only recorded follow-up results with SQLite projections", ()
     const now = yield* DateTime.now;
     const parent = yield* createThread("followup-parent");
     const child = yield* createThread("followup-child", {
-      lineage: { parentThreadId: parent, relationshipToParent: "subagent", rootThreadId: parent },
-      forkedFrom: { type: "node", nodeId: NodeId.make("node:original") },
+      lineage: {
+        parentThreadId: parent,
+        relationshipToParent: "subagent",
+        rootThreadId: parent,
+        parentNodeId: NodeId.make("node:original"),
+      },
     });
     const originalRunId = yield* createRun(child, "completed");
     yield* projections.apply({
@@ -551,7 +554,6 @@ it.effect("recovers only recorded follow-up results with SQLite projections", ()
         targetProviderInstanceId: providerInstanceId,
         targetRunId: null,
         status: "pending",
-        resolution: null,
         createdBy: "system",
         error: null,
         createdAt: now,
@@ -654,8 +656,6 @@ it.effect("includes shared sessions and provider-owned background rosters in rec
         status: "idle",
         firstRunOrdinal: 1,
         lastRunOrdinal: 1,
-        handoffIds: [],
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         pendingBackgroundTasks: [
@@ -683,8 +683,6 @@ it.effect("includes shared sessions and provider-owned background rosters in rec
         status: "idle",
         firstRunOrdinal: null,
         lastRunOrdinal: null,
-        handoffIds: [],
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         pendingBackgroundTasks: [
@@ -734,8 +732,6 @@ it.effect("includes shared sessions and provider-owned background rosters in rec
         status: "idle",
         firstRunOrdinal: 1,
         lastRunOrdinal: 1,
-        handoffIds: [],
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         pendingBackgroundTasks: [],
@@ -974,8 +970,6 @@ it.effect("bounds runtime provider-thread reads by ownership and preserves recov
           status: entry.status,
           firstRunOrdinal: entry.ordinal,
           lastRunOrdinal: entry.ordinal,
-          handoffIds: [],
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
           pendingBackgroundTasks:
@@ -1113,8 +1107,6 @@ it.effect.each([
         status: "idle",
         firstRunOrdinal: 1,
         lastRunOrdinal: 2,
-        handoffIds: [],
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         pendingBackgroundTasks: [
@@ -1199,8 +1191,6 @@ it.effect("wakes a settled run whose native subagent ran on its own provider thr
           status: "idle",
           firstRunOrdinal: id === parentProviderThreadId ? 1 : null,
           lastRunOrdinal: id === parentProviderThreadId ? 1 : null,
-          handoffIds: [],
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
         },

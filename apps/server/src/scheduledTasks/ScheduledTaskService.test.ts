@@ -733,11 +733,11 @@ it.effect("a one-time task is removed once its turn completes", () =>
   }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
 );
 
-it.effect("a fresh-session task launches one thread, then starts each later run fresh in it", () =>
+it.effect("a continuing task launches one thread, then sends each later run to it", () =>
   Effect.gen(function* () {
     const launches = yield* Ref.make(0);
-    const sends = yield* Ref.make<Array<{ threadId: ThreadId; freshContext?: boolean }>>([]);
-    const launched = ThreadId.make("thread:fresh-session-task");
+    const sends = yield* Ref.make<Array<{ threadId: ThreadId }>>([]);
+    const launched = ThreadId.make("thread:continue-task");
     const layer = ScheduledTaskService.layer.pipe(
       Layer.provide(
         Layer.mergeAll(
@@ -756,13 +756,9 @@ it.effect("a fresh-session task launches one thread, then starts each later run 
                 projectId: ProjectId.make("project:test"),
               } as never),
             sendToThread: (input) =>
-              Ref.update(sends, (all) => [
-                ...all,
-                {
-                  threadId: input.threadId,
-                  ...(input.freshContext === undefined ? {} : { freshContext: input.freshContext }),
-                },
-              ]).pipe(Effect.as({} as never)),
+              Ref.update(sends, (all) => [...all, { threadId: input.threadId }]).pipe(
+                Effect.as({} as never),
+              ),
           }),
           Layer.mock(SecretRequests.SecretRequests)({}),
           Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
@@ -777,7 +773,7 @@ it.effect("a fresh-session task launches one thread, then starts each later run 
     yield* Effect.gen(function* () {
       const service = yield* ScheduledTaskService.ScheduledTaskService;
       const input = {
-        id: ScheduledTaskId.make("task:fresh-session"),
+        id: ScheduledTaskId.make("task:continue"),
         title: "Triage",
         prompt: "Triage new issues",
         enabled: true,
@@ -788,25 +784,25 @@ it.effect("a fresh-session task launches one thread, then starts each later run 
         runtimeMode: "full-access",
         interactionMode: "default",
       } as const;
-      yield* service.upsert({ ...input, threadMode: "fresh_session" });
+      yield* service.upsert({ ...input, threadMode: "continue" });
 
       assert.equal((yield* service.runNow({ id: input.id })).threadId, launched);
       // A form opened before the first run saves no thread; the binding stays.
       const { task } = yield* service.upsert({
         ...input,
         threadId: null,
-        threadMode: "fresh_session",
+        threadMode: "continue",
       });
       assert.equal(task.threadId, launched);
-      assert.equal(task.threadMode, "fresh_session");
+      assert.equal(task.threadMode, "continue");
       // A client that predates thread modes sends neither; both stay.
       const legacy = yield* service.upsert({ ...input, threadId: null });
       assert.equal(legacy.task.threadId, launched);
-      assert.equal(legacy.task.threadMode, "fresh_session");
+      assert.equal(legacy.task.threadMode, "continue");
       yield* service.runNow({ id: input.id });
 
       assert.equal(yield* Ref.get(launches), 1);
-      assert.deepEqual(yield* Ref.get(sends), [{ threadId: launched, freshContext: true }]);
+      assert.deepEqual(yield* Ref.get(sends), [{ threadId: launched }]);
       // Its thread stays in the old project, so moving the task leaves it for a new one.
       const moved = yield* service.upsert({
         ...input,
@@ -814,7 +810,7 @@ it.effect("a fresh-session task launches one thread, then starts each later run 
         threadId: launched,
       });
       assert.equal(moved.task.threadId, null);
-      assert.equal(moved.task.threadMode, "fresh_session");
+      assert.equal(moved.task.threadMode, "continue");
       const unbound = yield* service.upsert({ ...input, threadMode: "new_thread" });
       assert.equal(unbound.task.threadId, null);
       // Clearing the thread keeps the mode, so the next run starts a thread for later runs.

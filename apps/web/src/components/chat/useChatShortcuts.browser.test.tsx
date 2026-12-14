@@ -184,7 +184,7 @@ it("reads no context for a key bound only to commands it does not run", async ()
   expect(contextReads).toEqual([]);
 });
 
-const sideChatKeybindings: ResolvedKeybindingsConfig = [
+const sideThreadKeybindings: ResolvedKeybindingsConfig = [
   ...stopBindings,
   ctrl("m", "modelPicker.toggle", true),
   ctrl("x", "thread.stop", true),
@@ -197,9 +197,9 @@ const sideChatKeybindings: ResolvedKeybindingsConfig = [
   ]),
 ];
 
-// A side chat in the main chat's right panel: only its pane's find and queue, and its composer's
+// A side thread in the main chat's right panel: only its pane's find and queue, and its composer's
 // own chords. Passing `findCloses` opens its find.
-function SideChat(props: {
+function SideThread(props: {
   toggles: string[];
   stops: string[];
   finds?: string[];
@@ -212,7 +212,7 @@ function SideChat(props: {
     enabled: false,
     embedded: true,
     composerElement,
-    keybindings: sideChatKeybindings,
+    keybindings: sideThreadKeybindings,
     scriptKeybindings: [],
     getShortcutContext: (target) => ({
       ...shortcutContext,
@@ -244,7 +244,7 @@ function SideChat(props: {
   return (
     <>
       <div data-preview-panel-mode="inline">
-        <div data-side-chat-pane>
+        <div data-side-thread-pane>
           <input aria-label="Side chat find" />
           <div tabIndex={0} aria-label="Side chat timeline">
             Conversation
@@ -265,10 +265,10 @@ function SideChat(props: {
   );
 }
 
-it("runs a side chat's composer chords only from its composer, and never thread.stop", async () => {
+it("runs a side thread's composer chords only from its composer, and never thread.stop", async () => {
   const toggles: string[] = [];
   const stops: string[] = [];
-  await using screen = await render(<SideChat toggles={toggles} stops={stops} />, options);
+  await using screen = await render(<SideThread toggles={toggles} stops={stops} />, options);
 
   await userEvent.click(screen.getByLabelText("Side chat composer"));
   await userEvent.keyboard("{Control>}{Shift>}MX{/Shift}{/Control}");
@@ -338,12 +338,12 @@ it("stops its own thread from a thread pop-out window", async () => {
   expect(mainStops).toEqual([]);
 });
 
-it("steers and edits the side chat's own queue from its pane, not the main chat's", async () => {
+it("steers and edits the side thread's own queue from its pane, not the main chat's", async () => {
   const queued: string[] = [];
   await using screen = await render(
     <>
       <Chat composerKeys={[]} queued={queued} />
-      <SideChat toggles={[]} stops={[]} queued={queued} />
+      <SideThread toggles={[]} stops={[]} queued={queued} />
     </>,
     options,
   );
@@ -362,8 +362,8 @@ const ctrlAlt = (key: string, command: KeybindingCommand) => ({
   shortcut: { key, metaKey: false, ctrlKey: true, shiftKey: false, altKey: true, modKey: false },
 });
 
-// The main chat's window listener while focus sits in a side chat pane in its right panel.
-function ChatWithSideChatPane(props: { ran: string[] }) {
+// The main chat's window listener while focus sits in a side thread pane in its right panel.
+function ChatWithSideThreadPane(props: { ran: string[] }) {
   useChatShortcuts({
     enabled: true,
     keybindings: [
@@ -396,18 +396,18 @@ function ChatWithSideChatPane(props: { ran: string[] }) {
     fallback: () => undefined,
   });
   return (
-    <div data-side-chat-pane>
+    <div data-side-thread-pane>
       <div role="region" aria-label="Conversation" tabIndex={0}>
-        A side chat message
+        A side thread message
       </div>
       <textarea aria-label="Message Side chat" />
     </div>
   );
 }
 
-it("runs right panel commands from inside a side chat pane, but not thread commands", async () => {
+it("runs right panel commands from inside a side thread pane, but not thread commands", async () => {
   const ran: string[] = [];
-  await using screen = await render(<ChatWithSideChatPane ran={ran} />, options);
+  await using screen = await render(<ChatWithSideThreadPane ran={ran} />, options);
 
   await userEvent.click(screen.getByLabelText("Message Side chat"));
   await userEvent.keyboard("{Control>}{Alt>}BK{/Alt}{/Control}");
@@ -419,12 +419,12 @@ it("runs right panel commands from inside a side chat pane, but not thread comma
   expect(ran).toEqual(["toggle", "close", "toggle"]);
 });
 
-it("runs thread.copyReference for the side chat when focus is inside the side chat pane", async () => {
+it("runs thread.copyReference for the side thread when focus is inside the side thread pane", async () => {
   const copied: string[] = [];
   await using screen = await render(
     <>
       <Chat composerKeys={[]} copied={copied} />
-      <SideChat toggles={[]} stops={[]} copied={copied} />
+      <SideThread toggles={[]} stops={[]} copied={copied} />
     </>,
     options,
   );

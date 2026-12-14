@@ -1042,7 +1042,7 @@ function useChatMarkdownState(
       openAt(match ?? panelPath);
     })();
   };
-  // The diff panel shows the route thread, so a guest thread (side chat) or another folder's link
+  // The diff panel shows the route thread, so a side thread or another folder's link
   // offers no diff. A bare name (`user.ts`) can mean a file anywhere in the tree, as the files viewer
   // reads it, so it counts when exactly one changed file ends with it; a path must match exactly.
   const resolveOpenInDiff = (fileLinkMeta: MarkdownFileLinkMeta) => {

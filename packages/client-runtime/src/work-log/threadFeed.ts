@@ -68,7 +68,7 @@ import type {
   ScheduledTaskId,
   TurnItemId,
 } from "@t3tools/contracts";
-import { idleCompactionOf, isCompactionCommandMessage, RunId, ThreadId } from "@t3tools/contracts";
+import { RunId, ThreadId } from "@t3tools/contracts";
 import {
   classifyToolActivity,
   collectToolFilePaths,
@@ -79,7 +79,6 @@ import {
   formatReadToolLabel,
   formatSearchToolLabel,
 } from "@t3tools/shared/toolActivityCopy";
-import { claudeResumeCompactionAge } from "@t3tools/shared/claudeCompaction";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { truncate } from "@t3tools/shared/String";
 import type { HtmlRenderReference } from "@t3tools/shared/htmlRender";
@@ -93,7 +92,6 @@ import {
 import * as DateTime from "effect/DateTime";
 import { mFallback, msg, plural, part, type M, type Msg } from "gt-i18n";
 import { runStopReasonLabel } from "../contractLabels.ts";
-import { IDLE_COMPACTION_TITLES, IDLE_COMPACTING_LABELS } from "../userMessage.ts";
 
 export type PendingApproval = ThreadPendingApproval;
 export type PendingUserInput = ThreadPendingUserInput;
@@ -155,7 +153,6 @@ export interface ThreadFeedMessage {
   readonly scheduledTaskId?: ScheduledTaskId;
   readonly senderThreadId?: ThreadId;
   readonly linkedSender?: import("@t3tools/contracts").OrchestrationV2LinkedSender;
-  readonly idleCompaction?: import("@t3tools/contracts").OrchestrationV2IdleCompaction;
   readonly visibility: OrchestrationV2ProjectedTurnItem["visibility"];
   readonly sourceThreadId: ThreadId;
   readonly createdAt: string;
@@ -319,7 +316,6 @@ export function workEntryRowLabel(
   expanded = false,
   resolve: M = mFallback,
 ): string {
-  if (entry.itemType === "fork") return entry.label;
   if (entry.questionAnswer) {
     const heading = getQuestionTextPreview(entry.questionAnswer);
     if (heading) return compactWorkEntryText(heading);
@@ -416,58 +412,6 @@ export function isContextCompactionActivityGroup(entry: ThreadFeedActivityGroup)
   );
 }
 
-export function threadFeedCompactionLabels(
-  feed: ReadonlyArray<ThreadFeedEntry>,
-  resolve: M = mFallback,
-) {
-  const labelsByRunId = new Map<RunId, { title: string; compacting: string }>();
-  const labelsByEntryId = new Map<string, { title: string; compacting: string }>();
-  const pendingResumeAgeByRunId = new Map<RunId, string>();
-  for (const entry of feed) {
-    const reason = entry.type === "message" ? idleCompactionOf(entry.message) : undefined;
-    if (entry.type === "message" && entry.message.runId !== null && reason !== undefined) {
-      labelsByRunId.set(entry.message.runId, {
-        title: resolve(IDLE_COMPACTION_TITLES[reason]),
-        compacting: resolve(IDLE_COMPACTING_LABELS[reason]),
-      });
-    } else if (entry.type === "activity-group" && entry.runId !== null) {
-      if (isContextCompactionActivityGroup(entry)) {
-        const age = pendingResumeAgeByRunId.get(entry.runId);
-        const labels =
-          labelsByRunId.get(entry.runId) ??
-          (age === undefined
-            ? undefined
-            : {
-                title: resolve(msg`Context compacted after ${{ age }} idle`),
-                compacting: resolve(msg("Compacting…")),
-              });
-        if (labels) labelsByEntryId.set(entry.id, labels);
-        pendingResumeAgeByRunId.delete(entry.runId);
-      }
-      for (const activity of entry.activities) {
-        const age = activity.workEntry.questionAnswer
-          ? claudeResumeCompactionAge(activity.workEntry.questionAnswer)
-          : null;
-        if (age !== null) pendingResumeAgeByRunId.set(entry.runId, age);
-      }
-    }
-  }
-  return labelsByEntryId;
-}
-
-function isResumeCompactionAnswerGroup(entry: ThreadFeedActivityGroup): boolean {
-  return entry.activities.every((activity) => {
-    const answer = activity.workEntry.questionAnswer;
-    return answer !== undefined && claudeResumeCompactionAge(answer) !== null;
-  });
-}
-
-export function isContextHandoffActivityGroup(entry: ThreadFeedActivityGroup): boolean {
-  return (
-    entry.activities.length === 1 && entry.activities[0]?.projectedItem.item.type === "handoff"
-  );
-}
-
 export function isSecretRequestActivityGroup(entry: ThreadFeedActivityGroup): boolean {
   return (
     entry.activities.length === 1 &&
@@ -532,7 +476,6 @@ function itemIsToolLike(item: OrchestrationV2TurnItem): boolean {
 
 function itemIsProminent(item: OrchestrationV2TurnItem): boolean {
   return (
-    item.type === "fork" ||
     item.type === "thread_created" ||
     item.type === "system_notice" ||
     item.type === "proposed_plan" ||
@@ -655,8 +598,6 @@ function itemIcon(item: OrchestrationV2TurnItem): ThreadFeedActivity["icon"] {
     case "todo_list":
       return "check";
     case "compaction":
-    case "handoff":
-    case "fork":
     case "thread_created":
       return "zap";
     case "secret_request":
@@ -735,10 +676,6 @@ function itemSummary(
       return item.failure.class === "usage_limit"
         ? resolve(msg("Usage limit reached"))
         : resolve(msg("Provider error"));
-    case "handoff":
-      return resolve(msg("Context handed off"));
-    case "fork":
-      return resolve(msg("Thread forked"));
     case "thread_created":
       return resolve(msg("Thread created"));
     case "secret_request":
@@ -816,9 +753,7 @@ function itemPreview(item: OrchestrationV2TurnItem, resolve: M): string | null {
     case "error":
       return item.failure.message;
     case "compaction":
-    case "handoff":
       return item.summary ?? null;
-    case "fork":
     case "thread_created":
       return item.targetThreadId;
     case "secret_request":
@@ -1272,7 +1207,6 @@ function groupAdjacentActivities(
     const isStandaloneActivity =
       entry.activity.workEntry.questionAnswer !== undefined ||
       entry.activity.projectedItem.item.type === "compaction" ||
-      entry.activity.projectedItem.item.type === "handoff" ||
       entry.activity.projectedItem.item.type === "notification";
     if (
       isStandaloneActivity ||
@@ -1903,7 +1837,6 @@ function staysOutOfFold(entry: ThreadFeedEntry): boolean {
           activity.prominent ||
           activity.workEntry.questionAnswer !== undefined ||
           activity.projectedItem.item.type === "notification" ||
-          activity.projectedItem.item.type === "handoff" ||
           // A child still working outlives its settled launching run;
           // its group stays visible while any member is live.
           isLiveSubagentTurnItem(activity.projectedItem.item),
@@ -1981,7 +1914,6 @@ function zenKeepsActivity(activity: ThreadFeedActivity): boolean {
     activity.prominent ||
     activity.workEntry.questionAnswer !== undefined ||
     item.type === "compaction" ||
-    item.type === "handoff" ||
     item.type === "notification" ||
     (item.type === "error" && item.status !== "completed")
   );
@@ -2351,26 +2283,6 @@ export function deriveThreadFeedPresentation(
     }
   }
   const activeTailGroup = sourceFeed.at(-1);
-  // A bare `/compact` turn is the compaction itself: its compaction row stands in for the prompt
-  // and the live activity row. An answered "compact before continuing?" question folds into the
-  // compaction it asked for.
-  const compactionCommandRunIds = new Set<RunId>();
-  const compactionItemRunIds = new Set<RunId>();
-  for (const entry of feed) {
-    if (
-      entry.type === "message" &&
-      entry.message.runId !== null &&
-      isCompactionCommandMessage(entry.message)
-    ) {
-      compactionCommandRunIds.add(entry.message.runId);
-    } else if (
-      entry.type === "activity-group" &&
-      entry.runId !== null &&
-      isContextCompactionActivityGroup(entry)
-    ) {
-      compactionItemRunIds.add(entry.runId);
-    }
-  }
   const foldsByAnchorId = zen
     ? new Map<string, ThreadFeedRunFold>()
     : deriveThreadFeedRunFolds(
@@ -2397,11 +2309,7 @@ export function deriveThreadFeedPresentation(
   const liveRunId =
     activeRunId ?? (runlessPrompt ? RunId.make(`runless:${runlessPrompt.id}`) : null);
   let liveFold =
-    !zen &&
-    isWorking &&
-    activeWorkStartedAt !== null &&
-    liveRunId !== null &&
-    !compactionCommandRunIds.has(liveRunId)
+    !zen && isWorking && activeWorkStartedAt !== null && liveRunId !== null
       ? liveRunFoldRow(liveRunId, activeWorkStartedAt, resolve)
       : null;
   const agentsByRun = new Map<RunId, ReturnType<typeof mobileAgentRows>>();
@@ -2510,18 +2418,6 @@ export function deriveThreadFeedPresentation(
       }
       result.push(row);
     }
-    if (
-      (entry.type === "message" &&
-        entry.message.runId !== null &&
-        compactionItemRunIds.has(entry.message.runId) &&
-        isCompactionCommandMessage(entry.message)) ||
-      (entry.type === "activity-group" &&
-        entry.runId !== null &&
-        compactionItemRunIds.has(entry.runId) &&
-        isResumeCompactionAnswerGroup(entry))
-    ) {
-      continue;
-    }
     const agentRun = agentRunByEntry.get(entry.id);
     if (agentRun !== undefined && entry.type === "activity-group") {
       const agents = agentsByRun.get(agentRun)!;
@@ -2601,7 +2497,6 @@ export function deriveThreadFeedPresentation(
     activeWorkStartedAt !== null &&
     latestRun?.turnEnded !== true &&
     !replyIsStreaming &&
-    (activeRunId === null || !compactionCommandRunIds.has(activeRunId)) &&
     !result.some(
       (row) =>
         row.id === LIVE_ACTIVITY_ROW_ID ||
@@ -2711,7 +2606,6 @@ function isWorkLogFeedRow(row: ThreadFeedEntry | undefined): boolean {
       row.type === "thinking" ||
       (row.type === "activity-group" &&
         !isContextCompactionActivityGroup(row) &&
-        !isContextHandoffActivityGroup(row) &&
         row.activities.every(
           (activity) =>
             !activity.prominent &&
@@ -2818,7 +2712,6 @@ function appendPresentedFeedEntry(
   const singleActivity = entry.activities.length === 1 ? entry.activities[0] : undefined;
   if (
     isContextCompactionActivityGroup(entry) ||
-    isContextHandoffActivityGroup(entry) ||
     isUserInputActivityGroup(entry) ||
     entry.activities[0]?.projectedItem.item.type === "subagent" ||
     (singleActivity !== undefined &&
@@ -3264,18 +3157,6 @@ export function buildThreadFeed(
 
   const entries: RawThreadFeedEntry[] = [];
   const entryRows: number[] = [];
-  // A stopped compaction's own row already says it stopped. A `/compact` run stopped
-  // before its provider started has no such row, so it keeps the interrupted one.
-  const compactPromptRunIds = new Set<RunId>();
-  const compactedRunIds = new Set<RunId>();
-  for (const { item } of visibleTurnItems) {
-    if (item.runId === null) continue;
-    if (item.type === "user_message" && isCompactionCommandMessage({ role: "user", ...item })) {
-      compactPromptRunIds.add(item.runId);
-    } else if (item.type === "compaction") {
-      compactedRunIds.add(item.runId);
-    }
-  }
   for (let index = restart?.row ?? 0; index < visibleTurnItems.length; index += 1) {
     const row: ThreadHistoryRow = visibleTurnItems[index]!;
     const item = row.item;
@@ -3293,15 +3174,7 @@ export function buildThreadFeed(
       foldedAnswerRunIdByMessageId.get(item.messageId) === item.runId
     )
       continue;
-    if (
-      item.type === "run_interrupt_request" ||
-      (item.type === "run_interrupt_result" &&
-        item.runId !== null &&
-        compactPromptRunIds.has(item.runId) &&
-        compactedRunIds.has(item.runId))
-    ) {
-      continue;
-    }
+    if (item.type === "run_interrupt_request") continue;
     const attemptId = resolveAttemptId(item);
     const cached = projectedEntriesCache.get(row);
     if (cached?.attemptId === attemptId && cached.locale === locale) {
@@ -3370,7 +3243,6 @@ export function buildThreadFeed(
                 ...(item.scheduledTaskId ? { scheduledTaskId: item.scheduledTaskId } : {}),
                 ...(item.senderThreadId ? { senderThreadId: item.senderThreadId } : {}),
                 ...(item.linkedSender ? { linkedSender: item.linkedSender } : {}),
-                ...(item.idleCompaction ? { idleCompaction: item.idleCompaction } : {}),
               }
             : {}),
           visibility: row.visibility,

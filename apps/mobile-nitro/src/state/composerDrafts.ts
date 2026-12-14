@@ -180,25 +180,3 @@ export function restoreComposerDraft(
     ],
   }));
 }
-
-const freshSessionFamily = Atom.family((_key: string) => Atom.make(false).pipe(Atom.keepAlive));
-
-/** Set while `/clear` is armed: the thread's next message starts a fresh provider session. */
-export function freshSessionAtom(key: string) {
-  return freshSessionFamily(key);
-}
-
-export function setFreshSessionPending(key: string, pending: boolean): void {
-  appAtomRegistry.set(freshSessionFamily(key), pending);
-}
-
-const keepFullHistoryFamily = Atom.family((_key: string) => Atom.make(false).pipe(Atom.keepAlive));
-
-/** apps/mobile's compact-before-send opt-out: the thread's next send keeps its full history. */
-export function keepFullHistoryAtom(key: string) {
-  return keepFullHistoryFamily(key);
-}
-
-export function setKeepFullHistory(key: string, keep: boolean): void {
-  appAtomRegistry.set(keepFullHistoryFamily(key), keep);
-}

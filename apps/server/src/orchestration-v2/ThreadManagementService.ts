@@ -77,7 +77,6 @@ import {
   latestRestartContinuation,
   neverStarted,
 } from "./RestartBackgroundNote.ts";
-import { contextBoundaryOrdinal } from "./contextBoundary.ts";
 import * as LegacyV1ThreadImporter from "./legacy/LegacyV1ThreadImporter.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { ThreadWorktreeRestore } from "../workspace/restoreMissingWorktree.ts";
@@ -109,8 +108,6 @@ export function withCreationProvenance(
     }
     case "message.dispatch":
     case "runtime-request.respond":
-    case "thread.fork":
-    case "thread.merge_back":
     case "delegated_task.request":
       return { ...command, ...provenance };
     default:
@@ -131,12 +128,6 @@ function existingThreadIdsForCommand(
     case "thread.visit":
     case "thread.mark-unread":
       return [];
-    case "thread.fork":
-      return [command.sourceThreadId];
-    case "thread.merge_back":
-      return command.sourceThreadId === command.targetThreadId
-        ? [command.sourceThreadId]
-        : [command.sourceThreadId, command.targetThreadId];
     case "delegated_task.request":
     case "delegated_task.wake-policy":
     case "delegated_task.completion-delivery.acknowledge":
@@ -172,8 +163,6 @@ export interface ThreadManagementSendInput {
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly modelSelection?: ModelSelection;
   readonly mode: ThreadManagementSendMode;
-  /** Start a new provider session; the orchestrator queues it instead of steering. */
-  readonly freshContext?: boolean;
   /** Ask the run for a result as data matching this JSON Schema; it is queued, never steered. */
   readonly outputSchema?: Readonly<Record<string, Schema.Json>>;
   readonly createdBy: OrchestrationV2Actor;
@@ -899,10 +888,10 @@ const make = Effect.gen(function* () {
       ),
       Effect.map((threads) =>
         threads
-          .filter((thread) =>
-            input.includeSubagents
-              ? thread.lineage.sideChat !== true
-              : isListedThreadLineage(thread.lineage) && !isDelegatedAppThread(thread),
+          .filter(
+            (thread) =>
+              input.includeSubagents ||
+              (isListedThreadLineage(thread.lineage) && !isDelegatedAppThread(thread)),
           )
           .toSorted(
             (left, right) =>
@@ -915,8 +904,8 @@ const make = Effect.gen(function* () {
   const sendToThread: ThreadManagementServiceShape["sendToThread"] = Effect.fn(
     "ThreadManagementService.sendToThread",
   )(function* (input) {
-    // A fresh send, or one that asks for a result, never joins a running turn.
-    const startsNewTurn = input.freshContext === true || input.outputSchema !== undefined;
+    // A send that asks for a result never joins a running turn.
+    const startsNewTurn = input.outputSchema !== undefined;
     const mode =
       startsNewTurn && (input.mode === "steer" || input.mode === "restart") ? "queue" : input.mode;
     const target =
@@ -996,7 +985,6 @@ const make = Effect.gen(function* () {
       text: input.text,
       attachments: input.attachments,
       ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
-      ...(input.freshContext ? { freshContext: true } : {}),
       ...(input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema }),
       dispatchMode,
       ...(mode === "auto" ? { deliveryIntent: "auto" } : {}),
@@ -1093,7 +1081,7 @@ const make = Effect.gen(function* () {
     const active = latestActiveRun(records);
     // A turn that ended without its result still owes it: the agent may have ended it to wait
     // for something, and answer from the turn that woke it. Only the newest started run asked for
-    // one can owe it, and only while the agent's conversation still reaches it.
+    // one can owe it.
     const asked = records.runs
       .filter(
         (candidate) =>
@@ -1102,14 +1090,7 @@ const make = Effect.gen(function* () {
           !cancelledBeforeStart(candidate),
       )
       .toSorted((left, right) => right.ordinal - left.ordinal)[0];
-    const owing = asked?.status === "completed" && asked.output === undefined ? asked : undefined;
-    const forgotten =
-      owing !== undefined &&
-      records.runs.some((later) => later.freshContext === true && later.ordinal > owing.ordinal) &&
-      contextBoundaryOrdinal(
-        yield* orchestrator.getThreadRecords(input.threadId, ["runs", "turnItems"]),
-      ) > owing.ordinal;
-    const owed = forgotten ? undefined : owing;
+    const owed = asked?.status === "completed" && asked.output === undefined ? asked : undefined;
     const run = active?.outputSchema !== undefined ? active : owed;
     if (active === undefined || run?.outputSchema === undefined) {
       return yield* new ThreadManagementRunOutputRejectedError({

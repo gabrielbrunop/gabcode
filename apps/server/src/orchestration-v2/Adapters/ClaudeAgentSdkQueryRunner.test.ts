@@ -36,13 +36,13 @@ import {
 
 vi.mock("@anthropic-ai/claude-agent-sdk", { spy: true });
 
-const FORK_SESSION_ID = "11111111-1111-4111-8111-111111111111";
+const STORED_SESSION_ID = "11111111-1111-4111-8111-111111111111";
 
 const sessionEntry = (uuid: string, parentUuid: string | null, message: unknown) => ({
   type: parentUuid === null ? "user" : "assistant",
   uuid,
   parentUuid,
-  sessionId: FORK_SESSION_ID,
+  sessionId: STORED_SESSION_ID,
   cwd: "/repo",
   isSidechain: false,
   timestamp: "2026-10-01T00:00:00.000Z",
@@ -64,57 +64,11 @@ const writeClaudeSession = Effect.fnUntraced(function* (
   const projectDir = path.join(configDir, "projects", "-repo");
   yield* fileSystem.makeDirectory(projectDir, { recursive: true });
   yield* fileSystem.writeFileString(
-    path.join(projectDir, `${FORK_SESSION_ID}.jsonl`),
+    path.join(projectDir, `${STORED_SESSION_ID}.jsonl`),
     entries.map((line) => JSON.stringify(line)).join("\n"),
   );
   return projectDir;
 });
-
-const forkRunnerLayer = layerQueryRunner.pipe(
-  Layer.provide(PortScanner.layerTest),
-  Layer.provide(Layer.succeed(ProviderEventLoggers, { native: undefined, canonical: undefined })),
-);
-
-it.effect("forks a session stored under the instance's own CLAUDE_CONFIG_DIR", () =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const configDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-claude-fork-config-",
-      });
-      const projectDir = yield* writeClaudeSession(configDir);
-      const hostConfigDir = (yield* HostProcess.Environment).CLAUDE_CONFIG_DIR;
-      const inProcessFork = vi.spyOn(ClaudeSdk, "forkSession");
-      yield* Effect.addFinalizer(() => Effect.sync(() => inProcessFork.mockRestore()));
-
-      const runner = yield* ClaudeAgentSdkQueryRunner;
-      const forked = yield* runner.forkSession({
-        sessionId: FORK_SESSION_ID,
-        options: { dir: "/repo" },
-        environment: { ...process.env, CLAUDE_CONFIG_DIR: configDir },
-        threadId: ThreadId.make("thread-fork-config-dir"),
-        providerSessionId: ProviderSessionId.make("session-fork-config-dir"),
-      });
-
-      assert.notEqual(forked.sessionId, FORK_SESSION_ID);
-      const transcript = yield* fileSystem.readFileString(
-        path.join(projectDir, `${forked.sessionId}.jsonl`),
-      );
-      assert.include(transcript, '"content":"hello"');
-      assert.include(transcript, '"text":"hi"');
-      const inheritedHead = transcript
-        .trim()
-        .split("\n")
-        .findLast((line) => line.includes('"type":"assistant"'))
-        ?.match(/"uuid"\s*:\s*"([^"]+)"/)?.[1];
-      assert.isString(inheritedHead);
-      assert.equal(forked.headMessageId, inheritedHead);
-      assert.equal((yield* HostProcess.Environment).CLAUDE_CONFIG_DIR, hostConfigDir);
-      assert.equal(inProcessFork.mock.calls.length, 0);
-    }).pipe(Effect.provide(forkRunnerLayer)),
-  ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
-);
 
 const realQueryRunner = layerQueryRunner.pipe(
   Layer.provide(PortScanner.layerTest),
@@ -131,7 +85,7 @@ const resumedMcpQueryInput = {
   threadId: ThreadId.make("thread-restart-registration"),
   providerSessionId: ProviderSessionId.make("session-restart-registration"),
   options: {
-    resume: FORK_SESSION_ID,
+    resume: STORED_SESSION_ID,
     model: "claude-sonnet-4-6",
     tools: [],
     permissionMode: "default",
@@ -170,7 +124,7 @@ it.effect("resumes a session whose history exceeds the status-probe output limit
     });
     yield* Effect.addFinalizer(() => session.close.pipe(Effect.orDie));
     assert.equal(querySpy.mock.calls.length, 1);
-    assert.equal(querySpy.mock.calls[0]?.[0].options?.resume, FORK_SESSION_ID);
+    assert.equal(querySpy.mock.calls[0]?.[0].options?.resume, STORED_SESSION_ID);
   }).pipe(Effect.provide(Layer.merge(realQueryRunner, NodeServices.layer))),
 );
 
@@ -221,7 +175,7 @@ it.effect("reopens a stalled MCP registration before delivering the resumed prom
     assert.equal(secondClose.mock.calls.length, 0);
     assert.equal(querySpy.mock.calls.length, 2);
     for (const [call] of querySpy.mock.calls) {
-      assert.equal(call.options?.resume, FORK_SESSION_ID);
+      assert.equal(call.options?.resume, STORED_SESSION_ID);
       assert.isUndefined(call.options?.mcpServers);
     }
     assert.deepEqual(secondRegistration.mock.calls, [[resumedMcpQueryInput.options.mcpServers]]);
@@ -229,7 +183,7 @@ it.effect("reopens a stalled MCP registration before delivering the resumed prom
       type: "user",
       message: { role: "user", content: "Continue where you left off." },
       parent_tool_use_id: null,
-      session_id: FORK_SESSION_ID,
+      session_id: STORED_SESSION_ID,
     } satisfies ClaudeSdk.SDKUserMessage;
     yield* session.offer(message);
     assert.isTrue((yield* Effect.promise(() => prompts[0]![Symbol.asyncIterator]().next())).done);

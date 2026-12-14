@@ -136,7 +136,6 @@ describe("V2 client presentation", () => {
           startedAt: now,
           completedAt: null,
           checkpointId: null,
-          contextHandoffId: null,
         },
       ],
       messages: [
@@ -235,7 +234,6 @@ describe("V2 client presentation", () => {
       startedAt: now,
       completedAt: null,
       checkpointId: null,
-      contextHandoffId: null,
     };
     const backgroundItem = {
       id: TurnItemId.make("item-background-subagent"),
@@ -326,8 +324,6 @@ describe("V2 client presentation", () => {
         status: "idle" as const,
         firstRunOrdinal: 1,
         lastRunOrdinal: 1,
-        handoffIds: [],
-        forkedFrom: null,
         pendingBackgroundTasks: [{ taskId: "background-task", ...held }],
         createdAt: now,
         updatedAt: now,

@@ -43,11 +43,11 @@ const make = Effect.gen(function* () {
       if (
         !isProviderNativeSubagentThread(thread) ||
         parentThreadId === null ||
-        thread.forkedFrom?.type !== "node"
+        thread.lineage.parentNodeId === undefined
       ) {
         return NO_CHILDREN;
       }
-      const subagentId = thread.forkedFrom.nodeId;
+      const subagentId = thread.lineage.parentNodeId;
       const { subagents } = yield* threads.getThreadRecords(parentThreadId, ["subagents"]);
       const subagent = subagents.find(
         (candidate) => candidate.id === subagentId && candidate.childThreadId === thread.id,

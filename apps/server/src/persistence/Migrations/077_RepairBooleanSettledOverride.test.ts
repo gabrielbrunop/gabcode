@@ -41,7 +41,6 @@ layer("077_RepairBooleanSettledOverride", (it) => {
           worktreePath: null,
           activeProviderThreadId: null,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: id },
-          forkedFrom: null,
           createdAt,
           updatedAt: createdAt,
           archivedAt: null,

@@ -498,7 +498,7 @@ export default function DiffPanel({
     );
   }, [storedDiffSelection, orderedTurnDiffSummaries, threadRef]);
 
-  // A side chat's or subagent's tool call lives on its own thread, whose runs the parent lacks.
+  // A subagent's tool call lives on its own thread, whose runs the parent lacks.
   const toolCallThread = useQuietThreadProjection(
     toolCallSelection && threadRef && toolCallSelection.threadId !== threadRef.threadId
       ? scopeThreadRef(threadRef.environmentId, toolCallSelection.threadId)

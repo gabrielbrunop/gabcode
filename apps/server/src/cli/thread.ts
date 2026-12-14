@@ -865,7 +865,7 @@ const titleFromMessage = (message: string) => {
   return `${kept.join("").trimEnd()}…`;
 };
 
-/** A title read off a `/compact` message was not chosen, so the next real message names the thread. */
+/** A title read off a `/logout` message was not chosen, so the next real message names the thread. */
 const launchTitle = (title: Option.Option<string>, message: string) =>
   Option.match(title, {
     onSome: (title) => ({ title, generateTitle: false }),

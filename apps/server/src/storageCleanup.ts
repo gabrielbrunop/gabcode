@@ -254,7 +254,7 @@ function storageCleanupActivityAt(thread: OrchestrationV2ThreadShell): number {
   );
 }
 
-/** Only a complete subagent or side chat chain within this worktree shares ownership. */
+/** Only a complete subagent chain within this worktree shares ownership. */
 function worktreeOwner<T extends Pick<OrchestrationV2ThreadShell, "id" | "lineage">>(
   threads: ReadonlyArray<T>,
 ) {
@@ -269,8 +269,7 @@ function worktreeOwner<T extends Pick<OrchestrationV2ThreadShell, "id" | "lineag
     while (current.id !== owner.id) {
       if (
         seen.has(current.id) ||
-        (current.lineage.relationshipToParent !== "subagent" &&
-          current.lineage.sideChat !== true) ||
+        current.lineage.relationshipToParent !== "subagent" ||
         current.lineage.rootThreadId !== owner.lineage.rootThreadId
       )
         return undefined;
@@ -2356,8 +2355,6 @@ const make = Effect.gen(function* () {
   // Rows leave in short transactions so a large backlog never holds the writer for long.
   const CHECKPOINT_ROW_BATCH_SIZE = 50;
   const cleanCheckpointRefs = Effect.fn("StorageCleanup.cleanCheckpointRefs")(function* () {
-    // Forks display their source history even after its thread is deleted. Keep
-    // that ancestry, including deleted intermediate forks and archived children.
     const rows = yield* sql<{
       threadId: string;
       worktreePath: string | null;
@@ -2366,14 +2363,6 @@ const make = Effect.gen(function* () {
       cwd: string | null;
       repositoryScope: number | null;
     }>`
-      WITH RECURSIVE retained_checkpoint_threads(thread_id) AS (
-        SELECT thread_id FROM orchestration_v2_projection_threads WHERE deleted_at IS NULL
-        UNION
-        SELECT json_extract(t.payload_json, '$.forkedFrom.threadId')
-        FROM orchestration_v2_projection_threads t
-        JOIN retained_checkpoint_threads retained ON retained.thread_id = t.thread_id
-        WHERE json_extract(t.payload_json, '$.forkedFrom.type') = 'run'
-      )
       SELECT t.thread_id AS "threadId",
         json_extract(t.payload_json, '$.worktreePath') AS "worktreePath",
         p.workspace_root AS "workspaceRoot", s.scope_id AS "scopeId",
@@ -2383,7 +2372,6 @@ const make = Effect.gen(function* () {
       LEFT JOIN projection_projects p ON p.project_id = t.project_id
       LEFT JOIN orchestration_v2_projection_checkpoint_scopes s ON s.thread_id = t.thread_id
       WHERE t.deleted_at IS NOT NULL
-        AND NOT EXISTS (SELECT 1 FROM retained_checkpoint_threads WHERE thread_id = t.thread_id)
         AND NOT EXISTS (
           SELECT 1 FROM orchestration_v2_effect_outbox e
           WHERE e.thread_id = t.thread_id AND e.status IN ('pending', 'running')

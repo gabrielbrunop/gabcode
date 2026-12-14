@@ -1113,20 +1113,6 @@ export const makeCursorAgentSdkProcessRunner = Effect.fn("makeCursorAgentSdkProc
                   "agent.run.get",
                 )
                 .pipe(Effect.map((result) => result === true)),
-            rewindAfterRun: (runId) =>
-              log({
-                direction: "outgoing",
-                stage: "decoded",
-                payload: { type: "agent.rewind", agentId, afterRunId: runId },
-              }).pipe(
-                Effect.andThen(
-                  worker.request(
-                    (id) => ({ id, type: "rewindAfterRun", sessionId, runId }),
-                    "agent.rewind",
-                  ),
-                ),
-                Effect.asVoid,
-              ),
             isAlive: () => !sessionClosed && worker.isAlive(),
             ended: Effect.raceFirst(Deferred.await(sessionClosedDone), worker.ended),
             close: closeSession,

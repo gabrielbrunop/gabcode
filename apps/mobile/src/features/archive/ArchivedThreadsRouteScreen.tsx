@@ -75,8 +75,7 @@ export function ArchivedThreadsRouteScreen() {
   const refreshChangedEnvironment = (thread: { readonly environmentId: EnvironmentId }) => {
     refreshArchivedThreadsForEnvironment(thread.environmentId);
   };
-  const { unarchiveThread, confirmDeleteThread } =
-    useArchivedThreadListActions(refreshChangedEnvironment);
+  const { unarchiveThread } = useArchivedThreadListActions(refreshChangedEnvironment);
 
   useFocusEffect(
     useCallback(() => {
@@ -90,7 +89,6 @@ export function ArchivedThreadsRouteScreen() {
       error={error}
       groups={groups}
       isLoading={isLoading}
-      onDeleteThread={confirmDeleteThread}
       onEnvironmentChange={setSelectedEnvironmentId}
       onRefresh={refresh}
       onSearchQueryChange={setSearchQuery}

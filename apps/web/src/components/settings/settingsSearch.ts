@@ -33,6 +33,7 @@ export type SettingsPath =
   | "/settings/browser"
   | "/settings/devices"
   | "/settings/scheduled-tasks"
+  | "/settings/memory"
   | "/settings/source-control"
   | "/settings/worktrees"
   | "/settings/connections"
@@ -114,6 +115,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/browser": msg("Browser"),
   "/settings/devices": msg("Devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
+  "/settings/memory": msg("Memory"),
   "/settings/tools": msg("Tools"),
   "/settings/source-control": msg("Source control & issues"),
   "/settings/worktrees": msg("Worktrees"),
@@ -164,6 +166,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/browser",
       "/settings/devices",
       "/settings/scheduled-tasks",
+      "/settings/memory",
     ],
   },
   {
@@ -636,15 +639,6 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("workflow history retention delete old skipped runs webhook")],
   },
   {
-    id: "background-compaction-beta",
-    title: msg("Background compaction"),
-    to: "/settings/labs",
-    scope: "environment-defaults",
-    searchTerms: [
-      msg("beta compact compaction context window summarize pause codex claude pi opencode"),
-    ],
-  },
-  {
     id: "mcp-gateway-beta",
     title: msg("MCP gateway"),
     to: "/settings/labs",
@@ -802,13 +796,6 @@ const SETTINGS_SEARCH_ITEMS = [
     scope: "project-defaults",
   },
   {
-    id: "compact-idle-threads",
-    title: msg("Compact idle threads"),
-    to: "/settings/providers",
-    scope: "environment-defaults",
-    searchTerms: [msg("claude context compaction idle cache tokens usage summary resume")],
-  },
-  {
     id: "auto-settle-merged-threads",
     title: msg("Auto-settle merged threads"),
     to: "/settings/threads",
@@ -940,11 +927,11 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "side-thread-open-target",
-    title: msg("Open subagents and side chats in"),
+    title: msg("Open subagents in"),
     to: "/settings/chat",
     searchTerms: [
       msg(
-        "subagent side chat linked thread click right panel side panel main view command ctrl middle click",
+        "subagent linked thread click right panel side panel main view command ctrl middle click",
       ),
     ],
   },
@@ -1041,12 +1028,6 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Archive confirmation"),
     to: "/settings/general",
     searchTerms: [msg("Confirmations"), msg("ask before thread second click inline action")],
-  },
-  {
-    id: "delete-confirmation",
-    title: msg("Delete confirmation"),
-    to: "/settings/general",
-    searchTerms: [msg("Confirmations"), msg("ask before thread chat history")],
   },
   {
     id: "terminal-close-confirmation",
@@ -1263,6 +1244,33 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "scheduled-tasks",
     title: msg("Scheduled tasks"),
     to: "/settings/scheduled-tasks",
+  },
+  {
+    id: "memory",
+    title: msg("Memory"),
+    to: "/settings/memory",
+    searchTerms: [msg("pins instructions remember suggestions secrets redact remove forget")],
+  },
+  {
+    id: "memory-model",
+    title: msg("Summary model"),
+    to: "/settings/memory",
+    scope: "environment",
+    searchTerms: [msg("memory summary compactor model view lines")],
+  },
+  {
+    id: "memory-view-size",
+    title: msg("View size"),
+    to: "/settings/memory",
+    scope: "environment",
+    searchTerms: [msg("memory view size context history budget")],
+  },
+  {
+    id: "memory-recent-window",
+    title: msg("Recent window"),
+    to: "/settings/memory",
+    scope: "environment",
+    searchTerms: [msg("memory recent window verbatim context latest conversation")],
   },
   {
     id: "mcp-servers",
@@ -1720,6 +1728,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/access": "connections",
   "/settings/secrets": null,
   "/settings/scheduled-tasks": null,
+  "/settings/memory": null,
   "/settings/tools": null,
   "/settings/maintenance": null,
   "/settings/labs": null,

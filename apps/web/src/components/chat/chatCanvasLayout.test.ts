@@ -113,7 +113,7 @@ describe("html preview lane", () => {
   });
 });
 
-describe("workspace card beside chat", () => {
+describe("workspace card beside thread", () => {
   const withCard = (width: number, player: ChatCanvasPreview | null = null, maxChatWidth = 736) =>
     resolveChatCanvasLayout({
       container: { width, height: 900 },

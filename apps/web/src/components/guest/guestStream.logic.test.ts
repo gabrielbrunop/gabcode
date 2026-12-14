@@ -173,7 +173,6 @@ describe("applyGuestStreamEvent", () => {
               startedAt: null,
               completedAt: null,
               checkpointId: null,
-              contextHandoffId: null,
             },
           ],
           messages: [

@@ -22,7 +22,7 @@ import { Kbd } from "../ui/kbd";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { isEditableFocused } from "~/lib/editableFocus";
 import { useOwnerWindow } from "~/lib/ownerWindow";
-import { isInSideChatPane } from "~/lib/sideChatPane";
+import { isInSideThreadPane } from "~/lib/sideThreadPane";
 import { ComposerBanner } from "./ComposerBanner";
 import ChatMarkdown from "../ChatMarkdown";
 
@@ -189,7 +189,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
     const handler = (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented) return;
       const target = event.target;
-      if (isInSideChatPane(target)) return;
+      if (isInSideThreadPane(target)) return;
       // Focus starts in the answer box, where a bare digit types, so a modifier selects there.
       let digit: number;
       if (isComposerEditorElement(target)) {
@@ -407,7 +407,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
 function isComposerEditorElement(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
-    !isInSideChatPane(target) &&
+    !isInSideThreadPane(target) &&
     target.closest('[data-testid="composer-editor"]') !== null
   );
 }

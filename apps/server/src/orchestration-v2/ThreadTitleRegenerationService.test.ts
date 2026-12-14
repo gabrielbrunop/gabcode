@@ -8,12 +8,9 @@ import {
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
-  ProviderThreadId,
-  RunId,
   TextGenerationError,
   ThreadId,
 } from "@t3tools/contracts";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
@@ -25,7 +22,6 @@ import * as ProjectStore from "./ProjectStore.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
-import * as EventSink from "./EventSink.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 import * as ThreadTitleRegeneration from "./ThreadTitleRegenerationService.ts";
@@ -151,96 +147,6 @@ function dispatchUserMessage(input: {
   });
 }
 
-/** Records a settled source run with one exchange, as a provider turn would. */
-function recordRun(input: {
-  readonly threadId: ThreadId;
-  readonly runId: RunId;
-  readonly ordinal: number;
-  readonly user: string;
-  readonly assistant: string;
-  readonly status?: "completed" | "rolled_back";
-}) {
-  return Effect.gen(function* () {
-    const eventSink = yield* EventSink.EventSinkV2;
-    const now = yield* DateTime.now;
-    const providerThreadId = ProviderThreadId.make(`${input.threadId}:provider`);
-    const message = (role: "user" | "assistant", text: string) => ({
-      id: EventId.make(`${input.runId}:${role}`),
-      type: "message.updated" as const,
-      threadId: input.threadId,
-      runId: input.runId,
-      occurredAt: now,
-      payload: {
-        id: MessageId.make(`${input.runId}:${role}`),
-        threadId: input.threadId,
-        runId: input.runId,
-        nodeId: null,
-        role,
-        text,
-        attachments: [],
-        streaming: false,
-        createdBy: "user" as const,
-        creationSource: "web" as const,
-        createdAt: now,
-        updatedAt: now,
-      },
-    });
-    yield* eventSink.write({
-      events: [
-        {
-          id: EventId.make(`${input.runId}:created`),
-          type: "run.created",
-          threadId: input.threadId,
-          runId: input.runId,
-          occurredAt: now,
-          payload: {
-            id: input.runId,
-            threadId: input.threadId,
-            ordinal: input.ordinal,
-            providerInstanceId: modelSelection.instanceId,
-            modelSelection,
-            providerThreadId,
-            userMessageId: MessageId.make(`${input.runId}:user`),
-            rootNodeId: null,
-            activeAttemptId: null,
-            status: input.status ?? "completed",
-            requestedAt: now,
-            startedAt: now,
-            completedAt: now,
-            checkpointId: null,
-            contextHandoffId: null,
-          },
-        },
-        {
-          id: EventId.make(`${input.runId}:provider-thread`),
-          type: "provider-thread.updated",
-          threadId: input.threadId,
-          occurredAt: now,
-          payload: {
-            id: providerThreadId,
-            driver: adapter.driver,
-            providerInstanceId: modelSelection.instanceId,
-            providerSessionId: null,
-            appThreadId: input.threadId,
-            ownerNodeId: null,
-            nativeThreadRef: { driver: adapter.driver, nativeId: "native", strength: "strong" },
-            nativeConversationHeadRef: null,
-            status: "idle",
-            firstRunOrdinal: 1,
-            lastRunOrdinal: input.ordinal,
-            handoffIds: [],
-            forkedFrom: null,
-            createdAt: now,
-            updatedAt: now,
-          },
-        },
-        message("user", input.user),
-        message("assistant", input.assistant),
-      ],
-    });
-  });
-}
-
 function armRegeneration(input: { readonly command: string; readonly threadId: ThreadId }) {
   return Effect.gen(function* () {
     const threads = yield* ThreadManagement.ThreadManagementService;
@@ -252,53 +158,6 @@ function armRegeneration(input: { readonly command: string; readonly threadId: T
       regenerateTitle: true,
     });
     return requestId;
-  });
-}
-
-/** Forks a source thread at its middle run, between a rolled-back run and later work. */
-function forkSeededSource(prefix: string, sideChat = false, rollbackPriorRun = true) {
-  return Effect.gen(function* () {
-    const threads = yield* ThreadManagement.ThreadManagementService;
-    const sourceThreadId = yield* createThread({
-      command: `${prefix}:create`,
-      thread: `${prefix}:source`,
-    });
-    yield* recordRun({
-      threadId: sourceThreadId,
-      runId: RunId.make(`${prefix}:run:0`),
-      ordinal: 1,
-      user: "Rolled back attempt",
-      assistant: "Discarded.",
-      status: rollbackPriorRun ? "rolled_back" : "completed",
-    });
-    yield* TestClock.adjust(1);
-    const forkRunId = RunId.make(`${prefix}:run:1`);
-    yield* recordRun({
-      threadId: sourceThreadId,
-      runId: forkRunId,
-      ordinal: 2,
-      user: "Move session storage from Redis to Postgres",
-      assistant: "Sessions now persist in the Postgres sessions table.",
-    });
-    yield* recordRun({
-      threadId: sourceThreadId,
-      runId: RunId.make(`${prefix}:run:2`),
-      ordinal: 3,
-      user: "Later work the fork never saw",
-      assistant: "Done.",
-    });
-    const forkThreadId = ThreadId.make(`${prefix}:target`);
-    yield* threads.dispatch({
-      type: "thread.fork",
-      commandId: CommandId.make(`${prefix}:fork`),
-      sourceThreadId,
-      targetThreadId: forkThreadId,
-      sourcePoint: { type: "run", runId: forkRunId },
-      sideChat,
-      createdBy: "user",
-      creationSource: "web",
-    });
-    return { sourceThreadId, forkRunId, forkThreadId };
   });
 }
 
@@ -323,7 +182,6 @@ describe("ThreadTitleRegenerationService", () => {
           ["placeholder", placeholderThreadTitle("Parent", 0), false, false, seed, true],
           ["named like a placeholder", "Release thread 2", true, false, undefined, false],
           ["named, then compacted", "Release notes", true, true, undefined, false],
-          ["draft titled by its /compact", "/compact", false, true, seed, true],
           ["launch named /compact", "/compact", true, true, undefined, false],
         ] as const) {
           const threadId = ThreadId.make(`thread:title:${key}`);
@@ -474,54 +332,6 @@ describe("ThreadTitleRegenerationService", () => {
         }
       }).pipe(Effect.provide(harness.layer));
     }).pipe(Effect.provide(NodeServices.layer)),
-  );
-
-  it.effect.each([{ name: "its first message", followUp: true }])(
-    "titles a fork with $name from the source history up to the fork point",
-    ({ followUp }) =>
-      Effect.gen(function* () {
-        const harness = makeHarness();
-        yield* Effect.gen(function* () {
-          const threads = yield* ThreadManagement.ThreadManagementService;
-          const titleRegeneration = yield* ThreadTitleRegeneration.ThreadTitleRegenerationService;
-          const { forkThreadId } = yield* forkSeededSource("thread:title:fork");
-          const requestId = CommandId.make("command:title:fork:request");
-          const messageId = MessageId.make("command:title:fork:request:message");
-          if (followUp) {
-            yield* threads.dispatch({
-              type: "message.dispatch",
-              commandId: requestId,
-              threadId: forkThreadId,
-              messageId,
-              text: "Try SQLite instead",
-              titleSeed: "Try SQLite instead",
-              attachments: [],
-              modelSelection,
-              dispatchMode: { type: "defer_start" },
-              createdBy: "user",
-              creationSource: "web",
-            });
-          } else {
-            yield* armRegeneration({ command: requestId, threadId: forkThreadId });
-          }
-
-          yield* titleRegeneration.execute({
-            threadId: forkThreadId,
-            requestId,
-            kind: followUp ? { type: "initial", messageId } : { type: "regenerate" },
-          });
-
-          const call = harness.generateThreadTitle.mock.calls[0]?.[0];
-          assert.equal(call?.message, followUp ? "Try SQLite instead" : "");
-          assert.equal(call?.forkSource?.title, "Seed title");
-          assert.include(call?.forkSource?.history, "Move session storage from Redis to Postgres");
-          assert.include(call?.forkSource?.history, "Sessions now persist in the Postgres");
-          assert.notInclude(call?.forkSource?.history, "Later work the fork never saw");
-          assert.notInclude(call?.forkSource?.history, "Rolled back attempt");
-          const fork = yield* threads.getThreadRecords(forkThreadId, []);
-          assert.equal(fork.thread.title, "Generated title");
-        }).pipe(Effect.provide(harness.layer));
-      }),
   );
 
   it.effect("clears the marker and keeps the title when generation fails", () =>

@@ -93,7 +93,6 @@ const thread = (
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-    forkedFrom: null,
     createdAt: at(0),
     updatedAt: at(0),
     archivedAt: overrides.archivedAt ?? null,
@@ -176,7 +175,6 @@ function run(
       startedAt: at(1),
       completedAt: at(2),
       checkpointId: null,
-      contextHandoffId: null,
     },
   };
 }
@@ -451,74 +449,6 @@ describe("V2 thread find", () => {
       yield* commit([{ ...updated, type: "run.updated" }]);
       assert.equal((yield* projection.searchThread({ threadId, query: "needle" })).totalMatches, 0);
     }).pipe(Effect.provide(layerTest)),
-  );
-
-  it.effect(
-    "searches inherited fork history through the fork boundary, using source item identities",
-    () =>
-      Effect.gen(function* () {
-        const projection = yield* setup;
-        const parent = ThreadId.make("thread:parent");
-        const laterRun = RunId.make("run:later");
-        const parentRun = RunId.make("run:parent");
-        yield* commit([
-          thread(parent, projectId),
-          run(parent, parentRun),
-          run(parent, laterRun, 2),
-        ]);
-        yield* putItems([
-          { ...item("inherited", 1, "needle", "assistant_message", parent), runId: parentRun },
-          { ...item("after-fork", 2, "needle", "assistant_message", parent), runId: laterRun },
-        ]);
-        const child = thread(threadId, projectId);
-        if (child.type !== "thread.created") return;
-        yield* commit([
-          {
-            ...child,
-            id: EventId.make("child:fork"),
-            type: "thread.metadata-updated",
-            payload: {
-              ...child.payload,
-              forkedFrom: { type: "run", threadId: parent, runId: parentRun },
-            },
-          },
-        ]);
-        yield* putItems([item("local", 1, "needle")]);
-        const inherited = yield* projection.searchThread({ threadId, query: "needle" });
-        assert.equal(inherited.totalMatches, 2);
-        assert.equal(inherited.match?.entryId, "inherited");
-        assert.equal(
-          (yield* projection.searchThread({ threadId, query: "needle", index: 1 })).match?.entryId,
-          "local",
-        );
-        assert.equal((yield* projection.searchThread({ threadId, query: "need" })).totalMatches, 2);
-        const snapshot = yield* projection.getThreadSnapshot(threadId);
-        const history = yield* projection.getThreadHistoryPage(
-          threadId,
-          encodeThreadHistoryCursor({
-            snapshotSequence: snapshot.snapshotSequence,
-            sourceThreadId: threadId,
-            sourceItemId: "local",
-            position: 2,
-          }),
-        );
-        assert.deepEqual(
-          history.items,
-          snapshot.projection.visibleTurnItems
-            .slice(0, -1)
-            .map((row) => ({ ...row, item: projectTurnItemForWire(row.item) })),
-        );
-        assert.equal(history.items[0]?.sourceThreadId, parent);
-        assert.equal(history.items.at(-1)?.item.type, "fork");
-        yield* putItems(
-          [{ ...item("inherited", 1, "gone", "assistant_message", parent), runId: parentRun }],
-          "parent-update",
-        );
-        assert.equal(
-          (yield* projection.searchThread({ threadId, query: "needle" })).totalMatches,
-          1,
-        );
-      }).pipe(Effect.provide(layerTest)),
   );
 
   it.effect("rejects deleted threads and keeps results scoped to their thread", () =>

@@ -474,10 +474,10 @@ export function CommandPalette(props: {
         actions.push({
           key: "moveWorkspace",
           kind: "action",
-          title: gt`Move to project…`,
-          searchTerms: ["move", "project", "workspace", "folder"],
+          title: gt`Move to folder…`,
+          searchTerms: ["move", "workspace", "folder", "directory"],
           run: () =>
-            navigation.navigate("ThreadWorkspace", { ...activeThreadRef, mode: "project" }),
+            navigation.navigate("ThreadWorkspaceFolder", { ...activeThreadRef, mode: "directory" }),
         });
       }
       if (

@@ -268,7 +268,6 @@ layer("066_RepairClientSettlementTimestamps", (it) => {
           worktreePath: null,
           activeProviderThreadId: null,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: id },
-          forkedFrom: null,
           createdAt,
           updatedAt: badStamp,
           archivedAt: null,

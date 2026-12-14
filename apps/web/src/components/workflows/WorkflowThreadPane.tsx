@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 
 import { ComposerHandleContext } from "../../composerHandleContext";
-import type { SideChatParentPanel } from "../../lib/sideChatPane";
+import type { SideThreadParentPanel } from "../../lib/sideThreadPane";
 import { useQuietThreadShell } from "../../state/entities";
 import { useEnvironmentShellHasSnapshot } from "../../state/shell";
 import { linkedThreadRouteParams, linkedThreadSurface } from "../../linkedThreadSurface";
@@ -63,7 +63,7 @@ function ConnectedWorkflowThreadPane({ threadRef }: { readonly threadRef: Scoped
   const poppedOut = useThreadPopout(threadRef) !== undefined;
   const openFull = () => openThreadPage(threadRef);
   // The diff panel and the terminal drawer belong to the full thread view, so both lead there.
-  const panel: SideChatParentPanel = {
+  const panel: SideThreadParentPanel = {
     hostRef: threadRef,
     openToolDiff: openFull,
     runShellCommand: openFull,
@@ -75,7 +75,7 @@ function ConnectedWorkflowThreadPane({ threadRef }: { readonly threadRef: Scoped
     </p>
   ) : (
     // The attribute is how the embedded chat knows the keyboard is meant for it.
-    <div data-side-chat-pane className="flex min-h-0 flex-1 flex-col">
+    <div data-side-thread-pane className="flex min-h-0 flex-1 flex-col">
       <BackgroundThreadContext value>
         <ComposerHandleContext value={null}>
           <ChatView

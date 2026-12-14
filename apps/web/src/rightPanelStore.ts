@@ -111,7 +111,7 @@ export type RightPanelSurface =
       url?: string;
     }
   /**
-   * A thread of the panel's environment shown beside it: a side chat or a subagent. Which one is
+   * A thread of the panel's environment shown beside it: a subagent or a linked thread. Which one is
    * the thread's own lineage, so the surface only names it.
    */
   | ThreadSurface
@@ -213,7 +213,7 @@ interface RightPanelStoreState {
       "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread" | "workflow-run"
     >,
   ) => void;
-  /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
+  /** Opens a subagent or linked thread of `ref`'s environment as a tab; `ref` itself has no tab. */
   openThread: (ref: ScopedThreadRef, threadId: ThreadId) => void;
   openLinkedThread: (ref: ScopedThreadRef, target: LinkedThreadTarget) => void;
   /** Records the title the linked environment gave, so the tab and a reopened one show it. */
@@ -596,7 +596,7 @@ const automaticUpdate = (
   ...updateThread(state, threadKey, updater),
 });
 
-// A side chat pane has no panel of its own, so its panel actions open in its parent's panel.
+// A side thread pane has no panel of its own, so its panel actions open in its parent's panel.
 const panelHosts = new Map<string, ScopedThreadRef>();
 
 /** Routes `guest`'s panel actions to `host`'s panel until the returned cleanup runs. */

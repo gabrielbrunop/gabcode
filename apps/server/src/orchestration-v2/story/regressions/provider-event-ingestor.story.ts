@@ -54,33 +54,6 @@ const makeWorktree = Effect.fn("ProviderEventIngestorRegressions.makeWorktree")(
 describe("Regressions: Provider Event Ingestion", () => {
   const story = Story.make({ name: "provider-event-ingestor-regressions" });
 
-  it.effect("[PR #13839] rolls back the runs a provider rewound off its native thread", () => {
-    const t1 = Thread.ref("native-rewind");
-    const completedTurn = (text: string) => [
-      Story.when(Thread.send(t1, text)),
-      ...Story.turnStarts(t1, text),
-      Story.emit(Provider.turnCompleted(t1)),
-    ];
-    return story(
-      Story.when(Thread.create(t1)),
-      completedTurn("kept"),
-      completedTurn("abandoned"),
-      completedTurn("also abandoned"),
-      Story.when(Thread.send(t1, "/rewind")),
-      Story.turnStarts(t1, "/rewind"),
-      // The native session now only remembers the first turn.
-      Story.emit(Provider.threadRewound(t1, { keepRuns: [1] })),
-      Story.runs(t1, ["completed", "rolled_back", "rolled_back", "running"]),
-      Story.projection(t1, (p) => {
-        const checkpointOf = (ordinal: number) =>
-          p.checkpoints.find((checkpoint) => checkpoint.runId === p.runs[ordinal - 1]?.id)?.status;
-        assert.deepEqual([1, 2, 3].map(checkpointOf), ["ready", "stale", "stale"]);
-      }),
-      Story.emit(Provider.turnCompleted(t1)),
-      Story.runs(t1, ["completed", "rolled_back", "rolled_back", "completed"]),
-    );
-  });
-
   it.effect(
     "[#16647] stores tool image bytes only where a tool-output-image asset serves them",
     () => {

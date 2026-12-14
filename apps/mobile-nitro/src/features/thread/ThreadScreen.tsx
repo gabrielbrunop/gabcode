@@ -1,4 +1,3 @@
-import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import {
   resolveThreadWorkingStartedAt,
@@ -160,8 +159,7 @@ import {
   showThreadHostPressureNote,
   useThreadHostPressureNote,
 } from "./ThreadHostPressureIcon.tsx";
-import { ThreadSideChatsRow } from "./ThreadSideChatsRow.tsx";
-import { MissingWorkspaceCard } from "./ThreadWorkspaceSheet.tsx";
+import { MissingWorkspaceCard } from "./MissingWorkspaceCard.tsx";
 import { useCanMoveThreadWorkspace, useMissingWorkspace } from "./useThreadWorkspace.ts";
 import {
   createRunFoldExpansionController,
@@ -635,7 +633,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
 
   const gitMenu = useThreadGitMenu({
     threadRef,
-    projection,
     navigation,
     ...(canUseInspector
       ? {
@@ -707,45 +704,26 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     shell.handoff?.state !== "departed" &&
     shell.handoff?.state !== "departing";
 
-  const sideChats = useAtomValue(environmentThreadShells.sideChatsAtom(threadRef));
-  const pendingSideChats = sideChats.filter(resolveThreadRequest);
   const backgroundTasks = shell?.pendingBackgroundTasks ?? [];
   const hasComposer = !isProviderSubagent && !handoffClosesComposer;
   const backgroundNeedsAction = backgroundWorkNeedsUserAction(backgroundTasks);
   const canShowBackground = hasComposer && backgroundTasks.length > 0 && !backgroundNeedsAction;
-  const canShowSideChats = hasComposer && sideChats.length > pendingSideChats.length;
-  const [accessory, setAccessory] = useState<"side-chats" | "background" | null>(null);
-  if (
-    (accessory === "side-chats" && !canShowSideChats) ||
-    (accessory === "background" && !canShowBackground)
-  ) {
+  const [accessory, setAccessory] = useState<"background" | null>(null);
+  if (accessory === "background" && !canShowBackground) {
     setAccessory(null);
   }
   const hideAccessory = () => setAccessory(null);
-  const activityMenuItems = [
-    ...(canShowSideChats
-      ? [
-          {
-            id: "thread-side-chats",
-            title: m(msg("Side chats")),
-            icon: "bubble.left.and.bubble.right",
-            selected: accessory === "side-chats",
-            onPress: () => setAccessory(accessory === "side-chats" ? null : "side-chats"),
-          },
-        ]
-      : []),
-    ...(canShowBackground
-      ? [
-          {
-            id: "thread-background-work",
-            title: m(msg("Background work")),
-            icon: "terminal",
-            selected: accessory === "background",
-            onPress: () => setAccessory(accessory === "background" ? null : "background"),
-          },
-        ]
-      : []),
-  ];
+  const activityMenuItems = canShowBackground
+    ? [
+        {
+          id: "thread-background-work",
+          title: m(msg("Background work")),
+          icon: "terminal",
+          selected: accessory === "background",
+          onPress: () => setAccessory(accessory === "background" ? null : "background"),
+        },
+      ]
+    : [];
 
   // apps/mobile reaches these from its command palette and the thread row; Nitro has no palette.
   const threadMenuItems = [
@@ -799,10 +777,11 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
       ? [
           {
             id: "thread-move-workspace",
-            title: m(msg("Move to project…")),
+            title: m(msg("Move to folder…")),
             icon: "folder",
             disabled: !threadRuntimeCanArchive(shell.runtime),
-            onPress: () => navigation.push("ThreadWorkspace", { ...threadRef, mode: "project" }),
+            onPress: () =>
+              navigation.push("ThreadWorkspaceFolder", { ...threadRef, mode: "directory" }),
           },
         ]
       : []),
@@ -1718,10 +1697,6 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
                   ) : null}
                   <ChildThreadApprovals threadRef={threadRef} />
                   <ThreadGuestShareBar threadRef={threadRef} canOperateThread={canOperate} />
-                  <ThreadSideChatsRow
-                    sideChats={accessory === "side-chats" ? sideChats : pendingSideChats}
-                    onClose={accessory === "side-chats" ? hideAccessory : null}
-                  />
                   <BackgroundWorkLine
                     threadRef={threadRef}
                     canOperate={canOperate}

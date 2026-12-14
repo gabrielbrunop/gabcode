@@ -2,12 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { RunId, type OrchestrationV2ThreadProjection } from "@t3tools/contracts";
 
 import {
-  canForkProjectedAssistantItem,
   deriveThreadQueueWorkflowState,
-  resolveLatestMergeBackRun,
   queuedRunMoves,
   threadCanSteer,
-  threadSupportsProviderHandoff,
 } from "./threadWorkflows.ts";
 
 const capabilities = (input?: {
@@ -15,8 +12,6 @@ const capabilities = (input?: {
   readonly steer?: boolean;
   readonly restartSteer?: boolean;
   readonly interrupt?: boolean;
-  readonly nativeFork?: boolean;
-  readonly portableFork?: boolean;
 }) =>
   ({
     turns: {
@@ -25,12 +20,8 @@ const capabilities = (input?: {
       supportsSteeringByInterruptRestart: input?.restartSteer ?? false,
       supportsInterrupt: input?.interrupt ?? false,
     },
-    threads: {
-      canForkThread: input?.nativeFork ?? false,
-      canForkFromTurn: input?.nativeFork ?? false,
-    },
-    identity: { nativeThreadIds: input?.nativeFork ? "strong" : "none" },
-    context: { supportsFullThreadHandoff: input?.portableFork ?? false },
+    threads: {},
+    identity: { nativeThreadIds: "none" },
   }) as never;
 
 describe("thread workflows", () => {
@@ -39,11 +30,11 @@ describe("thread workflows", () => {
     ["session still attaching", undefined, false, false, true],
     ["native steering", { steer: true }, false, false, true],
     ["interrupt and restart", { interrupt: true, restartSteer: true }, false, false, true],
-    ["explicit compaction", { steer: true }, true, false, false],
+    ["a provider compaction that takes no steers", { steer: true }, true, false, false],
     ["a run Stop has reached", { steer: true }, false, true, false],
   ] as const)(
     "gates composer steering for %s",
-    (_, turns, compactCommandIsActive, stopRequested, expected) => {
+    (_, turns, compactionRunning, stopRequested, expected) => {
       const projection = {
         thread: { id: "thread", activeProviderThreadId: "provider-thread" },
         runs: [{ id: "active", status: "running", providerThreadId: "provider-thread" }],
@@ -59,49 +50,12 @@ describe("thread workflows", () => {
       } as unknown as OrchestrationV2ThreadProjection;
       expect(
         threadCanSteer(projection, {
-          compactCommandIsActive,
-          compactionRunning: false,
+          compactionRunning,
           activeRunId: projection.runs[0]!.id,
         }),
       ).toBe(expected);
     },
   );
-
-  it("allows a completed thread to switch providers after its session detaches", () => {
-    const projection = {
-      thread: {
-        id: "thread",
-        activeProviderThreadId: "provider-thread",
-        modelSelection: { instanceId: "cursor", model: "grok-4.7" },
-      },
-      runs: [{ id: "run", status: "completed" }],
-      providerSessions: [],
-      providerThreads: [
-        {
-          id: "provider-thread",
-          appThreadId: "thread",
-          providerInstanceId: "cursor",
-          providerSessionId: "detached-session",
-          nativeThreadRef: { driver: "cursor", nativeId: "agent-123", strength: "strong" },
-        },
-      ],
-    } as unknown as OrchestrationV2ThreadProjection;
-
-    expect(threadSupportsProviderHandoff(projection)).toBe(true);
-    expect(
-      threadSupportsProviderHandoff({
-        ...projection,
-        runs: [{ ...projection.runs[0]!, status: "running" }],
-      }),
-    ).toBe(false);
-    expect(
-      threadSupportsProviderHandoff({
-        ...projection,
-        providerThreads: [{ ...projection.providerThreads[0]!, nativeThreadRef: null }],
-      }),
-    ).toBe(true);
-    expect(threadSupportsProviderHandoff({ ...projection, providerThreads: [] })).toBe(false);
-  });
 
   it("sorts queued messages and gates promotion from capabilities", () => {
     const state = deriveThreadQueueWorkflowState({
@@ -218,12 +172,10 @@ describe("thread workflows", () => {
       turnItems: [],
       runs: [
         { id: "plain", status: "queued", userMessageId: "a", ordinal: 1 },
-        { id: "fresh", status: "queued", userMessageId: "b", ordinal: 2, freshContext: true },
         { id: "result", status: "queued", userMessageId: "c", ordinal: 3, outputSchema: {} },
       ],
       messages: [
         { id: "a", text: "A" },
-        { id: "b", text: "B" },
         { id: "c", text: "C" },
       ],
       providerThreads: [],
@@ -233,7 +185,6 @@ describe("thread workflows", () => {
 
     expect(state.queuedRuns.map(({ run, startsOwnTurn }) => [run.id, startsOwnTurn])).toEqual([
       ["plain", false],
-      ["fresh", true],
       ["result", true],
     ]);
   });
@@ -428,59 +379,6 @@ describe("thread workflows", () => {
       } as never);
 
       expect(state.canPromoteToSteer).toBe(status !== "waiting");
-    },
-  );
-
-  it("allows native, portable, and capability-unknown exact-run forks", () => {
-    const projectedItem = {
-      item: { type: "assistant_message", runId: "run", status: "completed" },
-    } as never;
-
-    expect(
-      canForkProjectedAssistantItem({
-        projectedItem,
-        capabilities: capabilities({ nativeFork: true }),
-      }),
-    ).toBe(true);
-    expect(
-      canForkProjectedAssistantItem({
-        projectedItem,
-        capabilities: capabilities({ portableFork: true }),
-      }),
-    ).toBe(true);
-    expect(canForkProjectedAssistantItem({ projectedItem })).toBe(true);
-    expect(
-      canForkProjectedAssistantItem({
-        projectedItem: {
-          item: { type: "assistant_message", runId: "run", status: "running" },
-        } as never,
-      }),
-    ).toBe(false);
-  });
-
-  it("merges the newest provider-finished run while checkpoint capture is pending", () => {
-    const projection = {
-      runs: [
-        { id: "newest-queued", status: "queued", ordinal: 3 },
-        { id: "older-completed", status: "completed", ordinal: 1 },
-        { id: "newest-finished", status: "waiting", ordinal: 2 },
-      ],
-    } as never;
-
-    expect(resolveLatestMergeBackRun(projection)?.id).toBe("newest-finished");
-  });
-
-  it.each(["running"] as const)(
-    "does not merge older history while a newer run is %s",
-    (status) => {
-      const projection = {
-        runs: [
-          { id: "older-completed", status: "completed", ordinal: 1 },
-          { id: "newer-active", status, ordinal: 2 },
-        ],
-      } as never;
-
-      expect(resolveLatestMergeBackRun(projection)).toBeNull();
     },
   );
 

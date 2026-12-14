@@ -303,10 +303,7 @@ export const decodeStoredThreadSnapshot = Effect.fn("ThreadCache.decode")(functi
     const identity = JSON.stringify([row.sourceThreadId, row.sourceItemId]);
     const valid =
       row.sourceItemId === row.item.id &&
-      (row.sourceThreadId === row.item.threadId ||
-        (row.item.type === "fork" &&
-          row.item.source.type === "run" &&
-          row.sourceThreadId === row.item.source.threadId)) &&
+      row.sourceThreadId === row.item.threadId &&
       (row.visibility !== "local" || row.sourceThreadId === threadId) &&
       (row.visibility !== "inherited" || row.sourceThreadId !== threadId) &&
       row.position > previousPosition &&

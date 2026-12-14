@@ -5,27 +5,19 @@ import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
 import { Provider, Story, Thread } from "../Story.ts";
 
 describe("Spec: Provider Sessions", () => {
-  it.effect("resumes a thread natively again after its next turn start fails", () => {
-    const story = Story.make({
-      name: "session-resume-after-start-failure",
-      providers: {
-        codex: { driver: "codex", scriptResumeThread: true },
-      },
-    });
-    const t1 = Thread.ref("resume-after-start-fail");
+  it.effect("starts the run after a failed turn start in a session of its own", () => {
+    const story = Story.make({ name: "session-after-start-failure" });
+    const t1 = Thread.ref("fresh-after-start-fail");
     return story(
       Story.runningTurn(t1, "first"),
       Story.emit(Provider.turnCompleted(t1)),
 
-      // Second turn fails to start without closing the session; third turn must resume natively again.
       Story.when(Thread.send(t1, "second")),
       Story.call(Provider.startTurn, { threadId: t1, text: "second" }),
       Story.fail(Provider.startTurn, Provider.startError("transient start failure")),
       Story.runs(t1, ["completed", "failed"]),
 
       Story.when(Thread.send(t1, "third")),
-      Story.call(Provider.resumeThread, { threadId: t1 }),
-      Story.succeed(Provider.resumeThread),
       Story.call(Provider.startTurn, { threadId: t1, text: /third/ }),
       Story.succeed(Provider.startTurn),
       Story.emit(Provider.turnRunning(t1)),

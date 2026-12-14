@@ -1,12 +1,10 @@
 import { presentThreadShell } from "@t3tools/client-runtime/state/models";
-import { threadKey } from "@t3tools/client-runtime/state/entities";
 import {
   isThreadWorking as isSidebarThreadWorking,
   sortInboxThreadsByReturn,
 } from "@t3tools/client-runtime/state/thread-inbox";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
-import { AsyncResult } from "effect/reactivity";
 import {
   hasUnseenCompletion,
   resolveThreadListStatus,
@@ -15,8 +13,6 @@ import {
 import {
   shouldCreateNewThreadInCurrentProject,
   resolveScopedNewThreadProjectRef,
-  deleteSelectedThreadEntries,
-  getFallbackThreadIdAfterDelete,
   pinOrderKeyBetween,
   resolveSidebarSweepKeys,
   resolveThreadStatusPill,
@@ -47,45 +43,11 @@ import {
 } from "@t3tools/client-runtime/state/thread-groups";
 import { EnvironmentId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
 
-import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE, type Thread } from "../types";
-import { makeThreadFixture, type ThreadFixtureOverrides } from "../test-fixtures";
+import { type Thread } from "../types";
+import { makeThreadFixture } from "../test-fixtures";
 import { resolveSidebarRouteReveal } from "./sidebar/routeReveal";
 
 const localEnvironmentId = EnvironmentId.make("environment-local");
-
-describe("deleteSelectedThreadEntries", () => {
-  const entries = [{ threadKey: "one" }, { threadKey: "two" }, { threadKey: "three" }] as const;
-  const success = AsyncResult.success(undefined);
-
-  it("waits for each delete and excludes only earlier successes from worktree checks", async () => {
-    let resolveDelete!: (result: typeof success) => void;
-    const pendingDelete = new Promise<typeof success>((resolve) => {
-      resolveDelete = resolve;
-    });
-    const worktreeChecks: { threadKey: string; deletedThreadKeys: string[] }[] = [];
-    const deletion = deleteSelectedThreadEntries({
-      entries,
-      delete: async ({ threadKey }, deletedThreadKeys) => {
-        worktreeChecks.push({ threadKey, deletedThreadKeys: [...deletedThreadKeys] });
-        return threadKey === "one" ? pendingDelete : success;
-      },
-    });
-
-    expect(worktreeChecks).toEqual([{ threadKey: "one", deletedThreadKeys: [] }]);
-    resolveDelete(success);
-    const outcome = await deletion;
-
-    expect(worktreeChecks).toEqual([
-      { threadKey: "one", deletedThreadKeys: [] },
-      { threadKey: "two", deletedThreadKeys: ["one"] },
-      { threadKey: "three", deletedThreadKeys: ["one", "two"] },
-    ]);
-    expect(outcome).toEqual({
-      deletedThreadKeys: new Set(["one", "two", "three"]),
-      firstFailure: null,
-    });
-  });
-});
 
 function makeLatestRun(overrides?: {
   completedAt?: string | null;
@@ -246,115 +208,6 @@ describe("resolveThreadStatusPill", () => {
     };
     expect(resolveThreadListStatus(blocked)).toBe("waiting");
     expect(resolveThreadStatusPill({ thread: blocked })).toMatchObject({ label: "Waiting" });
-  });
-});
-
-function makeThread(overrides: ThreadFixtureOverrides = {}): Thread {
-  return makeThreadFixture({
-    id: ThreadId.make("thread-1"),
-    environmentId: localEnvironmentId,
-    projectId: ProjectId.make("project-1"),
-    title: "Thread",
-    modelSelection: {
-      instanceId: ProviderInstanceId.make("codex"),
-      model: "gpt-5.4",
-      ...overrides?.modelSelection,
-    },
-    runtimeMode: DEFAULT_RUNTIME_MODE,
-    interactionMode: DEFAULT_INTERACTION_MODE,
-    runtime: null,
-    messages: [],
-    proposedPlans: [],
-    createdAt: "2026-03-09T10:00:00.000Z",
-    archivedAt: null,
-    settledOverride: null,
-    settledAt: null,
-    deletedAt: null,
-    updatedAt: "2026-03-09T10:00:00.000Z",
-    latestRun: null,
-    branch: null,
-    worktreePath: null,
-    ...overrides,
-  });
-}
-
-describe("getFallbackThreadIdAfterDelete", () => {
-  it("skips other threads being deleted in the same action", () => {
-    const fallbackThreadId = getFallbackThreadIdAfterDelete({
-      threads: [
-        makeThread({
-          id: ThreadId.make("thread-active"),
-          projectId: ProjectId.make("project-1"),
-          createdAt: "2026-03-09T10:05:00.000Z",
-          messages: [],
-        }),
-        makeThread({
-          id: ThreadId.make("thread-newest"),
-          projectId: ProjectId.make("project-1"),
-          createdAt: "2026-03-09T10:10:00.000Z",
-          messages: [],
-        }),
-        makeThread({
-          id: ThreadId.make("thread-next"),
-          projectId: ProjectId.make("project-1"),
-          createdAt: "2026-03-09T10:07:00.000Z",
-          messages: [],
-        }),
-      ],
-      deletedThreadId: ThreadId.make("thread-active"),
-      deletedThreadIds: new Set([ThreadId.make("thread-active"), ThreadId.make("thread-newest")]),
-      sortOrder: "created_at",
-      now: "2026-03-09T10:10:00.000Z",
-      delegatedUnderParent: new Set(),
-    });
-
-    expect(fallbackThreadId).toBe(ThreadId.make("thread-next"));
-  });
-
-  it.each([
-    ["settled", { settledOverride: "settled", settledAt: "2026-03-09T10:06:00.000Z" }],
-    [
-      "subagent",
-      {
-        lineage: {
-          rootThreadId: ThreadId.make("thread-visible"),
-          parentThreadId: ThreadId.make("thread-visible"),
-          relationshipToParent: "subagent",
-        },
-      },
-    ],
-  ] as const)("skips a %s thread the sidebar does not list", (_state, parked) => {
-    const fallbackThreadId = getFallbackThreadIdAfterDelete({
-      threads: [
-        makeThread({
-          id: ThreadId.make("thread-visible"),
-          createdAt: "2026-03-09T10:01:00.000Z",
-          updatedAt: "2026-03-09T10:01:00.000Z",
-        }),
-        makeThread({
-          id: ThreadId.make("thread-parked"),
-          createdAt: "2026-03-09T10:02:00.000Z",
-          updatedAt: "2026-03-09T10:06:00.000Z",
-          ...parked,
-        }),
-        makeThread({
-          id: ThreadId.make("thread-active"),
-          createdAt: "2026-03-09T10:03:00.000Z",
-          updatedAt: "2026-03-09T10:03:00.000Z",
-        }),
-      ],
-      deletedThreadId: ThreadId.make("thread-active"),
-      sortOrder: "created_at",
-      now: "2026-03-09T10:10:00.000Z",
-      delegatedUnderParent: new Set([
-        threadKey({
-          environmentId: localEnvironmentId,
-          threadId: ThreadId.make("thread-delegated"),
-        }),
-      ]),
-    });
-
-    expect(fallbackThreadId).toBe(ThreadId.make("thread-visible"));
   });
 });
 

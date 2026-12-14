@@ -281,7 +281,6 @@ function previewThread(
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { rootThreadId: id, parentThreadId: null, relationshipToParent: null },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "web",
     latestRunId: ran ? RunId.make(`preview-run-${index}`) : null,

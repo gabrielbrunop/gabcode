@@ -79,7 +79,7 @@ it.each([
       environmentId: childEnvironmentId,
       title: "Child",
       hasPendingApprovals: approval,
-      lineage: { sideChat: false },
+      lineage: { relationshipToParent: "subagent" },
     } as EnvironmentThreadShell,
   ];
   await using screen = await render(

@@ -17,7 +17,7 @@ import {
   useRightPanelStore,
 } from "../rightPanelStore";
 import { connectPairing, reachesEnvironment } from "../connection/onboarding";
-import { openLinkedThreadRead } from "../lib/sideChatPane";
+import { openLinkedThreadRead } from "../lib/sideThreadPane";
 import type { LinkedThreadSurface } from "../linkedThreadSurface";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { useEnvironment } from "./environments";

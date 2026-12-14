@@ -50,8 +50,8 @@ describe("buildThreadActionMenuItems", () => {
             "rename",
             "regenerate-title",
             "auto-settle",
+            "forget-memory",
             "archive",
-            "delete",
           ]
         : [
             "pin",
@@ -60,8 +60,8 @@ describe("buildThreadActionMenuItems", () => {
             "rename",
             "regenerate-title",
             "auto-settle",
+            "forget-memory",
             "archive",
-            "delete",
           ];
       expect(items.filter((item) => item.disabled).map((item) => item.id)).toEqual(expected);
       expect(
@@ -71,15 +71,13 @@ describe("buildThreadActionMenuItems", () => {
     },
   );
 
-  it("disables archive, moving and turning into a project while the thread is running", () => {
+  it("disables archive and moving while the thread is running", () => {
     const items = buildThreadActionMenuItems({
       ...baseState,
       isRunning: true,
-      canTurnIntoProject: true,
       canContinueElsewhere: true,
     });
     expect(items.find((item) => item.id === "archive")?.disabled).toBe(true);
-    expect(items.find((item) => item.id === "turn-into-project")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "continue-elsewhere")?.disabled).toBe(true);
   });
 });
@@ -95,7 +93,6 @@ describe("buildSidebarThreadMenuItems", () => {
       canShareWithGuest: true,
       canContinueElsewhere: true,
       canMoveWorkspace: true,
-      confirmsDelete: true,
     });
     const disabled = (list: ReadonlyArray<ContextMenuItem>): string[] =>
       list.flatMap((item) => [
@@ -110,8 +107,8 @@ describe("buildSidebarThreadMenuItems", () => {
       "group",
       "move-workspace",
       "continue-elsewhere",
+      "forget-memory",
       "archive",
-      "delete",
     ]);
   });
 });

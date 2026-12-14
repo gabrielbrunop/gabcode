@@ -7,7 +7,7 @@ import * as DateTime from "effect/DateTime";
 
 import type { ThreadStructure } from "./models.ts";
 
-export type ThreadRelationshipKind = "parent" | "fork" | "subagent" | "transfer";
+export type ThreadRelationshipKind = "parent" | "subagent" | "transfer";
 
 export interface ThreadRelationshipNode {
   readonly threadId: ThreadId;
@@ -32,15 +32,6 @@ export interface ThreadRelationshipWalkRow {
   readonly fromThreadId: ThreadId;
   readonly depth: number;
   readonly edge: ThreadRelationshipEdge;
-}
-
-export function resolveMergeBackTargetThreadId(
-  projection: Pick<ThreadStructure, "thread"> | null,
-): ThreadId | null {
-  if (projection?.thread.lineage.relationshipToParent !== "fork") return null;
-  return projection.thread.forkedFrom?.type === "run"
-    ? projection.thread.forkedFrom.threadId
-    : projection.thread.lineage.parentThreadId;
 }
 
 function edgeKey(edge: ThreadRelationshipEdge): string {
@@ -118,15 +109,12 @@ export function deriveThreadRelationshipGraph(input: {
       ? [...threads, { ...selectedThread, activityRunStatus: null, status: null }]
       : threads;
   for (const thread of lineageThreads) {
-    const parentThreadId =
-      thread.forkedFrom?.type === "run"
-        ? thread.forkedFrom.threadId
-        : thread.lineage.parentThreadId;
+    const parentThreadId = thread.lineage.parentThreadId;
     if (parentThreadId === null) continue;
     addEdge({
       sourceThreadId: parentThreadId,
       targetThreadId: thread.id,
-      kind: thread.lineage.relationshipToParent === "subagent" ? "subagent" : "fork",
+      kind: thread.lineage.relationshipToParent === "subagent" ? "subagent" : "parent",
       status: thread.activityRunStatus ?? thread.status,
     });
   }
@@ -209,20 +197,16 @@ function threadCreatedAtMillis(node: ThreadRelationshipNode | undefined): number
 }
 
 /**
- * Web pins the parent and distinct merge-back target before newest-created-first ordering.
+ * Web pins the parent before newest-created-first ordering.
  * Mobile does not share this exception; do not reuse it as the canonical relationship order.
  */
 export function orderWebThreadLineageRows(input: {
   readonly graph: ThreadRelationshipGraph;
   readonly rows: ReadonlyArray<ThreadRelationshipWalkRow>;
   readonly currentThreadId: ThreadId;
-  readonly mergeTargetThreadId: ThreadId | null;
 }): ReadonlyArray<ThreadRelationshipWalkRow> {
-  const pinRank = (row: ThreadRelationshipWalkRow): number => {
-    if (isParentThreadRelationship(row.edge, input.currentThreadId)) return 0;
-    if (row.threadId === input.mergeTargetThreadId) return 1;
-    return 2;
-  };
+  const pinRank = (row: ThreadRelationshipWalkRow): number =>
+    isParentThreadRelationship(row.edge, input.currentThreadId) ? 0 : 1;
 
   return [...input.rows].sort((left, right) => {
     const rankDelta = pinRank(left) - pinRank(right);

@@ -1,7 +1,6 @@
 import type {
   MessageId,
   ModelSelection,
-  OrchestrationV2ProviderThread,
   ProviderApprovalDecision,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -46,13 +45,6 @@ export interface StartTurnCallView extends CallViewBase {
   readonly raw: ProviderAdapter.ProviderAdapterV2TurnInput;
 }
 
-/** A native compaction request; `text` is the `/compact` message that asked for it. */
-export interface CompactThreadCallView extends CallViewBase {
-  readonly runId: RunId;
-  readonly text: string;
-  readonly providerThreadId: ProviderThreadId;
-}
-
 export interface SteerTurnCallView extends CallViewBase {
   readonly providerThreadId: ProviderThreadId;
   readonly providerTurnId: ProviderTurnId;
@@ -75,12 +67,6 @@ export interface RespondToRuntimeRequestCallView extends CallViewBase {
   readonly answers: ProviderUserInputAnswers | undefined;
 }
 
-export interface RollbackThreadCallView extends CallViewBase {
-  readonly providerThreadId: ProviderThreadId;
-  readonly target: ProviderAdapter.ProviderAdapterV2RollbackTarget;
-  readonly turnCount: number;
-}
-
 export interface ApplyModelSelectionCallView extends CallViewBase {
   readonly providerThreadId: ProviderThreadId;
   readonly modelSelection: ModelSelection;
@@ -90,13 +76,6 @@ export interface ApplyModelSelectionCallView extends CallViewBase {
 export interface ApplyThreadTitleCallView extends CallViewBase {
   readonly providerThreadId: ProviderThreadId;
   readonly title: string;
-}
-
-/** `threadId` is the fork's target thread. */
-export interface ForkThreadCallView extends CallViewBase {
-  readonly sourceProviderThreadId: ProviderThreadId;
-  readonly sourceTurnOrdinal: number | undefined;
-  readonly sourceTurnOrdinals: ReadonlyArray<number>;
 }
 
 export interface StopSubagentCallView extends CallViewBase {
@@ -115,26 +94,17 @@ export interface ProviderOpSpec {
   readonly resumeThread: { readonly view: ResumeThreadCallView; readonly reply: never };
   readonly resumeTurn: { readonly view: ResumeTurnCallView; readonly reply: never };
   readonly startTurn: { readonly view: StartTurnCallView; readonly reply: never };
-  readonly compactThread: { readonly view: CompactThreadCallView; readonly reply: never };
   readonly steerTurn: { readonly view: SteerTurnCallView; readonly reply: never };
   readonly interruptTurn: { readonly view: InterruptTurnCallView; readonly reply: never };
   readonly respondToRuntimeRequest: {
     readonly view: RespondToRuntimeRequestCallView;
     readonly reply: never;
   };
-  readonly rollbackThread: {
-    readonly view: RollbackThreadCallView;
-    readonly reply: ProviderAdapter.ProviderAdapterV2ThreadSnapshot;
-  };
   readonly applyModelSelection: {
     readonly view: ApplyModelSelectionCallView;
     readonly reply: never;
   };
   readonly applyThreadTitle: { readonly view: ApplyThreadTitleCallView; readonly reply: never };
-  readonly forkThread: {
-    readonly view: ForkThreadCallView;
-    readonly reply: OrchestrationV2ProviderThread;
-  };
   readonly stopSubagent: {
     readonly view: StopSubagentCallView;
     readonly reply: ProviderAdapter.ProviderAdapterV2SubagentOutcome;
@@ -176,14 +146,11 @@ export const makeProviderOps = (instanceId?: ProviderInstanceId): ProviderOps =>
     resumeThread: op("resumeThread"),
     resumeTurn: op("resumeTurn"),
     startTurn: op("startTurn"),
-    compactThread: op("compactThread"),
     steerTurn: op("steerTurn"),
     interruptTurn: op("interruptTurn"),
     respondToRuntimeRequest: op("respondToRuntimeRequest"),
-    rollbackThread: op("rollbackThread"),
     applyModelSelection: op("applyModelSelection"),
     applyThreadTitle: op("applyThreadTitle"),
-    forkThread: op("forkThread"),
     stopSubagent: op("stopSubagent"),
     unloadThread: op("unloadThread"),
   };
@@ -242,14 +209,5 @@ export const openSessionError =
     new ProviderAdapter.ProviderAdapterOpenSessionError({
       driver: call.driver,
       providerSessionId: call.providerSessionId,
-      cause,
-    });
-
-export const forkError =
-  (cause: string) =>
-  (call: ForkThreadCallView): ProviderAdapter.ProviderAdapterForkThreadError =>
-    new ProviderAdapter.ProviderAdapterForkThreadError({
-      driver: call.driver,
-      providerThreadId: call.sourceProviderThreadId,
       cause,
     });

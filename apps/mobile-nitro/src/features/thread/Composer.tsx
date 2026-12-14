@@ -36,7 +36,6 @@ import {
 import {
   collectComposerContextReferences,
   isInsideMarkdownCode,
-  restoreAttachmentOnlyBootstrapPrompt,
 } from "@t3tools/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
@@ -45,9 +44,7 @@ import {
 import {
   type ComposerTrigger,
   detectComposerTrigger,
-  isClearComposerCommand,
   isTriggerAtPromptStart,
-  parseSideChatCommand,
   replaceTextRange,
 } from "@t3tools/shared/composerTrigger";
 import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
@@ -87,12 +84,9 @@ import {
 import {
   clearComposerDraft,
   composerDraftContext,
-  freshSessionAtom,
   readComposerDraft,
   restoreComposerDraft,
   setComposerDraftText,
-  setFreshSessionPending,
-  setKeepFullHistory,
   useComposerDraftsReady,
 } from "../../state/composerDrafts.ts";
 import { environmentPresentations } from "../../state/environments.ts";
@@ -128,7 +122,6 @@ import {
   assistantCitationDraftWithinLimit,
   openAssistantCitationSheet,
 } from "./AssistantCitationSheet.tsx";
-import { CompactBeforeSendControl, useCompactBeforeSend } from "./CompactBeforeSend.tsx";
 import { composerChips } from "./composerChips.ts";
 import { nextComposerTextSize } from "./composerTextSize.logic.ts";
 import {
@@ -136,11 +129,7 @@ import {
   type ComposerMenuEdit,
   useComposerWorkspace,
 } from "./ComposerCommandMenu.tsx";
-import {
-  sendCodexFeedback,
-  startSideChat,
-  useComposerLocalCommands,
-} from "./composerLocalCommands.ts";
+import { sendCodexFeedback, useComposerLocalCommands } from "./composerLocalCommands.ts";
 import { ComposerFeedback } from "./ComposerFeedback.tsx";
 import { ComposerUsageLimits } from "./ComposerUsageLimits.tsx";
 import { useDictation } from "./dictation.ts";
@@ -736,7 +725,6 @@ export function Composer(props: {
     if (saved !== "") latestReplaceDraft.current(saved);
   }, [draftsReady, composerKey]);
   const environmentId = props.threadRef.environmentId;
-  const freshSession = useAtomValue(freshSessionAtom(composerKey));
   const connected = useAtomValue(
     environmentPresentations.presentationAtom(environmentId),
     (presentation) => presentation?.connection.phase === "connected",
@@ -810,14 +798,12 @@ export function Composer(props: {
     sendOpen && (phase === "recording" || transcribing) && !dictation.sendQueued;
   const controls = props.run?.controls;
   const redirectsApproval = (props.run?.approvals.length ?? 0) > 0;
-  // `/side`, `/clear`, `/usage` and Codex's `/feedback` run here, so they never queue or steer.
+  // `/usage` and Codex's `/feedback` run here, so they never queue or steer.
   const draftRunsLocally = composerRunsDraftLocally({
     text: draft,
     holdsOnlyText: attachments.length === 0,
-    sideChat: props.run !== undefined && props.onSend === undefined && !redirectsApproval,
     usageLimits: local.offersUsageLimits,
     codexFeedback: local.codexFeedback && !redirectsApproval,
-    freshSession: local.offersFreshSession && !redirectsApproval,
   });
   const presentation = resolveComposerSendPresentation(
     {
@@ -834,18 +820,6 @@ export function Composer(props: {
   const showStop = empty && onStop !== null && queuedEdit === null && !dictating;
   const showResume =
     empty && !showStop && !workspaceBlocked && queuedEdit === null && controls?.canResume === true;
-  const compaction = useCompactBeforeSend(props.threadRef, composerKey, {
-    enabled:
-      props.run !== undefined &&
-      props.onSend === undefined &&
-      connected &&
-      queuedEdit === null &&
-      !showResume &&
-      !(freshSession && local.offersFreshSession),
-    selection: picks.selection,
-    config: picks.config,
-    idle: controls?.busy !== true && (controls?.queuedCount ?? 0) === 0,
-  });
   const failureText = (cause: Cause.Cause<unknown>) => Cause.pretty(cause).split("\n")[0] ?? null;
 
   // Attachments upload with their progress in the strip, then leave the draft with the text.
@@ -862,38 +836,9 @@ export function Composer(props: {
       props.onSend === undefined &&
       queuedEdit === null &&
       approvals.length === 0;
-    if (queuedEdit !== null && parseSideChatCommand(text)) {
-      void showAlert(
-        "Queued message not updated",
-        "A queued message can't move to a side chat. Remove /side or /btw to save it.",
-      );
-      return;
-    }
     if (local.offersUsageLimits && sending.length === 0 && isUsageLimitsCommand(text)) {
       clearDraft();
       setUsageOpenedAt(Date.now());
-      return;
-    }
-    const sideChat = threadCommand ? parseSideChatCommand(text) : null;
-    if (sideChat) {
-      if (local.sideChatUnavailableReason !== null) {
-        void showAlert("Side chat not started", local.sideChatUnavailableReason);
-        return;
-      }
-      if (sideChat.prompt === "" && sending.length === 0 && records.length === 0) {
-        void showAlert("Ask a side question", "Type the question after /side, then send it.");
-        return;
-      }
-    }
-    if (
-      threadCommand &&
-      local.offersFreshSession &&
-      sending.length === 0 &&
-      records.length === 0 &&
-      isClearComposerCommand(text)
-    ) {
-      setFreshSessionPending(composerKey, true);
-      clearDraft();
       return;
     }
     const feedbackCommand =
@@ -969,27 +914,6 @@ export function Composer(props: {
     }
     clearDraft();
     editor.current?.blur();
-    if (sideChat) {
-      const started = await startSideChat({
-        source: props.threadRef,
-        prompt: restoreAttachmentOnlyBootstrapPrompt(sideChat.prompt, references.length > 0),
-        attachments: references,
-        context,
-        modelSelection: picks.selection,
-        runtimeMode: picks.runtimeMode,
-      });
-      if (started._tag === "Failed") {
-        settle(started.message ?? "Could not start a side chat.");
-        return;
-      }
-      settle(null);
-      navigation.push("Thread", {
-        ...started.ref,
-        title: m(msg("Side chat")),
-        subtitle: "",
-      });
-      return;
-    }
     if (approvals.length > 0) {
       const declined = await declineForSend(props.threadRef, approvals, text);
       // Feedback answered the request with the text alone, so the attachments stay for later.
@@ -1008,14 +932,6 @@ export function Composer(props: {
     // Review comments ride on a send to the thread, after its text, like apps/mobile's draft chips.
     const reviewComments = takeReviewComments(props.threadRef, text);
     const mergedRecords = [...records, ...(reviewComments.context?.records ?? [])];
-    // A redirect belongs to the approval it answers; the armed session waits for the next message.
-    const freshContext = freshSession && local.offersFreshSession && approvals.length === 0;
-    // A fresh session drops what a compaction would summarize; a picked follow-up mode sends as is.
-    const compactFirst =
-      !freshContext &&
-      approvals.length === 0 &&
-      followUp === undefined &&
-      compaction.compactsOnSend(reviewComments.text);
     const result = await sendMessage({
       ...props.threadRef,
       text: reviewComments.text,
@@ -1023,8 +939,6 @@ export function Composer(props: {
       ...(mergedRecords.length > 0 ? { context: { version: 1, records: mergedRecords } } : {}),
       ...(approvals.length > 0 ? { followUp: "steer" as const } : followUp ? { followUp } : {}),
       ...(controls ? { canSteer: controls.canSteer } : {}),
-      ...(freshContext ? { freshContext: true } : {}),
-      ...(compactFirst ? { compactFirst: true } : {}),
       modelSelection: picks.selection,
     });
     const failure =
@@ -1035,8 +949,6 @@ export function Composer(props: {
           : null;
     if (failure !== null) reviewComments.restore();
     else {
-      if (freshContext) setFreshSessionPending(composerKey, false);
-      setKeepFullHistory(composerKey, false);
       const shell = appAtomRegistry.get(environmentThreadShells.threadShellAtom(props.threadRef));
       const project = shell
         ? appAtomRegistry
@@ -1092,7 +1004,6 @@ export function Composer(props: {
     editable &&
     controls?.busy !== true &&
     queuedEdit === null &&
-    !freshSession &&
     !transcribing
       ? (props.run?.promptSuggestion ?? null)
       : null;
@@ -1246,18 +1157,8 @@ export function Composer(props: {
       onPick={(source) => void pickDraftAttachments({ key: composerKey, environmentId, source })}
     />
   );
-  const compactControl =
-    compaction.tokens === null ? null : (
-      <CompactBeforeSendControl
-        composerKey={composerKey}
-        tokens={compaction.tokens}
-        keepFullHistory={compaction.keepFullHistory}
-        enabled={canOperate}
-      />
-    );
   const trailingControls = (
     <>
-      {compactControl}
       {/* The expanded row spells out the model, as apps/mobile's expanded toolbar does. */}
       <ModelChip threadRef={props.threadRef} compact={!expanded} />
       {expanded ? <View layout={{ flex: 1 }} /> : null}
@@ -1406,17 +1307,6 @@ export function Composer(props: {
           </Text>
         </Pressable>
       ) : null}
-      {freshSession && local.offersFreshSession && queuedEdit === null && !redirectsApproval ? (
-        <ComposerNotice
-          icon="arrow.clockwise"
-          text={m(
-            msg(
-              "Your next message starts a fresh session. The agent won't see earlier messages in this thread.",
-            ),
-          )}
-          onDismiss={() => setFreshSessionPending(composerKey, false)}
-        />
-      ) : null}
       {usageOpenedAt === null ? null : (
         <ComposerUsageLimits
           threadRef={props.threadRef}
@@ -1478,8 +1368,8 @@ export function Composer(props: {
               layout={{
                 flex: 1,
                 // apps/mobile's INLINE_EDITOR_MIN_WIDTH: the draft keeps its share of the
-                // one-row composer unless attachments or the compaction control need it.
-                minWidth: expanded || attachments.length > 0 || compactControl !== null ? 0 : "40%",
+                // one-row composer unless attachments need it.
+                minWidth: expanded || attachments.length > 0 ? 0 : "40%",
                 height: editorHeight,
                 // apps/mobile's inline editor starts 4 pt after the attach button.
                 marginLeft: expanded ? EXPANDED_TEXT_INSET - rowPadding : 2,

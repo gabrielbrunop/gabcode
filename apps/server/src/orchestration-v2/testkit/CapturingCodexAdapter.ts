@@ -164,8 +164,6 @@ export const makeCapturingCodexAdapter = (
                 status: "idle",
                 firstRunOrdinal: null,
                 lastRunOrdinal: null,
-                handoffIds: [],
-                forkedFrom: null,
                 createdAt,
                 updatedAt: createdAt,
               } satisfies OrchestrationV2ProviderThread;
@@ -199,8 +197,6 @@ export const makeCapturingCodexAdapter = (
           interruptTurn: () => Effect.void,
           respondToRuntimeRequest: () => Effect.void,
           readThreadSnapshot: () => unimplemented("readThreadSnapshot unused in this test"),
-          rollbackThread: () => unimplemented("rollbackThread unused in this test"),
-          forkThread: () => unimplemented("forkThread unused in this test"),
         };
       }),
   }) satisfies ProviderAdapter.ProviderAdapterV2["Service"];

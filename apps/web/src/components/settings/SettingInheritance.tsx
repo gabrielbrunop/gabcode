@@ -1,8 +1,5 @@
-import { idleCompactionModeLabel } from "@t3tools/client-runtime/contract-labels";
 import {
   DEFAULT_SERVER_SETTINGS,
-  globalIdleCompaction,
-  IdleCompactionMode,
   PROJECT_FILE_BACKED_SETTINGS,
   type ProjectFileBackedSettingKey,
   resolveEnvironmentMachineKind,
@@ -110,10 +107,6 @@ function formatValue(
         PULL_REQUEST_MERGE_METHOD_LABELS[value as keyof typeof PULL_REQUEST_MERGE_METHOD_LABELS],
       );
     }
-    if (key === "idleCompaction" || key === "compactIdleThreads") {
-      const mode = IdleCompactionMode.literals.find((candidate) => candidate === value);
-      if (mode) return idleCompactionModeLabel(mode, resolve);
-    }
     return value === "" ? resolve(msg("Empty")) : value;
   }
   if (Array.isArray(value)) {
@@ -154,20 +147,14 @@ function formatValue(
   return resolve(msg({ context: "setting value" })`Custom`);
 }
 
-function settingValueForLayer(settings: ServerSettings, key: keyof ServerSettings): unknown {
-  return key === "idleCompaction" || key === "compactIdleThreads"
-    ? globalIdleCompaction(settings)
-    : settings[key];
-}
-
 export function isEnvironmentSettingCustomized(
   settings: ServerSettings,
   key: keyof ServerSettings,
   field?: SettingField,
 ): boolean {
   return !Equal.equals(
-    pickSettingField(settingValueForLayer(settings, key), field),
-    pickSettingField(settingValueForLayer(DEFAULT_SERVER_SETTINGS, key), field),
+    pickSettingField(settings[key], field),
+    pickSettingField(DEFAULT_SERVER_SETTINGS[key], field),
   );
 }
 
@@ -180,16 +167,12 @@ export function settingInheritanceLayers(
   field?: SettingField,
 ): readonly InheritanceLayer[] {
   const pick = (value: unknown): unknown => pickSettingField(value, field);
-  const environmentValue = pick(settingValueForLayer(environmentSettings, key));
-  const defaultValue = pick(settingValueForLayer(DEFAULT_SERVER_SETTINGS, key));
+  const environmentValue = pick(environmentSettings[key]);
+  const defaultValue = pick(DEFAULT_SERVER_SETTINGS[key]);
   const keySource = isProjectScopedSettingKey(key) ? target.sources[key] : "environment";
   const source =
     keySource === "project" &&
-    !overrideChangesField(
-      target.settings[key],
-      settingValueForLayer(environmentSettings, key),
-      field,
-    )
+    !overrideChangesField(target.settings[key], environmentSettings[key], field)
       ? "environment"
       : keySource;
   const environmentSet = !Equal.equals(environmentValue, defaultValue);
@@ -327,7 +310,7 @@ export function SettingInheritance({
         resolution: {
           winner: winningLayer?.key,
           layers: layers.map(({ key, value }) => [key, value]),
-          settings: keys.map((settingKey) => settingValueForLayer(target.settings, settingKey)),
+          settings: keys.map((settingKey) => target.settings[settingKey]),
         },
       },
     ];

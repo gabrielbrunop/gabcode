@@ -13,7 +13,7 @@ export type ProviderSessionTransition =
   | { readonly type: "reuse" }
   | { readonly type: "switch_model_in_session" }
   | { readonly type: "restart_and_resume" }
-  | { readonly type: "create_with_handoff" }
+  | { readonly type: "create_fresh" }
   | { readonly type: "reject"; readonly reason: string };
 
 export interface ProviderSessionTransitionState {
@@ -38,7 +38,7 @@ export function decideProviderSessionTransition(input: {
     return { type: "reject", reason: "The target provider instance is unavailable." };
   }
   if (input.current === null) {
-    return { type: "create_with_handoff" };
+    return { type: "create_fresh" };
   }
 
   const current = input.current;
@@ -47,7 +47,7 @@ export function decideProviderSessionTransition(input: {
     current.continuationIdentity.driverKind === target.continuationIdentity.driverKind &&
     current.continuationIdentity.continuationKey === target.continuationIdentity.continuationKey;
   if (!continuationCompatible || current.driver !== target.driver) {
-    return { type: "create_with_handoff" };
+    return { type: "create_fresh" };
   }
 
   const instanceChanged = current.modelSelection.instanceId !== target.modelSelection.instanceId;
@@ -56,8 +56,8 @@ export function decideProviderSessionTransition(input: {
   const selectionChanged = !modelSelectionsEqual(current.modelSelection, target.modelSelection);
   if (selectionChanged && !instanceChanged) {
     switch (input.selectionTransition?.type) {
-      case "create_with_handoff":
-        return { type: "create_with_handoff" };
+      case "create_fresh":
+        return { type: "create_fresh" };
       case "reject":
         return { type: "reject", reason: input.selectionTransition.reason };
       case undefined:

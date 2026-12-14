@@ -47,7 +47,6 @@ import * as RpcSession from "../rpc/session.ts";
 import type { WsRpcProtocolClient } from "../rpc/protocol.ts";
 import { v2Now, v2Projection, v2ThreadId } from "../state/orchestrationV2TestFixtures.ts";
 import {
-  forkSideChat,
   interruptThreadTurn,
   promoteQueuedRun,
   revertThreadCheckpoint,
@@ -675,16 +674,6 @@ describe("V2 environment commands", () => {
         resumeThreadQueue({ commandId, threadId: v2ThreadId, runId: RunId.make("queued") }),
     },
     {
-      name: "side chat fork",
-      method: ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
-      send: (commandId: CommandId) =>
-        forkSideChat({
-          commandId,
-          sourceThreadId: v2ThreadId,
-          targetThreadId: ThreadId.make("side-chat"),
-        }),
-    },
-    {
       name: "queued message steered",
       method: ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
       send: (commandId: CommandId) =>
@@ -841,7 +830,6 @@ describe("V2 environment commands", () => {
               startedAt: v2Now,
               completedAt: null,
               checkpointId: null,
-              contextHandoffId: null,
             },
           ],
           turnItems: [
@@ -1052,17 +1040,12 @@ describe("V2 environment commands", () => {
                 sessions: {
                   supportsMultipleProviderThreadsPerSession: false,
                   supportsModelSwitchInSession: false,
-                  supportsProviderSwitchingViaHandoff: false,
                   supportsRuntimeModeSwitchInSession: false,
                   pendingRequestsSurviveRestart: false,
                 },
                 threads: {
                   canCreateEmptyThread: false,
                   canReadThreadSnapshot: false,
-                  canRollbackThread: false,
-                  canForkThread: false,
-                  canForkFromTurn: false,
-                  canForkFromSubagentThread: false,
                   exposesNativeThreadId: false,
                 },
                 turns: {
@@ -1112,23 +1095,16 @@ describe("V2 environment commands", () => {
                   emitsSubagentLifecycle: false,
                   canWaitForSubagents: false,
                   canCloseSubagents: false,
-                  canForkSubagentThread: false,
                 },
                 context: {
                   acceptsSystemContext: false,
                   acceptsDeveloperContext: false,
                   acceptsSyntheticUserContext: false,
                   canGenerateSummaries: false,
-                  canConsumeHandoffSummaries: false,
-                  supportsDeltaHandoff: false,
-                  supportsFullThreadHandoff: false,
-                  maxRecommendedHandoffChars: null,
                 },
                 checkpointing: {
                   appCanCheckpointFilesystem: false,
                   supportsNestedCheckpointScopes: false,
-                  providerCanRollbackConversation: false,
-                  providerRollbackReturnsSnapshot: false,
                   providerCanReadConversationSnapshot: false,
                 },
                 identity: {

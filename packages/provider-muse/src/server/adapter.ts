@@ -48,7 +48,6 @@ import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeI
 import { museModelCapabilities, resolveMuseReasoningEffort } from "./modelCatalog.ts";
 import {
   MuseApproval,
-  MuseCompactResult,
   MuseContextUsage,
   MuseDelta,
   MuseItemEvent,
@@ -114,17 +113,12 @@ const MuseProviderCapabilitiesV2 = {
   sessions: {
     supportsMultipleProviderThreadsPerSession: false,
     supportsModelSwitchInSession: true,
-    supportsProviderSwitchingViaHandoff: true,
     supportsRuntimeModeSwitchInSession: false,
     pendingRequestsSurviveRestart: false,
   },
   threads: {
     canCreateEmptyThread: true,
     canReadThreadSnapshot: true,
-    canRollbackThread: false,
-    canForkThread: false,
-    canForkFromTurn: false,
-    canForkFromSubagentThread: false,
     exposesNativeThreadId: true,
   },
   turns: {
@@ -175,23 +169,16 @@ const MuseProviderCapabilitiesV2 = {
     emitsSubagentLifecycle: true,
     canWaitForSubagents: false,
     canCloseSubagents: false,
-    canForkSubagentThread: false,
   },
   context: {
     acceptsSystemContext: false,
     acceptsDeveloperContext: false,
     acceptsSyntheticUserContext: true,
     canGenerateSummaries: false,
-    canConsumeHandoffSummaries: true,
-    supportsDeltaHandoff: true,
-    supportsFullThreadHandoff: true,
-    maxRecommendedHandoffChars: null,
   },
   checkpointing: {
     appCanCheckpointFilesystem: true,
     supportsNestedCheckpointScopes: false,
-    providerCanRollbackConversation: false,
-    providerRollbackReturnsSnapshot: false,
     providerCanReadConversationSnapshot: true,
   },
   identity: {
@@ -235,7 +222,6 @@ interface ActiveTurn {
   nextOrdinal: number;
   flushScheduled: boolean;
   interruptRequested: boolean;
-  compact: boolean;
 }
 
 interface MuseRetryRow {
@@ -1076,7 +1062,7 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
         });
         yield* updateThread({
           status: disposition === "broken" ? "error" : "idle",
-          ...(!turn.compact && status === "completed"
+          ...(status === "completed"
             ? { nativeConversationHeadRef: nativeRef(turn.nativeId) }
             : {}),
         });
@@ -1460,7 +1446,7 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
           params.turnId !== active?.nativeId &&
           params.turnId !== wake?.nativeId
         ) {
-          if (active && !active.compact) active.joined.add(params.turnId);
+          if (active) active.joined.add(params.turnId);
           else if (!active && !wake) {
             const held = { nativeId: params.turnId, events: [] };
             wake = held;
@@ -1481,12 +1467,7 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
               });
           }
         }
-        // Muse compacts the latest run, which can be the held wake; its compaction item ends this turn.
-        if (
-          wake &&
-          active?.nativeId !== wake.nativeId &&
-          !(active?.compact && itemEvent?.kind === "compaction")
-        ) {
+        if (wake && active?.nativeId !== wake.nativeId) {
           const turnId = typeof params.turnId === "string" ? params.turnId : itemEvent?.turnId;
           if (turnId === wake.nativeId) {
             wake.events.push([method, data]);
@@ -1495,19 +1476,13 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
         }
         const turn = active;
         if (!turn) return;
-        if (typeof params.turnId === "string" && !owns(turn, params.turnId) && !turn.compact)
-          return;
+        if (typeof params.turnId === "string" && !owns(turn, params.turnId)) return;
         switch (method) {
           case "item/started":
           case "item/updated":
           case "item/completed": {
             const item = itemEvent!;
-            if (
-              item.turnId &&
-              !owns(turn, item.turnId) &&
-              !(turn.compact && item.kind === "compaction")
-            )
-              return;
+            if (item.turnId && !owns(turn, item.turnId)) return;
             const previous = turn.items.get(item.itemId);
             if (previous && previous.revision >= item.revision) return;
             if (method === "item/started" && MODEL_OUTPUT_KINDS.has(item.kind))
@@ -1515,17 +1490,6 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
             turn.items.set(item.itemId, item);
             turn.dirty.delete(item.itemId);
             yield* publishItem(turn, item);
-            if (turn.compact && item.kind === "compaction" && item.status !== "inProgress") {
-              yield* finish(
-                turn,
-                item.status === "completed" && (!item.outcome || item.outcome === "compacted")
-                  ? "completed"
-                  : item.status === "cancelled"
-                    ? "cancelled"
-                    : "failed",
-                item.failureReason ?? item.reason,
-              );
-            }
             break;
           }
           case "item/delta": {
@@ -1558,7 +1522,6 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
             break;
           }
           case "turn/completed": {
-            if (turn.compact) return;
             const result = yield* decode(MuseTurnCompleted, params);
             // A joined Muse turn ending does not end this run; its own turn does.
             if (result.turnId !== turn.nativeId) break;
@@ -2038,8 +2001,6 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
                 status: "idle",
                 firstRunOrdinal: null,
                 lastRunOrdinal: null,
-                handoffIds: [],
-                forkedFrom: null,
                 createdAt,
                 updatedAt: createdAt,
               };
@@ -2107,7 +2068,6 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
       });
       const start = Effect.fnUntraced(function* (
         turnInput: ProviderAdapter.ProviderAdapterV2TurnInput,
-        compact = false,
       ) {
         if (!validateThread(turnInput.providerThread) || broken || closed)
           return yield* protocolError("Muse thread is not attached to this host");
@@ -2126,7 +2086,7 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
           turnInput.message.creationSource === "provider";
         const adopted = continuation ? wake : undefined;
         const effort = continuation ? undefined : yield* selectionEffort(turnInput.modelSelection);
-        const parts = compact || continuation ? [] : yield* prompt(turnInput.message);
+        const parts = continuation ? [] : yield* prompt(turnInput.message);
         const targetModel = continuation
           ? undefined
           : yield* resolveModel(turnInput.modelSelection);
@@ -2146,9 +2106,7 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
           providerThreadId: turnInput.providerThread.id,
           nodeId: turnInput.rootNodeId,
           runAttemptId: turnInput.attemptId,
-          nativeTurnRef: compact
-            ? { ...nativeRef(nativeId), strength: "weak" }
-            : nativeRef(nativeId),
+          nativeTurnRef: nativeRef(nativeId),
           ordinal: turnInput.providerTurnOrdinal,
           status: "running",
           startedAt,
@@ -2169,7 +2127,6 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
           nextOrdinal: turnInput.providerTurnOrdinal * 100 + 1,
           flushScheduled: false,
           interruptRequested: false,
-          compact,
         };
         yield* Effect.gen(function* () {
           thread = turnInput.providerThread;
@@ -2186,8 +2143,7 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
             lastRunOrdinal: turnInput.runOrdinal,
           });
           yield* updateSession("running");
-          // Compaction cannot join a running wake, so the wake stays held for its continuation.
-          const held = compact ? undefined : wake;
+          const held = wake;
           if (held) wake = undefined;
           if (continuation && !held) return yield* finish(turn, "completed");
           if (held && !continuation) turn.joined.add(held.nativeId);
@@ -2196,59 +2152,39 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
         }).pipe(eventPermit.withPermits(1));
         if (continuation) return;
         yield* Effect.gen(function* () {
-          if (compact) {
-            // The turn's terminal reports a declined compaction; only a broken host fails the command.
-            const declined = yield* request("session/compact", {}, true, nativeId).pipe(
-              Effect.flatMap((value) => decode(MuseCompactResult, value)),
-              Effect.map((result) =>
-                result.status === "accepted"
-                  ? undefined
-                  : result.status === "noop"
-                    ? (result.reason ?? "Muse has no context to compact.")
-                    : `Muse returned an unsupported compaction status: ${result.status}`,
-              ),
-              Effect.catch((error) => (broken ? Effect.fail(error) : Effect.succeed(error.detail))),
-            );
-            if (declined !== undefined)
-              yield* eventPermit.withPermits(1)(finish(turn, "failed", declined));
-          } else {
-            const extraWorkspaceRoots = yield* Effect.forEach(
-              turnInput.runtimePolicy.workspace?.extraRoots ?? [],
-              (root) => museCanonicalPath(root).pipe(Effect.flatMap(museWorkspaceRoot)),
-            );
-            const result = yield* request(
-              "turn/start",
-              {
-                input: [
-                  {
-                    type: "text",
-                    text:
-                      buildRuntimeInstructions({
-                        agentFeedback: hasT3Mcp ? (turnInput.agentFeedback ?? "off") : "off",
-                        harness: "Muse Code",
-                        model: session.model ?? undefined,
-                        reasoningEffort: effort,
-                        runtimePolicy: turnInput.runtimePolicy,
-                      }) +
-                      (hasBrowserTools ? `\n${T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : ""),
-                  },
-                  ...parts,
-                ],
-                displayText: turnInput.message.text || "Image attachment",
-                // Resumed sessions retain old roots; pin edits to the current checkouts.
-                workspaceRoots: [workspaceRoot, ...extraWorkspaceRoots],
-                ifBusy: "queue",
-                ...(effort ? { reasoningEffort: effort } : {}),
-              },
-              true,
-              nativeId,
-            ).pipe(Effect.flatMap((value) => decode(MuseTurnStartResult, value)));
-            if (result.turnId !== nativeId) {
-              yield* eventPermit.withPermits(1)(
-                failHost(new Error("Muse admitted an unowned turn")),
-              );
-              return yield* protocolError("Muse admitted the turn under an unexpected identity");
-            }
+          const extraWorkspaceRoots = yield* Effect.forEach(
+            turnInput.runtimePolicy.workspace?.extraRoots ?? [],
+            (root) => museCanonicalPath(root).pipe(Effect.flatMap(museWorkspaceRoot)),
+          );
+          const result = yield* request(
+            "turn/start",
+            {
+              input: [
+                {
+                  type: "text",
+                  text:
+                    buildRuntimeInstructions({
+                      agentFeedback: hasT3Mcp ? (turnInput.agentFeedback ?? "off") : "off",
+                      harness: "Muse Code",
+                      model: session.model ?? undefined,
+                      reasoningEffort: effort,
+                      runtimePolicy: turnInput.runtimePolicy,
+                    }) + (hasBrowserTools ? `\n${T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}\n` : ""),
+                },
+                ...parts,
+              ],
+              displayText: turnInput.message.text || "Image attachment",
+              // Resumed sessions retain old roots; pin edits to the current checkouts.
+              workspaceRoots: [workspaceRoot, ...extraWorkspaceRoots],
+              ifBusy: "queue",
+              ...(effort ? { reasoningEffort: effort } : {}),
+            },
+            true,
+            nativeId,
+          ).pipe(Effect.flatMap((value) => decode(MuseTurnStartResult, value)));
+          if (result.turnId !== nativeId) {
+            yield* eventPermit.withPermits(1)(failHost(new Error("Muse admitted an unowned turn")));
+            return yield* protocolError("Muse admitted the turn under an unexpected identity");
           }
         }).pipe(
           Effect.onError((cause) => {
@@ -2361,15 +2297,13 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
                 }),
             ),
           ),
-        compactThread: (args) => start(args, true).pipe(commands.withPermits(1)),
         steerTurn: Effect.fn("MuseAdapter.steerTurn")(
           function* (args) {
             const turn = active;
             if (
               !turn ||
               turn.providerTurn.id !== args.providerTurnId ||
-              !validateThread(args.providerThread) ||
-              turn.compact
+              !validateThread(args.providerThread)
             )
               return yield* protocolError("This Muse turn cannot be steered");
             const parts = yield* prompt(args.message);
@@ -2412,25 +2346,6 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
             )
               return yield* protocolError("This Muse turn is no longer active");
             turn.interruptRequested = true;
-            if (turn.compact) {
-              yield* eventPermit.withPermits(1)(
-                Effect.gen(function* () {
-                  if (active !== turn) return;
-                  hostEpoch++;
-                  yield* Effect.tryPromise({
-                    try: () => host.close(),
-                    catch: (cause) => protocolError("Cannot stop Muse compaction", cause),
-                  }).pipe(Effect.onError(failHost));
-                  broken = true;
-                  wake = undefined;
-                  yield* finish(turn, "interrupted", undefined, "broken");
-                  yield* settleObservedChildren("interrupted");
-                  yield* updateSession("stopped");
-                  yield* Queue.end(events);
-                }),
-              );
-              return;
-            }
             // Muse runs a joined turn first, so Stop must end it too.
             for (const joined of turn.joined)
               yield* request("turn/interrupt", { turnId: joined }).pipe(Effect.ignore);
@@ -2524,24 +2439,6 @@ export const makeMuseAdapterV2 = Effect.fn("makeMuseAdapterV2")(function* (
                   cause,
                 }),
             ),
-          ),
-        // Muse rejects completed-turn forks with InvalidCut; use portable handoff without rewinding.
-        rollbackThread: (args) =>
-          Effect.fail(
-            new ProviderAdapter.ProviderAdapterRollbackThreadError({
-              driver: MUSE_PROVIDER,
-              providerThreadId: args.providerThread.id,
-              checkpointId: args.target.checkpointId,
-              cause: "Muse Code does not support conversation rollback in T3 Code.",
-            }),
-          ),
-        forkThread: (args) =>
-          Effect.fail(
-            new ProviderAdapter.ProviderAdapterForkThreadError({
-              driver: MUSE_PROVIDER,
-              providerThreadId: args.sourceProviderThread.id,
-              cause: "Muse Code does not support native forks in T3 Code.",
-            }),
           ),
       };
       return runtime;

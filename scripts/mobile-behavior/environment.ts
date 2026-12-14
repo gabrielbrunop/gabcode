@@ -456,25 +456,6 @@ export const startEnvironment = Effect.fn("environment.start")(function* (
         ),
         Effect.asVoid,
       ),
-    /** A side chat forked from `source`'s latest settled point, as the app's own command does. */
-    forkSideChat: Effect.fn("environment.forkSideChat")(function* (
-      source: ThreadId,
-      title: string,
-    ) {
-      const targetThreadId = ThreadId.make(yield* uuid);
-      yield* client["orchestration.dispatchCommand"]({
-        type: "thread.fork",
-        commandId: yield* command,
-        createdBy: "user",
-        creationSource: "server",
-        sourceThreadId: source,
-        targetThreadId,
-        sourcePoint: { type: "latest_stable" },
-        sideChat: true,
-        title,
-      });
-      return targetThreadId;
-    }),
     projection,
     launch,
     send,

@@ -98,7 +98,7 @@ export function threadTitleMatchesQuery(title: string, query: string): boolean {
 
 /**
  * Filters a thread list to top-level searchable conversations: excludes archived
- * threads, subagents, remote delegates (`delegatedFrom`), side chats, workflow
+ * threads, subagents, remote delegates (`delegatedFrom`), workflow
  * steps, and departed handoff copies.
  */
 export function filterSearchableThreads<

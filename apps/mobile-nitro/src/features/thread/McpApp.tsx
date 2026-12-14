@@ -9,7 +9,6 @@ import {
   type McpAppHostContext,
 } from "@t3tools/client-runtime/mcp-apps";
 import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 import { type EnvironmentId, ThreadId, type TurnItemId } from "@t3tools/contracts";
 import {
@@ -428,7 +427,6 @@ export function McpAppFrame(props: {
           navigation.navigate("McpApp", {
             environmentId: current.environmentId,
             threadId: current.threadId,
-            conversationThreadId: current.conversationThreadId,
             itemId: current.itemId,
             revision: current.revision,
             title: app.server,
@@ -657,26 +655,9 @@ function useIsFocused(): boolean {
   );
 }
 
-function descendsFrom(
-  environmentId: EnvironmentId,
-  threadId: string,
-  ancestorId: ThreadId,
-): boolean {
-  let current: string | null = threadId;
-  for (let depth = 0; depth < 64 && current !== null; depth += 1) {
-    if (current === ancestorId) return true;
-    const shell: EnvironmentThreadShell | null = appAtomRegistry.get(
-      environmentThreadShells.threadShellAtom({ environmentId, threadId: ThreadId.make(current) }),
-    );
-    if (shell?.lineage.relationshipToParent !== "fork") return false;
-    current = shell.lineage.parentThreadId;
-  }
-  return false;
-}
-
 /**
  * apps/mobile's McpAppFullscreenScreen. The app comes from the stored tool call, so a link cannot
- * supply one the call never produced; the conversation must be the thread or a fork of it.
+ * supply one the call never produced.
  */
 export function McpAppScreen() {
   const theme = useTheme();
@@ -686,11 +667,6 @@ export function McpAppScreen() {
   const insets = useSafeArea("bottom", "left", "right", "top");
   const screen = useScreenSize();
   const focused = useIsFocused();
-  const conversationThreadId =
-    params.conversationThreadId !== undefined &&
-    descendsFrom(params.environmentId, params.conversationThreadId, params.threadId)
-      ? params.conversationThreadId
-      : params.threadId;
   const detail = useAtomValue(
     orchestrationEnvironment.turnItem({
       environmentId: params.environmentId,
@@ -709,7 +685,7 @@ export function McpAppScreen() {
   const conversation = useAtomValue(
     environmentThreadShells.threadShellAtom({
       environmentId: params.environmentId,
-      threadId: conversationThreadId,
+      threadId: params.threadId,
     }),
   );
   const awaitingUser =
@@ -748,7 +724,7 @@ export function McpAppScreen() {
         <McpAppFrame
           environmentId={params.environmentId}
           threadId={params.threadId}
-          conversationThreadId={conversationThreadId}
+          conversationThreadId={params.threadId}
           itemId={params.itemId}
           revision={params.revision ?? (item == null ? "" : turnItemDetailRevision(item))}
           app={app}

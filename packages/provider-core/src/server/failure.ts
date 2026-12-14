@@ -20,21 +20,12 @@ import * as IdAllocator from "./IdAllocator.ts";
 import type { ProviderAdapterFailureReason } from "./ProviderAdapter.ts";
 import * as Schema from "effect/Schema";
 
-export class ContextHandoffBudgetError extends Schema.TaggedError<ContextHandoffBudgetError>()(
-  "ContextHandoffBudgetError",
+export class FreshSessionBackgroundWorkError extends Schema.TaggedError<FreshSessionBackgroundWorkError>()(
+  "FreshSessionBackgroundWorkError",
   {},
 ) {
   override get message() {
-    return "The request leaves too little context for a provider handoff. Shorten the request or use a larger-context model; the current request has not been truncated.";
-  }
-}
-
-export class ContextHandoffBackgroundWorkError extends Schema.TaggedError<ContextHandoffBackgroundWorkError>()(
-  "ContextHandoffBackgroundWorkError",
-  {},
-) {
-  override get message() {
-    return "The target provider still has background work running. Wait for it to finish or stop it before retrying the handoff.";
+    return "The provider still has background work running in this session. Wait for it to finish or stop it, then retry.";
   }
 }
 
@@ -132,11 +123,9 @@ function curatedCauseMessages(cause: unknown): {
       if (typeof cause !== "object") break;
       const tag = (cause as Record<string, unknown>)._tag;
       switch (tag) {
-        case "ContextHandoffBudgetError":
-          return { known: new ContextHandoffBudgetError().message, category: categoryMessage() };
-        case "ContextHandoffBackgroundWorkError":
+        case "FreshSessionBackgroundWorkError":
           return {
-            known: new ContextHandoffBackgroundWorkError().message,
+            known: new FreshSessionBackgroundWorkError().message,
             category: categoryMessage(),
           };
         case "AcpModelSelectionError":
@@ -154,7 +143,6 @@ function curatedCauseMessages(cause: unknown): {
         case "CodexAppServerRetiredError":
         case "ProviderSetupError":
         case "ProviderAdapterThreadInUseError":
-        case "ProviderCompactionUnsupportedError":
           return { known: stringField(cause, "message"), category: categoryMessage() };
         case "CodexAppServerRequestError": {
           // Only Codex's fixed-shape goal validation and managed-requirements
@@ -218,12 +206,6 @@ function curatedCauseMessages(cause: unknown): {
           return {
             known:
               "The provider needs you to sign in. Sign in from its provider settings or with its own CLI or app, then retry the turn.",
-            category: categoryMessage(),
-          };
-        case "ContextHandoffDeliveryUncertainError":
-          return {
-            known:
-              "T3 could not confirm whether conversation history reached the provider. Retry the turn to recover the session.",
             category: categoryMessage(),
           };
         case "ProviderAdapterProtocolError": {

@@ -9,7 +9,6 @@ import { selectThreadRelationshipShells } from "./entities";
 const shell = (id: string, parentThreadId: string | null = null) =>
   ({
     id,
-    forkedFrom: null,
     lineage: { parentThreadId, relationshipToParent: parentThreadId === null ? null : "fork" },
   }) as unknown as OrchestrationV2ThreadShell;
 

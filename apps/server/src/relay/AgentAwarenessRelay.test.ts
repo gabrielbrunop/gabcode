@@ -57,7 +57,6 @@ function shell(overrides: Partial<OrchestrationV2ThreadShell> = {}): Orchestrati
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { rootThreadId: THREAD_ID, parentThreadId: null, relationshipToParent: null },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "web",
     activeRunId: null,

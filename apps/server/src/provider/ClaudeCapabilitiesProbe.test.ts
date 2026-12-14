@@ -54,14 +54,14 @@ it.effect("keeps the machine's slash commands while a workspace probe fails", ()
       yield* decodeClaudeSettings({ binaryPath: "claude" }),
       {
         skills: [],
-        slashCommands: [{ name: "compact" }, { name: "code-review" }],
+        slashCommands: [{ name: "review" }, { name: "code-review" }],
       } as unknown as ServerProvider,
       workspace,
       { PATH: hostPath, HOME: workspace },
     );
     assert.deepEqual(
       snapshot.slashCommands.map((command) => command.name),
-      ["compact", "code-review"],
+      ["review", "code-review"],
     );
     assert.strictEqual(snapshot.slashCommandsPending, true);
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
@@ -98,7 +98,7 @@ it.effect("keeps slash commands whose argument hint Claude Code sends as an arra
     );
     assert.deepEqual(
       snapshot.slashCommands.map((command) => command.name),
-      ["compact", "review", "mem:backup-setup"],
+      ["review", "mem:backup-setup"],
     );
     assert.strictEqual(snapshot.slashCommandsPending, false);
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

@@ -7,11 +7,9 @@ import { assert, describe, it } from "@effect/vitest";
 import { Agent, type InteractionUpdate } from "@cursor/sdk";
 import { toolOutputImages } from "@t3tools/shared/toolOutput";
 import {
-  CheckpointId,
   EnvironmentId,
   MessageId,
   NodeId,
-  type OrchestrationV2ProviderTurn,
   ProjectId,
   ProviderInstanceId,
   ProviderSessionId,
@@ -245,7 +243,6 @@ describe("CursorAdapterV2", () => {
             worktreePath: null,
             activeProviderThreadId: providerThread.id,
             lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-            forkedFrom: null,
             createdAt: now,
             updatedAt: now,
             archivedAt: null,
@@ -548,7 +545,6 @@ describe("CursorAdapterV2", () => {
           worktreePath: null,
           activeProviderThreadId: providerThread.id,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
           archivedAt: null,
@@ -595,11 +591,10 @@ describe("CursorAdapterV2", () => {
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
-  it.effect("fails standalone SDK transport diagnostics and compacts with SDK summarize", () =>
+  it.effect("fails standalone SDK transport diagnostics", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const workspace = yield* fileSystem.makeTempDirectoryScoped({ prefix: "cursor-v2-errors-" });
-      const summarizeRequests: Array<boolean> = [];
       let sendCalls = 0;
       const instanceId = ProviderInstanceId.make("cursor");
       const threadId = ThreadId.make("cursor-transport-error-thread");
@@ -620,10 +615,9 @@ describe("CursorAdapterV2", () => {
               agentId: "native-cursor-error",
               listMessages: Effect.succeed([]),
               close: Effect.void,
-              send: (input) =>
+              send: () =>
                 Effect.sync(() => {
                   sendCalls += 1;
-                  summarizeRequests.push(input.summarize === true);
                   const runId = `native-cursor-run-${sendCalls}`;
                   return {
                     agentId: "native-cursor-error",
@@ -672,7 +666,6 @@ describe("CursorAdapterV2", () => {
         worktreePath: null,
         activeProviderThreadId: providerThread.id,
         lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         archivedAt: null,
@@ -709,33 +702,6 @@ describe("CursorAdapterV2", () => {
         assert.equal(first.value.status, "failed");
         assert.equal(first.value.failure?.class, "transport_error");
       }
-
-      assert.isDefined(runtime.compactThread);
-      yield* runtime.compactThread!({
-        threadId,
-        providerThread,
-        modelSelection,
-        runtimePolicy,
-        runId: RunId.make("cursor-compact-run"),
-        runOrdinal: 2,
-        providerTurnOrdinal: 2,
-        attemptId: RunAttemptId.make("cursor-compact-attempt"),
-        rootNodeId: NodeId.make("cursor-compact-root"),
-        appThread,
-        message: {
-          messageId: MessageId.make("cursor-compact-message"),
-          createdBy: "user",
-          creationSource: "web",
-          text: "ignored by compactThread",
-          attachments: [],
-        },
-      });
-      const compactionEvents = yield* runtime.events.pipe(
-        Stream.takeUntil((event) => event.type === "turn.terminal"),
-        Stream.runCollect,
-      );
-      assert.deepEqual(summarizeRequests, [false, true]);
-      assert.notInclude(JSON.stringify(compactionEvents), "Summary of the conversation so far");
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
@@ -817,7 +783,6 @@ describe("CursorAdapterV2", () => {
         worktreePath: null,
         activeProviderThreadId: providerThread.id,
         lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         archivedAt: null,
@@ -888,8 +853,6 @@ describe("CursorAdapterV2", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const workspace = yield* fileSystem.makeTempDirectoryScoped({ prefix: "cursor-v2-device-" });
       const sentMessages: Array<string> = [];
-      const rewoundAfter: Array<string> = [];
-      let rewindFails = false;
       let nextRunStatus: "finished" | "error" = "finished";
       let nextSummaryCompleted: { readonly failed?: boolean } | undefined;
       let createdAgents = 0;
@@ -928,15 +891,6 @@ describe("CursorAdapterV2", () => {
               agentId,
               listMessages: Effect.succeed([]),
               close: Effect.void,
-              rewindAfterRun: (runId) =>
-                rewindFails
-                  ? Effect.fail(
-                      new CursorAgentSdk.CursorAgentSdkRunnerError({
-                        method: "agent.rewind",
-                        cause: "store unavailable",
-                      }),
-                    )
-                  : Effect.sync(() => void rewoundAfter.push(runId)),
               send: (input) =>
                 Effect.suspend(() => {
                   sentMessages.push(
@@ -1007,7 +961,7 @@ describe("CursorAdapterV2", () => {
         modelSelection,
         runtimePolicy,
       });
-      let providerThread = yield* runtime.ensureThread({
+      const providerThread = yield* runtime.ensureThread({
         threadId,
         modelSelection,
         runtimePolicy,
@@ -1027,7 +981,6 @@ describe("CursorAdapterV2", () => {
         worktreePath: null,
         activeProviderThreadId: providerThread.id,
         lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         archivedAt: null,
@@ -1038,10 +991,8 @@ describe("CursorAdapterV2", () => {
       };
       // Starts at run 5: a conversation from before device instructions existed, now resumed.
       let runOrdinal = 4;
-      let lastProviderTurn: OrchestrationV2ProviderTurn | undefined;
       let notices = 0;
       const send = Effect.fnUntraced(function* (
-        compact = false,
         nativeThreadHasTurns?: boolean,
         options?: {
           readonly model?: string;
@@ -1074,14 +1025,11 @@ describe("CursorAdapterV2", () => {
             attachments: [],
           },
         };
-        yield* compact ? runtime.compactThread!(turnInput) : runtime.startTurn(turnInput);
+        yield* runtime.startTurn(turnInput);
         const events = yield* runtime.events.pipe(
           Stream.takeUntil((event) => event.type === "turn.terminal"),
           Stream.runCollect,
         );
-        const providerTurn = events.findLast((event) => event.type === "provider_turn.updated");
-        if (providerTurn?.type === "provider_turn.updated")
-          lastProviderTurn = providerTurn.providerTurn;
         notices = events.filter(
           (event) => event.type === "turn_item.updated" && event.turnItem.type === "system_notice",
         ).length;
@@ -1103,12 +1051,6 @@ describe("CursorAdapterV2", () => {
       yield* setDeviceAccess(true);
       assert.deepEqual(yield* send(), told(false, true, true));
       assert.deepEqual(yield* send(), told(false, false, false));
-      yield* send(true);
-      assert.deepEqual(
-        yield* send(),
-        told(true, true, true),
-        "compaction drops what the conversation was told",
-      );
       yield* setDeviceAccess(false);
       assert.deepEqual(yield* send(), told(false, false, false));
       yield* setDeviceAccess(true);
@@ -1116,7 +1058,7 @@ describe("CursorAdapterV2", () => {
       assert.deepEqual(yield* send(), told(false, false, false));
 
       assert.deepEqual(
-        yield* send(false, undefined, { model: "gemini-4-neon", status: "error" }),
+        yield* send(undefined, { model: "gemini-4-neon", status: "error" }),
         told(false, false, true),
         "a model change resends runtime instructions",
       );
@@ -1127,7 +1069,7 @@ describe("CursorAdapterV2", () => {
       );
       assert.include(sentMessages.at(-1)!, "as composer-2.5");
       assert.deepEqual(
-        yield* send(false, undefined, { status: "error" }),
+        yield* send(undefined, { status: "error" }),
         told(false, false, false),
         "an unchanged turn omits runtime instructions even when it fails",
       );
@@ -1137,24 +1079,24 @@ describe("CursorAdapterV2", () => {
         "a failed unchanged turn keeps delivered runtime instructions",
       );
       assert.deepEqual(
-        yield* send(false, undefined, { model: "gemini-4-neon", status: "error" }),
+        yield* send(undefined, { model: "gemini-4-neon", status: "error" }),
         told(false, false, true),
       );
       assert.deepEqual(
-        yield* send(false, undefined, { model: "gemini-4-neon" }),
+        yield* send(undefined, { model: "gemini-4-neon" }),
         told(false, false, true),
         "a failed turn does not record runtime instructions as delivered",
       );
       assert.include(sentMessages.at(-1)!, "as gemini-4-neon");
       assert.deepEqual(
-        yield* send(false, undefined, {
+        yield* send(undefined, {
           model: "gemini-4-neon",
           summaryCompleted: { failed: true },
         }),
         told(false, false, false),
       );
       assert.deepEqual(
-        yield* send(false, undefined, {
+        yield* send(undefined, {
           model: "gemini-4-neon",
           summaryCompleted: {},
         }),
@@ -1162,79 +1104,22 @@ describe("CursorAdapterV2", () => {
         "a failed auto-compaction keeps delivered instructions",
       );
       assert.deepEqual(
-        yield* send(false, undefined, { model: "gemini-4-neon" }),
+        yield* send(undefined, { model: "gemini-4-neon" }),
         told(true, true, true),
         "auto-compaction drops what the conversation was told",
       );
       assert.deepEqual(
-        yield* send(false, undefined, { model: "gemini-4-neon" }),
+        yield* send(undefined, { model: "gemini-4-neon" }),
         told(false, false, false),
-      );
-
-      const keptTurn = lastProviderTurn!;
-      yield* send(false, undefined, { model: "gemini-4-neon" });
-      const rollbackToKept = runtime.rollbackThread({
-        providerThread,
-        target: {
-          type: "provider_turn",
-          checkpointId: CheckpointId.make("cursor-device-kept-checkpoint"),
-          appRunOrdinal: runOrdinal - 1,
-          providerTurn: keptTurn,
-        },
-        providerThreadTurns: [keptTurn],
-      });
-      rewindFails = true;
-      yield* Effect.flip(rollbackToKept);
-      rewindFails = false;
-      assert.deepEqual(
-        yield* send(false, true, { model: "gemini-4-neon" }),
-        told(false, false, false),
-        "a failed rewind leaves the conversation, and what it was told, unchanged",
-      );
-      const rewound = yield* rollbackToKept;
-      // The rewind closed the SDK session, so the next send launches one.
-      assert.equal(runtime.providerSession.startupPhase, "launch");
-      assert.deepEqual(rewoundAfter, [keptTurn.nativeTurnRef?.nativeId]);
-      assert.deepEqual(
-        rewound.providerThread.nativeThreadRef,
-        providerThread.nativeThreadRef,
-        "Cursor rewinds the same agent",
-      );
-      assert.deepEqual(
-        yield* send(false, true, { model: "gemini-4-neon" }),
-        told(true, true, true),
-        "the rewound conversation may have dropped instructions a later turn carried",
-      );
-
-      const rolledBack = yield* runtime.rollbackThread({
-        providerThread,
-        target: {
-          type: "thread_start",
-          checkpointId: CheckpointId.make("cursor-device-checkpoint"),
-          appRunOrdinal: 0,
-        },
-        providerThreadTurns: [],
-      });
-      assert.strictEqual(rolledBack.providerThread.id, providerThread.id);
-      assert.notStrictEqual(
-        rolledBack.providerThread.nativeThreadRef?.nativeId,
-        providerThread.nativeThreadRef?.nativeId,
-        "a rollback to the thread's start has no checkpoint to rewind onto",
-      );
-      providerThread = rolledBack.providerThread;
-      assert.deepEqual(
-        yield* send(false, false, { model: "gemini-4-neon" }),
-        told(true, true, true),
-        "the fresh agent after a rollback has been told nothing",
       );
 
       // A team MCP policy blocks T3's server. A retry that fails for another reason leaves the
       // block to be found, and told, on the next turn.
       teamBlocksT3 = true;
       outage = true;
-      yield* Effect.flip(send(false, false));
+      yield* Effect.flip(send(false));
       assert.deepEqual(
-        yield* send(false, false),
+        yield* send(false),
         told(false, false, true),
         "a turn without T3's server leaves out its instructions",
       );
@@ -1338,7 +1223,6 @@ describe("CursorAdapterV2", () => {
         worktreePath: null,
         activeProviderThreadId: providerThread.id,
         lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         archivedAt: null,
@@ -1851,7 +1735,6 @@ describe("CursorAdapterV2", () => {
           worktreePath: null,
           activeProviderThreadId: providerThread.id,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
           archivedAt: null,
@@ -2270,7 +2153,6 @@ describe("CursorAdapterV2", () => {
           worktreePath: null,
           activeProviderThreadId: providerThread.id,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
           archivedAt: null,
@@ -2305,7 +2187,7 @@ describe("CursorAdapterV2", () => {
   );
 
   it.effect(
-    "lists background shells, holds for awaited ones, stops them on Stop or rollback and wakes when one exits",
+    "lists background shells, holds for awaited ones, stops them on Stop and wakes when one exits",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -2416,7 +2298,6 @@ describe("CursorAdapterV2", () => {
             worktreePath: null,
             activeProviderThreadId: providerThread.id,
             lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-            forkedFrom: null,
             createdAt: now,
             updatedAt: now,
             archivedAt: null,
@@ -2493,18 +2374,15 @@ describe("CursorAdapterV2", () => {
         });
         assert.deepStrictEqual(yield* nextUpdate, [{ tasks: ["7 awaited"], sessionScoped: true }]);
 
-        // Rolling back stops what the discarded runs left running, so it cannot wake the thread.
-        yield* runtime.rollbackThread({
+        const terminal = events.find((event) => event.type === "turn.terminal");
+        assert.ok(terminal?.type === "turn.terminal");
+        yield* runtime.interruptTurn({
           providerThread,
-          target: {
-            type: "thread_start",
-            checkpointId: CheckpointId.make("cursor-background-checkpoint"),
-            appRunOrdinal: 0,
-          },
-          providerThreadTurns: [],
+          providerTurnId: terminal.providerTurnId,
+          requestRuntimeRestart: true,
         });
         assert.deepStrictEqual(stopped, ["7"]);
-        // A wake still queued when the rollback landed is dropped.
+        // A wake still queued when the Stop landed is dropped.
         assert.deepStrictEqual(
           yield* wakes[0]!.dispatchIfCurrent!(Effect.succeed("woken")),
           Option.none(),
@@ -2516,16 +2394,6 @@ describe("CursorAdapterV2", () => {
           exitCode: undefined,
           outputPath: undefined,
         });
-        assert.deepStrictEqual(yield* nextUpdate, [{ tasks: [], sessionScoped: true }]);
-
-        const terminal = events.find((event) => event.type === "turn.terminal");
-        assert.ok(terminal?.type === "turn.terminal");
-        yield* runtime.interruptTurn({
-          providerThread,
-          providerTurnId: terminal.providerTurnId,
-          requestRuntimeRestart: true,
-        });
-        assert.deepStrictEqual(stopped, ["7"]);
         // A shell of the stopped run that is reported late is stopped, not kept.
         yield* report({ ...shell("9"), type: "started", stop: () => stopped.push("9") });
         assert.deepStrictEqual(stopped, ["7", "9"]);
@@ -3074,7 +2942,6 @@ describe("CursorAdapterV2", () => {
                   relationshipToParent: null,
                   rootThreadId: threadId,
                 },
-                forkedFrom: null,
                 createdAt: now,
                 updatedAt: now,
                 archivedAt: null,
@@ -3266,7 +3133,6 @@ describe("CursorAdapterV2", () => {
             worktreePath: null,
             activeProviderThreadId: providerThread.id,
             lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-            forkedFrom: null,
             createdAt: now,
             updatedAt: now,
             archivedAt: null,
@@ -3452,7 +3318,6 @@ describe("CursorAdapterV2", () => {
           worktreePath: null,
           activeProviderThreadId: providerThread.id,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
           archivedAt: null,
@@ -3619,7 +3484,6 @@ const runCursorTaskTurn = Effect.fnUntraced(function* (
       worktreePath: null,
       activeProviderThreadId: providerThread.id,
       lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-      forkedFrom: null,
       createdAt: now,
       updatedAt: now,
       archivedAt: null,

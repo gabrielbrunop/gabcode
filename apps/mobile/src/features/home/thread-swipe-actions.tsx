@@ -100,13 +100,15 @@ function fullActionStackHeight(labelLineHeight: number, fontScale: number) {
 
 function resolveSecondaryAction(input: {
   readonly close: () => void;
-  readonly onDelete: () => void;
+  readonly onDelete: (() => void) | undefined;
   readonly secondaryAction: ThreadSwipeAction | null | undefined;
   readonly threadTitle: string;
   readonly resolve: MessageResolver;
 }): ThreadSwipeSecondaryAction | null {
   if (input.secondaryAction === null) return null;
   if (input.secondaryAction === undefined) {
+    const onDelete = input.onDelete;
+    if (onDelete === undefined) return null;
     return {
       accessibilityLabel: input.resolve(msg`Delete ${{ title: input.threadTitle }}`),
       tone: "danger",
@@ -114,7 +116,7 @@ function resolveSecondaryAction(input: {
       label: input.resolve(msg({ context: "verb, swipe action that deletes a thread" })`Delete`),
       onPress: () => {
         input.close();
-        input.onDelete();
+        onDelete();
       },
     };
   }
@@ -273,12 +275,13 @@ interface ThreadSwipeableProps {
   readonly fullSwipeWidth: number;
   /** The list animates item layout; collapse in one step so its transition moves siblings once. */
   readonly listAnimatesLayout?: boolean;
-  readonly onDelete: () => void;
+  /** Offers the built-in Delete secondary action when `secondaryAction` is omitted. */
+  readonly onDelete?: () => void;
   readonly onSwipeableClose?: (methods: SwipeableMethods) => void;
   readonly onSwipeableWillOpen?: (methods: SwipeableMethods) => void;
   readonly primaryAction: ThreadSwipeAction;
   readonly threadKey: string;
-  /** Omitted defaults to Delete; null removes it so gated Snooze cannot fall back to Delete. */
+  /** Omitted defaults to Delete when `onDelete` is given; null removes it so gated Snooze cannot fall back to Delete. */
   readonly secondaryAction?: ThreadSwipeAction | null;
   readonly resetKey?: string;
   readonly dormant?: boolean;
@@ -291,11 +294,12 @@ const COLLAPSED_ROW_STYLE = { height: 0, overflow: "hidden" } as const;
 export function ThreadSwipeable(props: ThreadSwipeableProps) {
   const m = useMessages();
   const swipeableRef = useRef<SwipeableMethods | null>(null);
-  const hasSecondaryAction = props.secondaryAction !== null;
+  const builtInDelete = props.secondaryAction === undefined && props.onDelete !== undefined;
+  const hasSecondaryAction =
+    props.secondaryAction !== null && (props.secondaryAction !== undefined || builtInDelete);
   const actionsWidth = swipeActionsWidth(hasSecondaryAction);
   const fullSwipeThreshold = Math.max(actionsWidth + 44, props.fullSwipeWidth * 0.58);
-  const fullSwipeAction =
-    props.fullSwipeAction ?? (props.secondaryAction === undefined ? "delete" : "primary");
+  const fullSwipeAction = props.fullSwipeAction ?? (builtInDelete ? "delete" : "primary");
   const close = useCallback(() => swipeableRef.current?.close(), []);
   const gateEnabled = !props.dormant && use(SwipeableScrollGateContext);
   const mountedRef = useRef(true);
@@ -466,7 +470,7 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
     if (fullSwipeAction === "primary") commitPrimaryAction();
     else if (fullSwipeAction === "delete") {
       swipeableRef.current?.close();
-      onDelete();
+      onDelete?.();
     }
   }, [commitPrimaryAction, content, fullSwipeAction, onDelete]);
   const handleRelease = useCallback(

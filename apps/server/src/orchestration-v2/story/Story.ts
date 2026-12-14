@@ -40,5 +40,4 @@ export const Provider = {
   startError: ProviderOps.startError,
   openSessionError: ProviderOps.openSessionError,
   interruptError: ProviderOps.interruptError,
-  forkError: ProviderOps.forkError,
 };

@@ -20,8 +20,6 @@ import { T, useGT, useMessages } from "gt-react";
 import { BuildingIcon, CheckIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
-import { resolveThreadOpenRoute } from "../../lib/sideChatPane";
-import { readThreadShell } from "../../state/entities";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { cn } from "../../lib/utils";
 import { useManagedPolicy } from "../../state/managedPolicy";
@@ -212,9 +210,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
                             const ref = scopeThreadRef(environmentId, signIn.threadId);
                             void navigate({
                               to: "/$environmentId/$threadId",
-                              params: buildThreadRouteParams(
-                                resolveThreadOpenRoute(ref, readThreadShell(ref), false),
-                              ),
+                              params: buildThreadRouteParams(ref),
                             });
                           }}
                         >{gt`Open thread`}</InlineButton>

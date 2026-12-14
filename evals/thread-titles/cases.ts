@@ -133,7 +133,6 @@ export const threadTitleEvaluationCases = [
         },
         { role: "assistant" as const, text: "Done. The preview is updated." },
       ]),
-      { role: "user", text: "/compact", createdBy: "agent", creationSource: "server" },
       {
         role: "user",
         text: "Song trading section: drop the description, make the submit button a check mark, and link back on whatever service the visitor shared from. Reply with a song I like based on how well I know theirs.",
@@ -168,7 +167,6 @@ export const threadTitleEvaluationCases = [
         createdBy: "agent",
         creationSource: "server",
       },
-      { role: "user", text: "/compact" },
       {
         role: "user",
         text: detailedRequest(

@@ -322,6 +322,7 @@ function createTextGeneration(
     generateReviewGuide: () => Effect.succeed({ stops: [] }),
     generateTranscriptionPostProcessing: () =>
       Effect.succeed({ transcription: "processed transcript" }),
+    generateMemoryLine: () => Effect.succeed({ line: "memory line" }),
     ...overrides,
   };
 
@@ -373,6 +374,7 @@ function createTextGeneration(
     generateReviewGuide: (input) => implementation.generateReviewGuide(input),
     generateTranscriptionPostProcessing: (input) =>
       implementation.generateTranscriptionPostProcessing(input),
+    generateMemoryLine: (input) => implementation.generateMemoryLine(input),
   };
 }
 
@@ -3078,7 +3080,6 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         startedAt: createdAt,
         completedAt: createdAt,
         checkpointId: null,
-        contextHandoffId: null,
       });
       const itemBase = (ordinal: number, runId: RunId) => ({
         id: TurnItemId.make(`item:pr-thread-context:${ordinal}`),
@@ -3138,7 +3139,6 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
                 relationshipToParent: null,
                 rootThreadId: threadId,
               },
-              forkedFrom: null,
               createdAt,
               updatedAt: createdAt,
               archivedAt: null,
@@ -3257,7 +3257,6 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
   const seedPrThread = Effect.fnUntraced(function* (input: {
     readonly threadId: ThreadId;
     readonly worktreePath: string;
-    readonly forkedFrom?: { readonly threadId: ThreadId; readonly runId: RunId };
     readonly runs: ReadonlyArray<{
       readonly modelSelection: ModelSelection;
       readonly text: string;
@@ -3287,14 +3286,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         branch: null,
         worktreePath: input.worktreePath,
         activeProviderThreadId: null,
-        lineage: input.forkedFrom
-          ? {
-              parentThreadId: input.forkedFrom.threadId,
-              relationshipToParent: "fork",
-              rootThreadId: input.forkedFrom.threadId,
-            }
-          : { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-        forkedFrom: input.forkedFrom ? { type: "run", ...input.forkedFrom } : null,
+        lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
         createdAt,
         updatedAt: createdAt,
         archivedAt: null,
@@ -3329,7 +3321,6 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           startedAt: createdAt,
           completedAt: createdAt,
           checkpointId: null,
-          contextHandoffId: null,
         },
       });
       yield* store.apply({

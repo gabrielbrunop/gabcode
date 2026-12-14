@@ -6,7 +6,6 @@ import type {
   OrchestrationV2Checkpoint,
   OrchestrationV2CheckpointFileTotals,
   OrchestrationV2DomainEvent,
-  OrchestrationV2ContextHandoff,
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2StoredEvent,
   OrchestrationV2Subagent,
@@ -470,10 +469,6 @@ function projectTurnItemForWireBase(item: OrchestrationV2TurnItem): Orchestratio
     }
     case "checkpoint":
       return capCheckpointFiles(item);
-    case "handoff": {
-      const { summary: _summary, ...projected } = item;
-      return projected;
-    }
     case "command_execution": {
       const { output, ...projected } = item;
       // A successful search can print "ENOENT" or "exit code 2", so output text
@@ -622,31 +617,9 @@ export function projectTurnItemForDetail(item: OrchestrationV2TurnItem): Orchest
           ? { newStr: truncateDetail(item.newStr, MAX_ON_DEMAND_BYTES) }
           : {}),
       };
-    case "handoff":
-      return projectTurnItemForWire(item);
     default:
       return item;
   }
-}
-
-export function projectContextHandoffForWire(
-  handoff: OrchestrationV2ContextHandoff,
-): OrchestrationV2ContextHandoff {
-  const { history: _history, delivery, ...projected } = handoff;
-  // Clients read the delivery status to offer a rewind the server accepts; item ids stay server-side.
-  return {
-    ...projected,
-    summaryText: "",
-    ...(delivery === undefined
-      ? {}
-      : {
-          delivery: {
-            nativeThreadId: delivery.nativeThreadId,
-            status: delivery.status,
-            itemIds: [],
-          },
-        }),
-  };
 }
 
 export function projectThreadProjectionForWire(
@@ -665,7 +638,6 @@ export function projectThreadProjectionForWire(
   return {
     ...projection,
     checkpoints: projection.checkpoints.map(projectRewindCheckpoint),
-    contextHandoffs: projection.contextHandoffs.map(projectContextHandoffForWire),
     ...(options?.compactItemBodies === true
       ? { subagents: projection.subagents.map(compactSubagentRecordForWire) }
       : {}),
@@ -682,11 +654,9 @@ export function projectDomainEventForWire(
 ): OrchestrationV2DomainEvent {
   return event.type === "turn-item.updated"
     ? { ...event, payload: projectTurnItemForWire(event.payload) }
-    : event.type === "context-handoff.updated"
-      ? { ...event, payload: projectContextHandoffForWire(event.payload) }
-      : event.type === "checkpoint.captured"
-        ? { ...event, payload: projectRewindCheckpoint(event.payload) }
-        : event;
+    : event.type === "checkpoint.captured"
+      ? { ...event, payload: projectRewindCheckpoint(event.payload) }
+      : event;
 }
 
 // Keyed on the stored event PubSub hands every subscriber, so all of them share one projection

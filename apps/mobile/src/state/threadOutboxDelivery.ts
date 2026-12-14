@@ -546,7 +546,6 @@ export const restoreRejectedQueuedMessage = Effect.fn("ThreadOutbox.restoreRejec
         ...(queuedMessage.interactionMode
           ? { interactionMode: queuedMessage.interactionMode }
           : {}),
-        ...(queuedMessage.freshContext ? { freshContext: true } : {}),
         ...(queuedMessage.creation
           ? {
               workspaceSelection: {
@@ -986,38 +985,6 @@ export function createThreadOutboxDelivery(): {
       settings,
       currentConfig.providers,
     );
-    if (queuedMessage.compactBeforeSend === true) {
-      if (!hasAccess()) return;
-      // Queued, since steering a running turn with a compaction is rejected.
-      const compactionResult = yield* deliveryCommand(threadEnvironment.startTurn, {
-        environmentId: queuedMessage.environmentId,
-        input: {
-          commandId: settingsCommandId(queuedMessage, "compact"),
-          creationSource: "mobile",
-          threadId: queuedMessage.threadId,
-          message: {
-            messageId: MessageId.make(`${queuedMessage.messageId}:compact`),
-            role: "user",
-            text: "/compact",
-            attachments: [],
-            idleCompaction: "onReturn",
-          },
-          modelSelection: sendSettings.modelSelection,
-          runtimeMode: sendSettings.runtimeMode,
-          interactionMode: sendSettings.interactionMode,
-          createdAt: queuedMessage.createdAt,
-          dispatchMode: "queue",
-          resendAfterSocketLoss: false,
-        },
-      });
-      if (AsyncResult.isFailure(compactionResult) && !hasAccess()) return;
-      const compactionFailure = reportCommandFailure(queuedMessage, compactionResult, "start-turn");
-      if (compactionFailure?.action === "retry") return yield* retryDelivery;
-      if (compactionFailure?.action === "restore") {
-        return yield* restoreQueuedMessage(persistedMessage, compactionFailure.message);
-      }
-      if (!isQueuedMessagePayloadCurrent(persistedMessage, deliveryRevision)) return;
-    }
     if (!hasAccess()) return;
     const deliveryResult = yield* deliveryCommand(threadEnvironment.startTurn, {
       environmentId: queuedMessage.environmentId,
@@ -1047,7 +1014,6 @@ export function createThreadOutboxDelivery(): {
         interactionMode: sendSettings.interactionMode,
         createdAt: queuedMessage.createdAt,
         dispatchMode: queuedMessage.dispatchMode ?? "start",
-        ...(queuedMessage.freshContext ? { freshContext: true } : {}),
         resendAfterSocketLoss: false,
       },
     });

@@ -314,7 +314,8 @@ class PiReplayController {
       if (entry?.type !== "emit_inbound") return emitted;
       const process = this.processes[entryProcess(entry) - 1];
       if (process === undefined) return emitted;
-      const label = entryLabel(entry);
+      // Gates name a frame, not the process that emits it.
+      const label = entryLabel(entry)?.replace(/@p\d+$/u, "");
       if (this.replayGate !== undefined && !this.releasedGates.has(this.cursor)) {
         const gateIndex = this.cursor;
         const released = this.replayGate.beforeEmit(label);

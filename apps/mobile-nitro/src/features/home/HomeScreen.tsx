@@ -18,10 +18,8 @@ import {
 import { computeThreadMoveAvailability } from "@t3tools/client-runtime/state/thread-order";
 import {
   areAllVisibleThreadsSelected,
-  beginThreadSelectionDelete,
   enterThreadSelection,
   exitThreadSelection,
-  finishThreadSelectionDelete,
   IDLE_THREAD_SELECTION,
   pruneThreadSelection,
   resolveBulkThreadActions,
@@ -969,7 +967,6 @@ function ChatsContent() {
     setSelection(effectiveSelection);
   }
   const selectionMode = effectiveSelection.active;
-  const deletingSelection = effectiveSelection.active && effectiveSelection.phase === "deleting";
   const selectedThreadKeys = effectiveSelection.active ? effectiveSelection.selectedKeys : null;
   const selectedThreads = useMemo(
     () =>
@@ -1005,29 +1002,23 @@ function ChatsContent() {
       operateScopes,
     ],
   );
-  const latestBulkStateRef = useRef({ selectionMode, deletingSelection, bulkPlan });
+  const latestBulkStateRef = useRef({ selectionMode, bulkPlan });
   useLayoutEffect(() => {
-    latestBulkStateRef.current = { selectionMode, deletingSelection, bulkPlan };
-  }, [selectionMode, deletingSelection, bulkPlan]);
+    latestBulkStateRef.current = { selectionMode, bulkPlan };
+  }, [selectionMode, bulkPlan]);
 
-  const startMultiSelect = useCallback(
-    (thread?: EnvironmentThreadShell) => {
-      if (deletingSelection) return;
-      impactHaptic();
-      setSelection((current) =>
-        current.active && current.phase === "deleting"
-          ? current
-          : enterThreadSelection(thread === undefined ? undefined : threadSelectionKey(thread)),
-      );
-    },
-    [deletingSelection],
-  );
+  const startMultiSelect = useCallback((thread?: EnvironmentThreadShell) => {
+    impactHaptic();
+    setSelection(
+      enterThreadSelection(thread === undefined ? undefined : threadSelectionKey(thread)),
+    );
+  }, []);
   const toggleMultiSelect = useCallback((thread: EnvironmentThreadShell) => {
     const currentBulk = latestBulkStateRef.current;
-    if (!currentBulk.selectionMode || currentBulk.deletingSelection) return;
+    if (!currentBulk.selectionMode) return;
     impactHaptic();
     setSelection((current) =>
-      !current.active || current.phase === "deleting"
+      !current.active
         ? current
         : toggleThreadSelection(
             pruneThreadSelection(current, visibleKeySetRef.current),
@@ -1036,19 +1027,14 @@ function ChatsContent() {
     );
   }, []);
   const cancelSelection = useCallback(() => {
-    if (deletingSelection) return;
-    setSelection((current) =>
-      current.active && current.phase === "deleting" ? current : exitThreadSelection(),
-    );
-  }, [deletingSelection]);
+    setSelection(exitThreadSelection());
+  }, []);
   const toggleSelectAll = useCallback(() => {
     const currentBulk = latestBulkStateRef.current;
-    if (!currentBulk.selectionMode || currentBulk.deletingSelection) return;
+    if (!currentBulk.selectionMode) return;
     impactHaptic();
     setSelection((current) =>
-      !current.active || current.phase === "deleting"
-        ? current
-        : toggleSelectAllThreads(current, visibleKeys),
+      !current.active ? current : toggleSelectAllThreads(current, visibleKeys),
     );
   }, [visibleKeys]);
 
@@ -1483,7 +1469,6 @@ function ChatsContent() {
   const emptyState = deriveHomeEmptyState(workspaceState, projects.length, m);
 
   useHardwareKeyboardCommand(THREAD_JUMP_KEYBINDING_COMMANDS, (command) => {
-    if (deletingSelection) return false;
     let index = threadJumpIndex(command);
     if (index < 0) return false;
     for (const entry of items) {
@@ -1513,19 +1498,19 @@ function ChatsContent() {
   });
 
   useHardwareKeyboardCommand(
-    selectionMode && !deletingSelection ? SELECTION_DISMISS_COMMANDS : NO_HARDWARE_COMMANDS,
+    selectionMode ? SELECTION_DISMISS_COMMANDS : NO_HARDWARE_COMMANDS,
     () => {
-      if (!selectionMode || deletingSelection) return false;
+      if (!selectionMode) return false;
       cancelSelection();
       return true;
     },
   );
 
   useLayoutEffect(() => {
-    if (Platform.OS !== "android" || !focused || !selectionMode || deletingSelection) return;
+    if (Platform.OS !== "android" || !focused || !selectionMode) return;
     stackNavigation.setOptions({ onAndroidBackPress: cancelSelection });
     return () => stackNavigation.setOptions({ onAndroidBackPress: undefined });
-  }, [stackNavigation, focused, selectionMode, deletingSelection, cancelSelection]);
+  }, [stackNavigation, focused, selectionMode, cancelSelection]);
 
   const snoozeEnvironmentId = bulkPlan.snooze[0]?.environmentId;
   const snoozePresetSettings =
@@ -1534,23 +1519,19 @@ function ChatsContent() {
       : listEnvironments.snoozePresetsByEnvironmentId.get(snoozeEnvironmentId);
 
   const handleBulkSettle = () => {
-    if (deletingSelection || bulkPlan.settle.length === 0) return;
+    if (bulkPlan.settle.length === 0) return;
     cancelSelection();
     void Actions.settleThreads(bulkPlan.settle);
   };
   const handleBulkUnsettle = () => {
-    if (deletingSelection || bulkPlan.unsettle.length === 0) return;
+    if (bulkPlan.unsettle.length === 0) return;
     cancelSelection();
     void Actions.unsettleThreads(bulkPlan.unsettle);
   };
   const handleBulkSnooze = useCallback(
     (snoozedUntil: string) => {
       const current = latestBulkStateRef.current;
-      if (
-        !current.selectionMode ||
-        current.deletingSelection ||
-        current.bulkPlan.snooze.length === 0
-      ) {
+      if (!current.selectionMode || current.bulkPlan.snooze.length === 0) {
         return;
       }
       cancelSelection();
@@ -1559,52 +1540,35 @@ function ChatsContent() {
     [cancelSelection],
   );
   const handleBulkUnsnooze = () => {
-    if (deletingSelection || bulkPlan.unsnooze.length === 0) return;
+    if (bulkPlan.unsnooze.length === 0) return;
     cancelSelection();
     void Actions.unsnoozeThreads(bulkPlan.unsnooze);
   };
   const handleBulkPin = () => {
-    if (deletingSelection || bulkPlan.pin.length === 0) return;
+    if (bulkPlan.pin.length === 0) return;
     cancelSelection();
     void Actions.pinThreads(bulkPlan.pin);
   };
   const handleBulkUnpin = () => {
-    if (deletingSelection || bulkPlan.unpin.length === 0) return;
+    if (bulkPlan.unpin.length === 0) return;
     cancelSelection();
     void Actions.unpinThreads(bulkPlan.unpin);
   };
   const handleBulkRegenerateTitles = () => {
-    if (deletingSelection || bulkPlan.regenerateTitle.length === 0) return;
+    if (bulkPlan.regenerateTitle.length === 0) return;
     cancelSelection();
     void Actions.regenerateThreadTitles(bulkPlan.regenerateTitle);
   };
   const handleBulkMarkUnread = () => {
-    if (deletingSelection || bulkPlan.markUnread.length === 0) return;
+    if (bulkPlan.markUnread.length === 0) return;
     cancelSelection();
     void Actions.markThreadsUnread(bulkPlan.markUnread);
   };
   const handleBulkArchive = () => {
-    if (deletingSelection || bulkPlan.archive.length === 0) return;
+    if (bulkPlan.archive.length === 0) return;
     cancelSelection();
     void Actions.archiveThreads(bulkPlan.archive);
   };
-  const handleBulkDelete = () => {
-    if (deletingSelection || bulkPlan.delete.length === 0) return;
-    setSelection((current) => beginThreadSelectionDelete(current));
-    void Actions.confirmDeleteThreads(bulkPlan.delete).then(
-      (deletedKeys) => {
-        setSelection((current) =>
-          finishThreadSelectionDelete(current, deletedKeys, visibleKeySetRef.current),
-        );
-      },
-      () => {
-        setSelection((current) =>
-          finishThreadSelectionDelete(current, new Set(), visibleKeySetRef.current),
-        );
-      },
-    );
-  };
-
   return (
     <View layout={{ flex: 1 }} style={{ background: inSidebar ? theme.drawer : theme.screen }}>
       <NavigationBar
@@ -1663,7 +1627,6 @@ function ChatsContent() {
           selectedCount={selectedThreads.length}
           visibleCount={visibleThreads.length}
           allVisibleSelected={allVisibleSelected}
-          busy={deletingSelection}
           now={now}
           snoozePresetSettings={snoozePresetSettings}
           onCancel={cancelSelection}
@@ -1677,7 +1640,6 @@ function ChatsContent() {
           onRegenerateTitles={handleBulkRegenerateTitles}
           onMarkUnread={handleBulkMarkUnread}
           onArchive={handleBulkArchive}
-          onDelete={handleBulkDelete}
           onClearanceChange={setNoticeClearance}
         />
       ) : (

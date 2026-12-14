@@ -55,7 +55,6 @@ import {
 export const KIRO_PROVIDER = ProviderDriverKind.make("kiro");
 /** T3's slug for "Kiro default", and Kiro's documented default model id. */
 const KIRO_DEFAULT_MODEL = "default";
-const KIRO_COMPACT_METHOD = "_kiro/session/compact";
 const KIRO_STEER_METHOD = "_session/steer";
 const KIRO_FALLBACK_DEFAULT_MODEL = "auto";
 
@@ -65,11 +64,8 @@ const KiroProviderCapabilitiesV2 = {
     ...AcpProviderCapabilitiesV2.sessions,
     supportsModelSwitchInSession: true,
   },
-  // Kiro 2.27 and later fork at a turn's prompt (`_meta.kiro.messageId`); see kiroForkFromTurn.
   threads: {
     ...AcpProviderCapabilitiesV2.threads,
-    canForkThread: true,
-    canForkFromTurn: true,
   },
   // `_session/steer` waits for the running tool, then Kiro reads the message at its next step.
   turns: {
@@ -89,41 +85,6 @@ const KiroProviderCapabilitiesV2 = {
     emitsSubagentLifecycle: true,
   },
 } satisfies OrchestrationV2ProviderCapabilities;
-
-const KiroCompactResult = Schema.Struct({ success: Schema.Boolean });
-const decodeKiroCompactResult = Schema.decodeUnknownOption(KiroCompactResult);
-
-const decodeKiroExtensionMethods = Schema.decodeUnknownOption(
-  Schema.Struct({ kiro: Schema.Struct({ extensionMethods: Schema.Array(Schema.String) }) }),
-);
-
-/**
- * Kiro answers a `/compact` prompt as chat, so T3 compacts with Kiro's own request,
- * on deployments whose `initialize` result lists it among Kiro's extension methods.
- */
-const kiroCompactSession = {
-  supported: (
-    initializeResult: AcpSessionRuntime.AcpSessionRuntimeStartResult["initializeResult"],
-  ) =>
-    Option.exists(decodeKiroExtensionMethods(initializeResult.agentCapabilities?._meta), (meta) =>
-      meta.kiro.extensionMethods.includes(KIRO_COMPACT_METHOD),
-    ),
-  compact: (runtime: AcpSessionRuntime.AcpSessionRuntime["Service"], sessionId: string) =>
-    runtime.request(KIRO_COMPACT_METHOD, { sessionId }).pipe(
-      Effect.flatMap((result) =>
-        Option.exists(decodeKiroCompactResult(result), (decoded) => decoded.success)
-          ? Effect.void
-          : Effect.fail(
-              new EffectAcpErrors.AcpRequestError({
-                code: -32603,
-                errorMessage: "Kiro could not compact the conversation.",
-                method: KIRO_COMPACT_METHOD,
-                data: result,
-              }),
-            ),
-      ),
-    ),
-};
 
 const KiroSteerResult = Schema.Struct({ queued: Schema.Literal(true), messageId: Schema.String });
 const decodeKiroSteerResult = Schema.decodeUnknownOption(KiroSteerResult);
@@ -159,39 +120,6 @@ const kiroSteering = {
     notification.update.sessionUpdate === "session_info_update"
       ? Option.getOrUndefined(decodeKiroSteeringInjected(notification.update._meta))?.kiro.messageId
       : undefined,
-};
-
-const decodeKiroForkCapability = Schema.decodeUnknownOption(
-  Schema.Struct({ kiro: Schema.Struct({ messageId: Schema.Literal(true) }) }),
-);
-const decodeKiroUserMessageId = Schema.decodeUnknownOption(
-  Schema.Struct({
-    kiro: Schema.Struct({
-      kind: Schema.Literal("user_message_id_assigned"),
-      userMessageId: Schema.String,
-    }),
-  }),
-);
-
-/**
- * Kiro assigns each prompt a `userMessageId`, and `session/fork` with that id keeps the
- * session up to and including the reply to that prompt.
- */
-const kiroForkFromTurn = {
-  supported: (
-    initializeResult: AcpSessionRuntime.AcpSessionRuntimeStartResult["initializeResult"],
-  ) =>
-    Option.isSome(
-      decodeKiroForkCapability(
-        initializeResult.agentCapabilities?.sessionCapabilities?.fork?._meta,
-      ),
-    ),
-  nativeTurnId: (notification: EffectAcpSchema.SessionNotification) =>
-    notification.update.sessionUpdate === "session_info_update"
-      ? Option.getOrUndefined(decodeKiroUserMessageId(notification.update._meta))?.kiro
-          .userMessageId
-      : undefined,
-  forkMeta: (messageId: string) => ({ kiro: { messageId } }),
 };
 
 export interface KiroAdapterV2Options {
@@ -582,9 +510,7 @@ function makeKiroAcpAdapterFlavor(options: KiroAdapterV2Options): AcpAdapterV2Fl
     permissionDisposition: kiroPermissionDisposition,
     approvalOptions: kiroApprovalOptions,
     approvalPresentation: kiroApprovalPresentation,
-    compactSession: kiroCompactSession,
     steering: kiroSteering,
-    forkFromTurn: kiroForkFromTurn,
     // Kiro V3 advertises `promptCapabilities.image`; the shared adapter reads it.
     ...(options.assertComplete === undefined ? {} : { assertComplete: options.assertComplete }),
   };

@@ -52,7 +52,6 @@ export function v2PullRequestThread(thread: PullRequestTestThread): Orchestratio
       parentThreadId: null,
       relationshipToParent: null,
     },
-    forkedFrom: null,
     latestRunId: null,
     activeRunId: null,
     status: "idle",

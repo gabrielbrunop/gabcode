@@ -102,7 +102,6 @@ interface SendOptions {
   readonly senderThreadId?: ThreadId;
   readonly linkedSender?: OrchestrationV2LinkedSender;
   readonly deliveryIntent?: "auto" | "steer" | "restart";
-  readonly freshContext?: boolean;
   readonly scheduledTaskId?: ScheduledTaskId;
   readonly notification?: OrchestrationV2Notification;
 }
@@ -128,7 +127,6 @@ const dispatchMessage = (
   ...(options.senderThreadId === undefined ? {} : { senderThreadId: options.senderThreadId }),
   ...(options.linkedSender === undefined ? {} : { linkedSender: options.linkedSender }),
   ...(options.deliveryIntent === undefined ? {} : { deliveryIntent: options.deliveryIntent }),
-  ...(options.freshContext === undefined ? {} : { freshContext: options.freshContext }),
   ...(options.scheduledTaskId === undefined ? {} : { scheduledTaskId: options.scheduledTaskId }),
   ...(options.notification === undefined ? {} : { notification: options.notification }),
   dispatchMode,
@@ -606,62 +604,6 @@ export const Thread = {
         type: "thread.unarchive",
         commandId: ctx.nextCommandId("unarchive"),
         threadId: tid,
-      }),
-  }),
-
-  delete: (
-    threadId: ThreadId,
-    options: { readonly onlyIfUnused?: boolean } = {},
-  ): CommandBuilder => ({
-    _tag: "CommandBuilder",
-    label: options.onlyIfUnused === true ? "thread.delete (onlyIfUnused)" : "thread.delete",
-    threadId,
-    build: (ctx, tid) =>
-      Effect.succeed({
-        type: "thread.delete",
-        commandId: ctx.nextCommandId("delete"),
-        threadId: tid,
-        ...(options.onlyIfUnused === undefined ? {} : { onlyIfUnused: options.onlyIfUnused }),
-      }),
-  }),
-
-  fork: (
-    sourceThreadId: ThreadId,
-    targetThreadId: ThreadId,
-    options: { readonly title?: string; readonly sideChat?: boolean } = {},
-  ): CommandBuilder => ({
-    _tag: "CommandBuilder",
-    label: `${options.sideChat === true ? "sideChat" : "thread.fork"} (${sourceThreadId} → ${targetThreadId})`,
-    threadId: targetThreadId,
-    peerId: sourceThreadId,
-    build: (ctx, target, source) =>
-      Effect.succeed({
-        type: "thread.fork",
-        commandId: ctx.nextCommandId("fork"),
-        sourceThreadId: source,
-        targetThreadId: target,
-        sourcePoint: { type: "latest_stable" },
-        ...(options.title === undefined ? {} : { title: options.title }),
-        ...(options.sideChat === undefined ? {} : { sideChat: options.sideChat }),
-        createdBy: "user",
-        creationSource: "web",
-      }),
-  }),
-
-  mergeBack: (sourceThreadId: ThreadId, targetThreadId: ThreadId): CommandBuilder => ({
-    _tag: "CommandBuilder",
-    label: `thread.merge_back (${sourceThreadId} → ${targetThreadId})`,
-    threadId: targetThreadId,
-    peerId: sourceThreadId,
-    build: (ctx, target, source) =>
-      Effect.succeed({
-        type: "thread.merge_back",
-        commandId: ctx.nextCommandId("merge-back"),
-        sourceThreadId: source,
-        targetThreadId: target,
-        sourcePoint: { type: "latest_stable" },
-        createdBy: "user",
-        creationSource: "web",
       }),
   }),
 

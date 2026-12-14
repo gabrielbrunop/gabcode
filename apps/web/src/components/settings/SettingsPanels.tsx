@@ -15,9 +15,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import {
   type DesktopUpdateChannel,
-  IDLE_COMPACTION_MODES,
-  type IdleCompactionMode,
-  globalIdleCompaction,
   ProviderDriverKind,
   type ProviderInstanceId,
   type SidebarProjectGroupingMode,
@@ -72,8 +69,7 @@ import {
   useUpdateScopedSettings,
 } from "./useScopedSettings";
 import { useScopedModelDisabledReason } from "./useScopedModelAvailability";
-import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
-import { scopedIdleCompaction } from "./scopedSettings";
+import { useSettingsScope } from "./SettingsScopeContext";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ThreadTitleInstructionsSettings } from "./ThreadTitleInstructionsSettings";
 import { SnoozePresetsRow, sameSnoozePresets } from "./SnoozePresetsSettings";
@@ -624,7 +620,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Follow-up behavior`]
       : []),
     ...(settings.sideThreadOpenTarget !== DEFAULT_UNIFIED_SETTINGS.sideThreadOpenTarget
-      ? [gt`Open subagents and side chats in`]
+      ? [gt`Open subagents in`]
       : []),
     ...(settings.toolCallVisibility !== DEFAULT_UNIFIED_SETTINGS.toolCallVisibility
       ? [gt`Tool calls in chat`]
@@ -670,9 +666,6 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.confirmTerminalClose !== DEFAULT_UNIFIED_SETTINGS.confirmTerminalClose
       ? [gt`Terminal close confirmation`]
-      : []),
-    ...(settings.confirmThreadDelete !== DEFAULT_UNIFIED_SETTINGS.confirmThreadDelete
-      ? [gt`Delete confirmation`]
       : []),
     ...(settings.confirmQuit !== DEFAULT_UNIFIED_SETTINGS.confirmQuit ? [gt`Quit shortcut`] : []),
     ...(isTextGenerationModelDirty ? [gt`Text generation model`] : []),
@@ -789,7 +782,6 @@ export function useSettingsRestore(onRestored?: () => void) {
       ghqCloneLayout: DEFAULT_UNIFIED_SETTINGS.ghqCloneLayout,
       confirmThreadArchive: DEFAULT_UNIFIED_SETTINGS.confirmThreadArchive,
       confirmTerminalClose: DEFAULT_UNIFIED_SETTINGS.confirmTerminalClose,
-      confirmThreadDelete: DEFAULT_UNIFIED_SETTINGS.confirmThreadDelete,
       confirmThreadUnpin: DEFAULT_UNIFIED_SETTINGS.confirmThreadUnpin,
       confirmQuit: DEFAULT_UNIFIED_SETTINGS.confirmQuit,
       textGenerationModelSelection: DEFAULT_UNIFIED_SETTINGS.textGenerationModelSelection,
@@ -1077,31 +1069,6 @@ export function GeneralSettingsPanel() {
                 updateSettings({ confirmThreadArchive: Boolean(checked) })
               }
               aria-label={gt`Confirm thread archiving`}
-            />
-          }
-        />
-        <SettingsRow
-          {...setting("delete-confirmation")}
-          description={<T>Ask before deleting a thread and its chat history.</T>}
-          resetAction={
-            settings.confirmThreadDelete !== DEFAULT_UNIFIED_SETTINGS.confirmThreadDelete ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset delete confirmation to default`}
-                onClick={() =>
-                  updateSettings({
-                    confirmThreadDelete: DEFAULT_UNIFIED_SETTINGS.confirmThreadDelete,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.confirmThreadDelete}
-              onCheckedChange={(checked) =>
-                updateSettings({ confirmThreadDelete: Boolean(checked) })
-              }
-              aria-label={gt`Confirm thread deletion`}
             />
           }
         />
@@ -1489,18 +1456,18 @@ export function ChatSettingsPanel() {
         />
       </SettingsSection>
 
-      <SettingsSection id="side-threads" title={gt`Subagents and side chats`}>
+      <SettingsSection id="side-threads" title={gt`Subagents`}>
         <SettingsRow
           {...setting("side-thread-open-target")}
           description={
             settings.sideThreadOpenTarget === "panel"
-              ? gt`Where a click opens a subagent, a side chat, or a thread on a linked environment. ${{ modifier: modifierLabel }}-click or middle-click opens it in the main view instead.`
-              : gt`Where a click opens a subagent, a side chat, or a thread on a linked environment. ${{ modifier: modifierLabel }}-click or middle-click opens it in the side panel instead.`
+              ? gt`Where a click opens a subagent or a thread on a linked environment. ${{ modifier: modifierLabel }}-click or middle-click opens it in the main view instead.`
+              : gt`Where a click opens a subagent or a thread on a linked environment. ${{ modifier: modifierLabel }}-click or middle-click opens it in the side panel instead.`
           }
           resetAction={
             settings.sideThreadOpenTarget !== DEFAULT_UNIFIED_SETTINGS.sideThreadOpenTarget ? (
               <SettingResetButton
-                ariaLabel={gt`Reset where subagents and side chats open to default`}
+                ariaLabel={gt`Reset where subagents open to default`}
                 onClick={() =>
                   updateSettings({
                     sideThreadOpenTarget: DEFAULT_UNIFIED_SETTINGS.sideThreadOpenTarget,
@@ -1521,7 +1488,7 @@ export function ChatSettingsPanel() {
               <SelectTrigger
                 size="sm"
                 className="w-auto min-w-0"
-                aria-label={gt`Open subagents and side chats in`}
+                aria-label={gt`Open subagents in`}
               >
                 <SelectValue>
                   {settings.sideThreadOpenTarget === "panel" ? gt`Side panel` : gt`Main view`}
@@ -1941,81 +1908,6 @@ function PromptSuggestionsRow() {
           }
           aria-label={gt`Suggest next prompt`}
         />
-      }
-    />
-  );
-}
-
-/** The Providers panel can render without a settings scope, as its tests do; this row needs one. */
-export function CompactIdleThreadsRow() {
-  return useOptionalSettingsScope() === null ? null : <ScopedCompactIdleThreadsRow />;
-}
-
-const IDLE_COMPACTION_MODE_LABELS: Record<IdleCompactionMode, string | Msg> = {
-  onReturn: msg("When you return"),
-  beforeCacheExpires: msg("Before the cache expires (beta)"),
-  off: msg({ context: "idle thread compaction mode" })`Never`,
-};
-
-function ScopedCompactIdleThreadsRow() {
-  const setting = useSearchableSetting();
-  const gt = useGT();
-  const messages = useMessages();
-  const settings = useScopedSettings();
-  const updateSettings = useUpdateScopedSettings();
-  const { targets } = useSettingsScope();
-  const idleCompaction = scopedIdleCompaction(targets.length > 0 ? targets : [{ settings }]);
-
-  return (
-    <SettingsRow
-      serverScoped
-      settingKeys={["idleCompaction", "compactIdleThreads"]}
-      mixed={idleCompaction.mixed}
-      {...setting("compact-idle-threads")}
-      description={gt`When to compact an idle Claude thread over 200,000 tokens: after you return, just before its prompt cache expires, or never. Each Claude provider can override this.`}
-      resetAction={
-        globalIdleCompaction(settings) !== globalIdleCompaction(DEFAULT_UNIFIED_SETTINGS) ? (
-          <SettingResetButton
-            ariaLabel={gt`Reset compact idle threads to default`}
-            onClick={() =>
-              updateSettings({ idleCompaction: globalIdleCompaction(DEFAULT_UNIFIED_SETTINGS) })
-            }
-          />
-        ) : null
-      }
-      control={
-        <Select
-          value={idleCompaction.mixed ? null : globalIdleCompaction(settings)}
-          onValueChange={(value) => {
-            const mode = IDLE_COMPACTION_MODES.find((candidate) => candidate.value === value);
-            if (mode) updateSettings({ idleCompaction: mode.value });
-          }}
-        >
-          <SelectTrigger size="sm" className="w-full sm:w-56" aria-label={gt`Compact idle threads`}>
-            <SelectValue>
-              {(value: string | null) =>
-                value === null
-                  ? gt`Mixed`
-                  : IDLE_COMPACTION_MODES.some((mode) => mode.value === value)
-                    ? messages(IDLE_COMPACTION_MODE_LABELS[value as IdleCompactionMode])
-                    : undefined
-              }
-            </SelectValue>
-          </SelectTrigger>
-          <SelectPopup align="end" alignItemWithTrigger={false}>
-            {IDLE_COMPACTION_MODES.map((mode) => (
-              <SelectItem
-                hideIndicator
-                key={mode.value}
-                value={mode.value}
-                // A server from before modes has only the on/off switch, so it cannot store "Never".
-                disabled={mode.value === "off" && !idleCompaction.neverAvailable}
-              >
-                {messages(IDLE_COMPACTION_MODE_LABELS[mode.value])}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
       }
     />
   );

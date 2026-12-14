@@ -23,6 +23,11 @@ import { useEnvironment, useEnvironmentMachines } from "../../state/environments
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
+import { useAtomCommand } from "../../state/use-atom-command";
+import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { readLocalApi } from "../../localApi";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
+import { stackedThreadToast, toastManager } from "../ui/toast";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
 import { memo, use, useState, type ReactNode } from "react";
@@ -49,10 +54,11 @@ import {
   Redo2Icon,
   PencilIcon,
   LinkIcon,
+  PinIcon,
 } from "lucide-react";
 import { Button, InlineButton } from "../ui/button";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
-import { FreshSessionRow, useModelSwitchNote } from "./V2LifecycleRow";
+import { useModelSwitchNote } from "./V2LifecycleRow";
 import { useAssetUrlRefresh, useAssetUrls, useAssetUrlState } from "../../assets/assetUrls";
 import { AttachmentImage } from "../media/AttachmentImage";
 import { MediaVideoPlayer } from "../media/MediaVideoPlayer";
@@ -346,7 +352,6 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
     ) : null;
   return (
     <>
-      {item?.type === "user_message" && item.freshContext ? <FreshSessionRow /> : null}
       {specialRow ? (
         <>
           {specialRow}
@@ -1019,6 +1024,7 @@ function UserTimelineRow({
         {typeof revertTurnCount === "number" && (
           <RevertUserMessageButton turnCount={revertTurnCount} messageId={row.message.id} />
         )}
+        <PinUserMessageButton messageId={row.message.id} />
         {copyText && (
           <MessageCopyButton
             text={contextClipboardFragment ? copyText : plainText}
@@ -1364,6 +1370,78 @@ function RevertUserMessageButton({
     >
       <PencilIcon className="size-3" />
     </SharedTooltipTrigger>
+  );
+}
+
+/** Pins the message as a lasting instruction (DESIGN 3.9), from the next turn, or redacts it. */
+function PinUserMessageButton({ messageId }: { messageId: MessageId }) {
+  const ctx = use(TimelineRowCtx);
+  const gt = useGT();
+  const act = useAtomCommand(serverEnvironment.actOnMemory, { label: "pin message" });
+  const threadId = ctx.threadRef?.threadId;
+  if (threadId === undefined) return null;
+  const pin = async (scope: "project" | "shared") => {
+    const result = await act({
+      environmentId: ctx.activeThreadEnvironmentId,
+      input: { action: "pin_message", threadId, messageId, scope },
+    });
+    toastManager.add(
+      stackedThreadToast(
+        result._tag === "Failure"
+          ? {
+              type: "error",
+              title: gt`Could not pin the message`,
+              description: String(squashAtomCommandFailure(result)),
+            }
+          : { type: "success", title: gt`Pinned. Agents see it from their next turn.` },
+      ),
+    );
+  };
+  // Overwrites the message in memory and in this chat (DESIGN 3.8).
+  const forget = async () => {
+    const api = readLocalApi();
+    if (!api) return;
+    const confirmed = await settlePromise(() =>
+      api.dialogs.confirm(
+        gt`Remove this message from memory? It is overwritten in memory and in this chat. This cannot be undone.`,
+      ),
+    );
+    if (confirmed._tag === "Failure" || !confirmed.value) return;
+    const result = await act({
+      environmentId: ctx.activeThreadEnvironmentId,
+      input: { action: "redact_message", threadId, messageId },
+    });
+    toastManager.add(
+      stackedThreadToast(
+        result._tag === "Failure"
+          ? {
+              type: "error",
+              title: gt`Could not remove the message from memory`,
+              description: String(squashAtomCommandFailure(result)),
+            }
+          : { type: "success", title: gt`Removed from memory.` },
+      ),
+    );
+  };
+  return (
+    <Menu>
+      <MenuTrigger
+        render={<Button type="button" size="xs" variant="ghost" aria-label={gt`Memory`} />}
+      >
+        <PinIcon className="size-3" />
+      </MenuTrigger>
+      <MenuPopup align="end" width="content">
+        <MenuItem onClick={() => void pin("project")}>
+          <T>Pin for this project</T>
+        </MenuItem>
+        <MenuItem onClick={() => void pin("shared")}>
+          <T>Pin for every project</T>
+        </MenuItem>
+        <MenuItem onClick={() => void forget()}>
+          <T>Remove from memory</T>
+        </MenuItem>
+      </MenuPopup>
+    </Menu>
   );
 }
 

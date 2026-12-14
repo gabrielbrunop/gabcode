@@ -24,13 +24,14 @@ export function assertMultiTurnClaudeOutput(
   assertMultiTurnOutput(result, transcript);
 
   const projection = projectionFor(result, transcript.scenario);
-  assert.lengthOf(projection.providerThreads, 1);
-  const providerThread = projection.providerThreads[0];
-  assert.isDefined(providerThread);
-  assert.isNotNull(providerThread.nativeThreadRef);
-  assert.deepEqual(
+  // Every run opens its own provider session.
+  assert.lengthOf(projection.providerThreads, projection.runs.length);
+  assert.isTrue(
+    projection.providerThreads.every((providerThread) => providerThread.nativeThreadRef !== null),
+  );
+  assert.sameMembers(
     projection.runs.map((run) => run.providerThreadId),
-    projection.runs.map(() => providerThread.id),
+    projection.providerThreads.map((providerThread) => providerThread.id),
   );
 
   const outboundFrames = transcript.entries.flatMap((entry) =>
@@ -44,10 +45,6 @@ export function assertMultiTurnClaudeOutput(
   );
 
   assert.lengthOf(promptOfferFrames, 2);
-  if (transcript.scenario === "multi_turn_restart") {
-    assert.lengthOf(queryOpenFrames, 2);
-    assert.isString(queryOpenFrames[1]?.options?.resume);
-  } else {
-    assert.lengthOf(queryOpenFrames, 1);
-  }
+  assert.lengthOf(queryOpenFrames, 2);
+  assert.isTrue(queryOpenFrames.every((frame) => frame.options?.resume === undefined));
 }

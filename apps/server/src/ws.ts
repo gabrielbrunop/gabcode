@@ -52,6 +52,7 @@ import {
   ProviderDriverKind,
   type ScheduledTaskListResult,
   WorkflowRequestError,
+  MemoryRequestError,
   AuthSessionId,
   ClientConnectionMethod,
   ClientDeviceType,
@@ -163,6 +164,7 @@ import * as ThreadLaunchService from "./orchestration-v2/ThreadLaunchService.ts"
 import * as ThreadMessageIntake from "./orchestration-v2/ThreadMessageIntake.ts";
 import * as DocumentText from "./provider/DocumentText.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
+import * as Memory from "./gabcode/memory/Memory.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
@@ -2084,6 +2086,10 @@ export const layerWsRpc = (
       const threadViewers = yield* ThreadViewers.ThreadViewers;
       const providerSessionManager = yield* ProviderSessionManager.ProviderSessionManagerV2;
       const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
+      const memory = yield* Memory.Memory;
+      // Memory's own messages name pins and suggestions, never stored text, so they are safe to send.
+      const toMemoryRequestError = (error: { readonly message: string }) =>
+        new MemoryRequestError({ message: error.message });
       const workflows = yield* Workflows.Workflows;
       const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
       // The service's messages are built from its own attributes, so they are safe to send.
@@ -2717,18 +2723,13 @@ export const layerWsRpc = (
             "orchestration_v2.command_id": command.commandId,
             "orchestration_v2.command_type": command.type,
             "orchestration_v2.thread_id":
-              command.type === "thread.fork" || command.type === "thread.merge_back"
-                ? command.targetThreadId
-                : command.type === "delegated_task.request" ||
-                    command.type === "delegated_task.wake-policy" ||
-                    command.type === "delegated_task.completion-delivery.acknowledge" ||
-                    command.type === "delegated_task.completion-delivery.dispose" ||
-                    command.type === "thread.created.record"
-                  ? command.parentThreadId
-                  : command.threadId,
-            ...(command.type === "thread.fork" || command.type === "thread.merge_back"
-              ? { "orchestration_v2.source_thread_id": command.sourceThreadId }
-              : {}),
+              command.type === "delegated_task.request" ||
+              command.type === "delegated_task.wake-policy" ||
+              command.type === "delegated_task.completion-delivery.acknowledge" ||
+              command.type === "delegated_task.completion-delivery.dispose" ||
+              command.type === "thread.created.record"
+                ? command.parentThreadId
+                : command.threadId,
           }).pipe(
             Effect.andThen(
               startup
@@ -2935,9 +2936,6 @@ export const layerWsRpc = (
                 ? (records.checkpointScopes ?? [])
                 : [],
               checkpoints: requested.has("checkpoints") ? (records.checkpoints ?? []) : [],
-              contextHandoffs: requested.has("contextHandoffs")
-                ? (records.contextHandoffs ?? [])
-                : [],
               contextTransfers: requested.has("contextTransfers")
                 ? (records.contextTransfers ?? [])
                 : [],
@@ -3230,6 +3228,42 @@ export const layerWsRpc = (
         [WS_METHODS.workflowsSaveDefinition]: (input) =>
           workflowDefinitions.save(input.name, input.source),
         [WS_METHODS.workflowsDeleteDefinition]: (input) => workflowDefinitions.remove(input.name),
+        [WS_METHODS.memorySubscribe]: (_input) =>
+          Stream.concat(Stream.make(undefined), memory.changes).pipe(
+            Stream.mapEffect(() =>
+              Effect.all({ pins: memory.pins, secrets: memory.secrets }).pipe(
+                Effect.map(({ pins, secrets }) => ({ ...pins, secrets })),
+              ),
+            ),
+            Stream.mapError(toMemoryRequestError),
+          ),
+        [WS_METHODS.memoryAct]: (input) => {
+          switch (input.action) {
+            case "answer":
+              return memory.answerSuggestion(input).pipe(Effect.mapError(toMemoryRequestError));
+            case "pin_message":
+              return memory.pinMessage(input).pipe(Effect.mapError(toMemoryRequestError));
+            case "pin":
+              return memory.pinText(input).pipe(Effect.mapError(toMemoryRequestError));
+            case "remove":
+            case "restore":
+              return memory
+                .setPinRemoved({ pinId: input.pinId, removed: input.action === "remove" })
+                .pipe(Effect.mapError(toMemoryRequestError));
+            case "redact_secret":
+              return memory
+                .redactSecret(input.secretId)
+                .pipe(Effect.mapError(toMemoryRequestError));
+            case "keep_secret":
+              return memory.keepSecret(input.secretId).pipe(Effect.mapError(toMemoryRequestError));
+            case "redact_message":
+              return memory.redactMessage(input).pipe(Effect.mapError(toMemoryRequestError));
+            case "redact_session":
+              return memory
+                .redact({ target: { kind: "session", threadId: input.threadId } })
+                .pipe(Effect.mapError(toMemoryRequestError));
+          }
+        },
         [WS_METHODS.scheduledTasksSubscribe]: (_input) =>
           scheduledTasks.subscribeList().pipe(Stream.map(withVisibleWebhookUrls)),
         [WS_METHODS.scheduledTasksUpsert]: (input) => scheduledTasks.upsert(input),
@@ -3962,14 +3996,6 @@ export const layerWsRpc = (
         [WS_METHODS.threadsMoveWorkspace]: (input) =>
           threadWorkspace
             .moveWorkspace(input)
-            .pipe(
-              Effect.mapError(
-                (cause) => new OrchestrationDispatchCommandError({ message: cause.message, cause }),
-              ),
-            ),
-        [WS_METHODS.projectsCreateFromThread]: (input) =>
-          threadWorkspace
-            .promote(input)
             .pipe(
               Effect.mapError(
                 (cause) => new OrchestrationDispatchCommandError({ message: cause.message, cause }),

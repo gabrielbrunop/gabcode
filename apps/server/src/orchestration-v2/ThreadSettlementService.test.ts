@@ -37,7 +37,6 @@ function shell(overrides: Partial<SettlementShell> = {}): SettlementShell {
       parentThreadId: null,
       relationshipToParent: null,
     },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "web",
     activeRunId: null,

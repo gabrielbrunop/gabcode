@@ -944,37 +944,26 @@ export const layer = Layer.effect(
         ),
     );
 
-    // Reads only queued runs (and, for fresh-session tasks, any runs awaiting background work)
-    // plus their messages, so the cost per due interval stays bounded regardless of run history.
+    // Reads only queued runs, runs awaiting background work and their messages, so the cost per
+    // due interval stays bounded regardless of run history.
     const unfinishedOccurrence = Effect.fn("ScheduledTaskService.unfinishedOccurrence")(function* (
       taskId: ScheduledTaskId,
       threadId: ThreadId,
-      freshSession: boolean,
     ) {
-      const { runs: queuedRuns, providerThreads } = freshSession
-        ? yield* threadManagement.getThreadRecords(threadId, ["runs", "providerThreads"], {
-            runStatuses: ["queued"],
-            providerThreadsWithPendingBackgroundTasksOnly: true,
-          })
-        : {
-            ...(yield* threadManagement.getThreadRecords(threadId, ["runs"], {
-              runStatuses: ["queued"],
-            })),
-            providerThreads: [],
-          };
+      const { runs: queuedRuns, providerThreads } = yield* threadManagement.getThreadRecords(
+        threadId,
+        ["runs", "providerThreads"],
+        { runStatuses: ["queued"], providerThreadsWithPendingBackgroundTasksOnly: true },
+      );
       const queued = queuedRuns.filter((run) => run.status === "queued");
-      // A fresh session leaves the previous one alive, so an occurrence still waiting on its
-      // background work would resume beside the next one.
+      // Each run's new session leaves the previous one alive, so an occurrence still waiting on
+      // its background work would resume beside the next one.
       const awaitingRunIds = new Set(
-        freshSession
-          ? providerThreads.flatMap((providerThread) =>
-              (providerThread.pendingBackgroundTasks ?? []).flatMap((task) =>
-                task.runId !== undefined && backgroundWorkHoldsCompletion([task])
-                  ? [task.runId]
-                  : [],
-              ),
-            )
-          : [],
+        providerThreads.flatMap((providerThread) =>
+          (providerThread.pendingBackgroundTasks ?? []).flatMap((task) =>
+            task.runId !== undefined && backgroundWorkHoldsCompletion([task]) ? [task.runId] : [],
+          ),
+        ),
       );
       const awaiting =
         awaitingRunIds.size === 0
@@ -1240,7 +1229,6 @@ export const layer = Layer.effect(
           const occurrence = yield* unfinishedOccurrence(
             active.id,
             ThreadId.make(active.threadId),
-            scheduledTaskThreadMode(active) === "fresh_session",
           ).pipe(Effect.orElseSucceed(() => null));
           if (occurrence !== null) {
             yield* rescheduleMissedRun(
@@ -1333,7 +1321,6 @@ export const layer = Layer.effect(
               text: prompt,
               attachments: [],
               mode: "queue",
-              ...(threadMode === "fresh_session" ? { freshContext: true } : {}),
               createdBy: active.createdBy,
               creationSource: active.creationSource,
             })

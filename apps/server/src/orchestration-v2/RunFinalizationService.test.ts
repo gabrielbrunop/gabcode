@@ -8,7 +8,6 @@ import {
   NodeId,
   ProjectId,
   ProviderInstanceId,
-  ProviderThreadId,
   RunId,
   ThreadId,
 } from "@t3tools/contracts";
@@ -51,9 +50,8 @@ const rollbackEffect = (restoreFiles: boolean | undefined) => ({
   commandId: CommandId.make("command:finalization:rollback"),
   threadId,
   request: {
-    type: "provider-thread.rollback" as const,
+    type: "thread.rewind" as const,
     ...(restoreFiles === undefined ? {} : { restoreFiles }),
-    providerThreadId: ProviderThreadId.make("provider-thread:finalization"),
     checkpointId: CheckpointId.make("checkpoint:finalization"),
     scopeId,
   },
@@ -145,7 +143,6 @@ const seedCheckpointScope = Effect.gen(function* () {
           worktreePath: "/repo",
           activeProviderThreadId: null,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-          forkedFrom: null,
           createdBy: "user",
           creationSource: "web",
           createdAt: now,

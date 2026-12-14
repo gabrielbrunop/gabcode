@@ -32,7 +32,7 @@ import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { type SwipeActionSpec, SwipeActions } from "../../ui/SwipeActions.tsx";
 import { filterGroup, filterMenu, NavigationBar } from "../../ui/NavigationBar.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { chooseOption, confirmAlert, showAlert } from "../../ui/uikit.ts";
+import { chooseOption, showAlert } from "../../ui/uikit.ts";
 import { relativeTime } from "../home/threadRowStatus.ts";
 import { useNowMinuteMs } from "../usage/UsageLimits.tsx";
 import { Note, SettingsPage } from "./controls.tsx";
@@ -133,13 +133,9 @@ function archivedGroups(input: {
   );
 }
 
-async function runThreadAction(
-  action: "unarchive" | "delete",
-  thread: EnvironmentThreadShell,
-): Promise<boolean> {
+async function unarchiveThread(thread: EnvironmentThreadShell): Promise<boolean> {
   if (!readEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope)) return false;
-  const command = action === "unarchive" ? threadEnvironment.unarchive : threadEnvironment.delete;
-  const result = await runAtomCommand(appAtomRegistry, command, {
+  const result = await runAtomCommand(appAtomRegistry, threadEnvironment.unarchive, {
     environmentId: thread.environmentId,
     input: { threadId: thread.id },
   });
@@ -151,37 +147,16 @@ async function runThreadAction(
   const message =
     failure instanceof Error && failure.message.trim() !== ""
       ? failure.message
-      : action === "unarchive"
-        ? mNow(msg("The thread could not be unarchived."))
-        : mNow(msg("The thread could not be deleted."));
-  void showAlert(
-    action === "unarchive"
-      ? mNow(msg("Could not unarchive thread"))
-      : mNow(msg("Could not delete thread")),
-    message,
-  );
+      : mNow(msg("The thread could not be unarchived."));
+  void showAlert(mNow(msg("Could not unarchive thread")), message);
   return false;
-}
-
-async function confirmDelete(thread: EnvironmentThreadShell): Promise<boolean> {
-  const confirmed = await confirmAlert({
-    title: mNow(msg("Delete thread?")),
-    message: mNow(
-      msg`“${{ title: thread.title }}” will be permanently deleted, including its terminal history.`,
-    ),
-    confirmTitle: mNow(msg({ context: "verb, confirms deleting a thread" })`Delete`),
-    destructive: true,
-  });
-  return confirmed && (await runThreadAction("delete", thread));
 }
 
 async function openThreadActions(thread: EnvironmentThreadShell): Promise<void> {
   const index = await chooseOption(thread.title, [
     { title: mNow(msg({ context: "verb, swipe action" })`Unarchive`), selected: false },
-    { title: mNow(msg({ context: "verb, thread action" })`Delete`), selected: false },
   ]);
-  if (index === 0) await runThreadAction("unarchive", thread);
-  else if (index === 1) await confirmDelete(thread);
+  if (index === 0) await unarchiveThread(thread);
 }
 
 function swipeActions(
@@ -195,13 +170,6 @@ function swipeActions(
       accessibilityLabel: m(msg`Unarchive ${{ title: thread.title }}`),
       systemImage: "arrow.uturn.backward",
       tone: "primary",
-    },
-    {
-      id: "delete",
-      title: m(msg({ context: "verb, swipe action that deletes a thread" })`Delete`),
-      accessibilityLabel: m(msg`Delete ${{ title: thread.title }}`),
-      systemImage: "trash",
-      tone: "danger",
     },
   ];
 }
@@ -346,10 +314,7 @@ export function ArchiveScreen() {
                       actions={swipeActions(thread, m)}
                       resetKey={key}
                       background={theme.groupedCard}
-                      onAction={async (id) => {
-                        if (id === "unarchive") return runThreadAction("unarchive", thread);
-                        return confirmDelete(thread);
-                      }}
+                      onAction={() => unarchiveThread(thread)}
                     >
                       {row}
                     </SwipeActions>

@@ -542,10 +542,13 @@ function CommandPaletteContent() {
         actions.push({
           key: "moveWorkspace",
           kind: "action",
-          title: m(msg("Move to project…")),
-          searchTerms: ["move", "project", "workspace", "folder"],
+          title: m(msg("Move to folder…")),
+          searchTerms: ["move", "workspace", "folder", "directory"],
           run: () =>
-            openTabDetail("Chats", "ThreadWorkspace", { ...activeThreadRef, mode: "project" }),
+            openTabDetail("Chats", "ThreadWorkspaceFolder", {
+              ...activeThreadRef,
+              mode: "directory",
+            }),
         });
       }
     }

@@ -70,7 +70,6 @@ const thread = (
     readonly archivedAt?: DateTime.Utc;
     readonly deletedAt?: DateTime.Utc;
     readonly subagentOf?: ThreadId;
-    readonly sideChatOf?: ThreadId;
     readonly workflowStep?: boolean;
     readonly delegatedFrom?: {
       readonly environmentId: EnvironmentId;
@@ -125,20 +124,12 @@ const thread = (
           relationshipToParent: "subagent",
           rootThreadId: overrides.subagentOf,
         }
-      : overrides.sideChatOf
-        ? {
-            parentThreadId: overrides.sideChatOf,
-            relationshipToParent: "fork",
-            rootThreadId: overrides.sideChatOf,
-            sideChat: true,
-          }
-        : {
-            parentThreadId: null,
-            relationshipToParent: null,
-            rootThreadId: threadId,
-            ...(overrides.workflowStep === true ? { workflowStep: true } : {}),
-          },
-    forkedFrom: null,
+      : {
+          parentThreadId: null,
+          relationshipToParent: null,
+          rootThreadId: threadId,
+          ...(overrides.workflowStep === true ? { workflowStep: true } : {}),
+        },
     createdAt: at(0),
     updatedAt: at(0),
     archivedAt: overrides.archivedAt ?? null,
@@ -330,7 +321,6 @@ it.layer(layerTest)("ThreadSearch", (it) => {
       const project = ProjectId.make("project:search-tokens");
       const parent = ThreadId.make("thread:tokens-parent");
       const subagent = ThreadId.make("thread:tokens-subagent");
-      const sideChat = ThreadId.make("thread:tokens-side-chat");
       yield* createProject(project);
       yield* Effect.forEach(
         [
@@ -344,8 +334,6 @@ it.layer(layerTest)("ThreadSearch", (it) => {
           ),
           thread(subagent, project, { subagentOf: parent }),
           message(subagent, "subagent", "assistant", "ThreadSearchService renamed"),
-          thread(sideChat, project, { sideChatOf: parent, title: "ThreadSearchService question" }),
-          message(sideChat, "side-chat", "user", "Why rename ThreadSearchService?"),
         ],
         projections.apply,
         { discard: true },

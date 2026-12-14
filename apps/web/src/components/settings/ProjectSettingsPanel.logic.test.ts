@@ -127,7 +127,7 @@ describe("project removal confirmation", () => {
         {
           environmentId: local.environmentId,
           projectId: local.id,
-          lineage: { ...child, relationshipToParent: "fork", sideChat: true },
+          lineage: { ...child, relationshipToParent: "subagent" },
         },
         { environmentId: remote.environmentId, projectId: remote.id, lineage: listed },
       ],

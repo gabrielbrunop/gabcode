@@ -42,7 +42,6 @@ function run(
     startedAt: null,
     completedAt: null,
     checkpointId,
-    contextHandoffId: null,
   };
 }
 

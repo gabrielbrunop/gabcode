@@ -50,11 +50,7 @@ import {
   type ProviderMaintenanceCapabilities,
 } from "@t3tools/provider-core/server/maintenanceResolver";
 import { EMPTY_PI_MODEL_CAPABILITIES, piModelCapabilities } from "./modelCapabilities.ts";
-import {
-  parsePiDiscoveredCommands,
-  withPiBuiltinSlashCommands,
-  type PiDiscoveredCommands,
-} from "./commands.ts";
+import { parsePiDiscoveredCommands, type PiDiscoveredCommands } from "./commands.ts";
 
 const PI_PRESENTATION = {
   displayName: "Pi",
@@ -287,7 +283,7 @@ const discoverPiViaRpc = Effect.fn("PiProviderStatus.discoverPiViaRpc")(function
               ? model
               : { ...model, supportsTextGeneration: false },
           ),
-    slashCommands: withPiBuiltinSlashCommands(slashCommands),
+    slashCommands,
     skills,
     authenticated: discoveredModels.length > 0,
     unavailableActiveModel:
@@ -318,7 +314,7 @@ export const discoverPiCommandsForCwd = Effect.fn("discoverPiCommandsForCwd")(
       resolveProviderProbeTimeoutMs("pi", PI_RPC_DISCOVERY_TIMEOUT_MS, environment),
     );
     const { slashCommands, skills } = parsePiDiscoveredCommands(commandsData);
-    return { slashCommands: withPiBuiltinSlashCommands(slashCommands), skills };
+    return { slashCommands, skills };
   },
   Effect.scoped,
   (effect, _settings, environment) => {

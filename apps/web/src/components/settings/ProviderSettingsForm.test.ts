@@ -52,24 +52,6 @@ describe("ProviderSettingsForm helpers", () => {
 
     expect(next).toEqual({ forkOwned: 1 });
   });
-
-  it("does not store a text value its field's schema rejects", () => {
-    const claude = providerClients.get(ProviderDriverKind.make("claudeAgent"));
-    expect(claude).toBeDefined();
-    const autoCompactWindow = deriveProviderSettingsFields(claude!).find(
-      (field) => field.key === "autoCompactWindow",
-    );
-    expect(autoCompactWindow).toBeDefined();
-
-    for (const invalid of ["300k", "50000"]) {
-      expect(
-        nextProviderConfigWithFieldValue({ launchArgs: "--x" }, autoCompactWindow!, invalid),
-      ).toEqual({ launchArgs: "--x" });
-    }
-    expect(
-      nextProviderConfigWithFieldValue({ launchArgs: "--x" }, autoCompactWindow!, "300000"),
-    ).toEqual({ launchArgs: "--x", autoCompactWindow: "300000" });
-  });
 });
 
 describe("reconcileRowsDraft", () => {

@@ -20,7 +20,6 @@ import { appAtomRegistry } from "../../state/atom-registry";
 import { environmentServerConfigsAtom } from "../../state/server";
 import { connectedEnvironmentIdsAtom } from "../../state/presentation";
 import { readEnvironmentScope, readEnvironmentScopeDenied } from "../../state/session";
-import { clearComposerDraft } from "../../state/use-composer-drafts";
 import {
   environmentThreadShells,
   showLatestThreadRows,
@@ -58,12 +57,11 @@ function environmentSupportsAutoSettleOptOut(
   );
 }
 
-type ThreadListAction = "archive" | "unarchive" | "delete" | "settle" | "unsettle";
+type ThreadListAction = "archive" | "unarchive" | "settle" | "unsettle";
 
 const ACTION_FAILURES: Record<ThreadListAction, string> = {
   archive: msg("The thread could not be archived."),
   unarchive: msg("The thread could not be unarchived."),
-  delete: msg("The thread could not be deleted."),
   settle: msg("The thread could not be settled."),
   unsettle: msg("The thread could not be un-settled."),
 };
@@ -84,8 +82,7 @@ function actionFailureTitle(action: ThreadListAction): string {
   if (action === "archive") return m(msg("Could not archive thread"));
   if (action === "unarchive") return m(msg("Could not unarchive thread"));
   if (action === "settle") return m(msg("Could not settle thread"));
-  if (action === "unsettle") return m(msg("Could not un-settle thread"));
-  return m(msg("Could not delete thread"));
+  return m(msg("Could not un-settle thread"));
 }
 
 /**
@@ -150,7 +147,6 @@ function useThreadActionExecutor(
 ) {
   const archiveMutation = useAtomCommand(threadEnvironment.archive, { reportFailure: false });
   const unarchiveMutation = useAtomCommand(threadEnvironment.unarchive, { reportFailure: false });
-  const deleteMutation = useAtomCommand(threadEnvironment.delete, { reportFailure: false });
   const settleMutation = useAtomCommand(threadEnvironment.settle, { reportFailure: false });
   const unsettleMutation = useAtomCommand(threadEnvironment.unsettle, { reportFailure: false });
   const latestPendingActions = useRef(new Map<string, { readonly action: ThreadListAction }>());
@@ -216,9 +212,7 @@ function useThreadActionExecutor(
                   ? settleMutation
                   : action === "archive"
                     ? archiveMutation
-                    : action === "unarchive"
-                      ? unarchiveMutation
-                      : deleteMutation
+                    : unarchiveMutation
               )({
                 environmentId: thread.environmentId,
                 input: { threadId: thread.id },
@@ -230,13 +224,12 @@ function useThreadActionExecutor(
         return false;
       }
       onSucceeded?.(result.value);
-      if (action === "archive" || action === "delete") {
+      if (action === "archive") {
         for (const kind of ["settle", "snooze", "pin"]) ThreadUndo.invalidate(kind, key);
       }
-      if (action === "archive" || action === "unarchive" || action === "delete") {
+      if (action === "archive" || action === "unarchive") {
         refreshArchivedThreadsForEnvironment(thread.environmentId);
       }
-      if (action === "delete") clearComposerDraft(key);
       onCompleted?.(action, thread);
       return true;
     })();
@@ -247,30 +240,8 @@ function useThreadActionExecutor(
   return executeAction;
 }
 
-// Hookless use* functions skip compilation, leaving their returned handlers unstable.
-function confirmThreadDeletion(
-  executeAction: (action: ThreadListAction, thread: EnvironmentThreadShell) => Promise<boolean>,
-  thread: EnvironmentThreadShell,
-) {
-  if (!checkThreadOperationPermission(thread, actionFailureTitle("delete"))) return;
-  const title = m(msg("Delete thread?"));
-  const message = m(
-    msg`“${{ title: thread.title }}” will be permanently deleted, including its terminal history.`,
-  );
-  Dialog.confirm({
-    title,
-    message,
-    confirmText: m(msg({ context: "verb, confirms deleting a thread" })`Delete`),
-    destructive: true,
-    onConfirm: () => {
-      void executeAction("delete", thread);
-    },
-  });
-}
-
 export function useThreadListActions(): {
   readonly archiveThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
-  readonly confirmDeleteThread: (thread: EnvironmentThreadShell) => void;
   readonly settleThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
   readonly snoozeThread: (thread: EnvironmentThreadShell, snoozedUntil: string) => Promise<boolean>;
   readonly unsnoozeThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
@@ -302,15 +273,9 @@ export function useThreadListActions(): {
   ) => Promise<number>;
   readonly markThreadsUnread: (threads: ReadonlyArray<EnvironmentThreadShell>) => Promise<number>;
   readonly archiveThreads: (threads: ReadonlyArray<EnvironmentThreadShell>) => Promise<number>;
-  readonly confirmDeleteThreads: (
-    threads: ReadonlyArray<EnvironmentThreadShell>,
-    onDeleted?: (deletedKeys: ReadonlySet<string>) => void,
-    onSettled?: (deletedKeys: ReadonlySet<string>) => void,
-  ) => void;
 } {
   const executeAction = useThreadActionExecutor();
   const archiveMutation = useAtomCommand(threadEnvironment.archive, { reportFailure: false });
-  const deleteMutation = useAtomCommand(threadEnvironment.delete, { reportFailure: false });
   const settleMutation = useAtomCommand(threadEnvironment.settle, { reportFailure: false });
   const unsettleMutation = useAtomCommand(threadEnvironment.unsettle, { reportFailure: false });
   const snoozeMutation = useAtomCommand(threadEnvironment.snooze, { reportFailure: false });
@@ -329,7 +294,6 @@ export function useThreadListActions(): {
   });
   const snoozeInFlightThreadKeys = useRef(new Set<string>());
   const titleRegenerationInFlightThreadKeys = useRef(new Set<string>());
-  const bulkDeleteInFlight = useRef(false);
 
   const archiveThread = (thread: EnvironmentThreadShell) => executeAction("archive", thread);
   const runUndoPlan = async (
@@ -981,9 +945,6 @@ export function useThreadListActions(): {
     return moved;
   };
 
-  const confirmDeleteThread = (thread: EnvironmentThreadShell) =>
-    confirmThreadDeletion(executeAction, thread);
-
   const settleThreads = async (inputThreads: ReadonlyArray<EnvironmentThreadShell>) => {
     const threads = deduplicateLiveThreads(inputThreads);
     if (threads.length === 0) return 0;
@@ -1606,137 +1567,11 @@ export function useThreadListActions(): {
     return succeededCount;
   };
 
-  const confirmDeleteThreads = (
-    inputThreads: ReadonlyArray<EnvironmentThreadShell>,
-    onDeleted?: (deletedKeys: ReadonlySet<string>) => void,
-    onSettled?: (deletedKeys: ReadonlySet<string>) => void,
-  ) => {
-    if (bulkDeleteInFlight.current) {
-      onSettled?.(new Set());
-      return;
-    }
-    const targets = deduplicateLiveThreads(inputThreads);
-    if (targets.length === 0) {
-      onSettled?.(new Set());
-      return;
-    }
-    if (!targets.every((thread) => hasThreadOperationPermission(thread))) {
-      Dialog.alert(actionFailureTitle("delete"), m(msg("This connection cannot change threads.")));
-      onSettled?.(new Set());
-      return;
-    }
-    bulkDeleteInFlight.current = true;
-    let confirmRunning = false;
-    const count = targets.length;
-    const only = count === 1 ? targets[0]! : null;
-    Dialog.confirm({
-      title:
-        only !== null
-          ? m(msg("Delete thread?"))
-          : m(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Delete ${{ count }} thread?`,
-                  other: part`Delete ${{ count }} threads?`,
-                },
-              )}`,
-            ),
-      message:
-        only !== null
-          ? m(
-              msg`“${{ title: only.title }}” will be permanently deleted, including its terminal history.`,
-            )
-          : m(
-              msg`${plural(
-                { count },
-                {
-                  one: part`This ${{ count }} thread will be permanently deleted, including its terminal history.`,
-                  other: part`These ${{ count }} threads will be permanently deleted, including their terminal history.`,
-                },
-              )}`,
-            ),
-      confirmText: m(msg({ context: "verb, confirms deleting a thread" })`Delete`),
-      destructive: true,
-      onCancel: () => {
-        bulkDeleteInFlight.current = false;
-        onSettled?.(new Set());
-      },
-      onConfirm: () => {
-        if (confirmRunning) return;
-        confirmRunning = true;
-        bulkDeleteInFlight.current = true;
-        const deletedKeys = new Set<string>();
-        void (async () => {
-          const liveTargets = deduplicateLiveThreads(targets);
-          const failures: string[] = [];
-          const permitted: EnvironmentThreadShell[] = [];
-          for (const thread of liveTargets) {
-            if (!hasThreadOperationPermission(thread)) {
-              failures.push(m(msg("This connection cannot change threads.")));
-              continue;
-            }
-            permitted.push(thread);
-          }
-          if (permitted.length > 0) selectionHaptic();
-          const refreshedEnvironments = new Set<EnvironmentThreadShell["environmentId"]>();
-          if (permitted.length > 0) {
-            await Promise.all(
-              permitted.map(async (thread) => {
-                const key = scopedThreadKey(thread.environmentId, thread.id);
-                const result = await deleteMutation({
-                  environmentId: thread.environmentId,
-                  input: { threadId: thread.id },
-                });
-                if (result._tag === "Failure") {
-                  failures.push(causeErrorText(result.cause, m(ACTION_FAILURES.delete)));
-                  return;
-                }
-                for (const kind of ["settle", "snooze", "pin"]) ThreadUndo.invalidate(kind, key);
-                clearComposerDraft(key);
-                refreshedEnvironments.add(thread.environmentId);
-                deletedKeys.add(key);
-              }),
-            );
-          }
-          for (const environmentId of refreshedEnvironments) {
-            refreshArchivedThreadsForEnvironment(environmentId);
-          }
-          if (failures.length > 0) {
-            const failureCount = failures.length;
-            Dialog.alert(
-              failureCount === 1
-                ? actionFailureTitle("delete")
-                : m(
-                    msg`${plural(
-                      { count: failureCount },
-                      {
-                        one: part`Could not delete ${{ count: failureCount }} thread`,
-                        other: part`Could not delete ${{ count: failureCount }} threads`,
-                      },
-                    )}`,
-                  ),
-              failures[0]!,
-            );
-          }
-          if (deletedKeys.size > 0) onDeleted?.(deletedKeys);
-        })().finally(() => {
-          confirmRunning = false;
-          bulkDeleteInFlight.current = false;
-          onSettled?.(deletedKeys);
-        });
-      },
-    });
-  };
-
   // Stable, so a list that re-renders does not re-render every row these reach.
   // `moveThread` looks up its own row, and refuses while a list holds older rows.
   return {
     archiveThread: useStableCallback((thread: EnvironmentThreadShell) =>
       archiveThread(liveThread(thread)),
-    ),
-    confirmDeleteThread: useStableCallback((thread: EnvironmentThreadShell) =>
-      confirmDeleteThread(liveThread(thread)),
     ),
     settleThread: useStableCallback((thread: EnvironmentThreadShell) =>
       settleThread(liveThread(thread)),
@@ -1773,7 +1608,6 @@ export function useThreadListActions(): {
     regenerateThreadTitles: useStableCallback(regenerateThreadTitles),
     markThreadsUnread: useStableCallback(markThreadsUnread),
     archiveThreads: useStableCallback(archiveThreads),
-    confirmDeleteThreads: useStableCallback(confirmDeleteThreads),
   };
 }
 
@@ -1781,7 +1615,6 @@ export function useArchivedThreadListActions(
   onCompleted: (thread: EnvironmentThreadShell) => void,
 ): {
   readonly unarchiveThread: (thread: EnvironmentThreadShell) => void;
-  readonly confirmDeleteThread: (thread: EnvironmentThreadShell) => void;
 } {
   const handleCompleted = (_action: ThreadListAction, thread: EnvironmentThreadShell) => {
     onCompleted(thread);
@@ -1790,8 +1623,5 @@ export function useArchivedThreadListActions(
   const unarchiveThread = (thread: EnvironmentThreadShell) => {
     void executeAction("unarchive", thread);
   };
-  const confirmDeleteThread = (thread: EnvironmentThreadShell) =>
-    confirmThreadDeletion(executeAction, thread);
-
-  return { unarchiveThread, confirmDeleteThread };
+  return { unarchiveThread };
 }

@@ -65,7 +65,6 @@ const SNAPSHOT: OrchestrationV2ShellSnapshot = {
       creationSource: "web",
       providerInstanceId: ProviderInstanceId.make("codex"),
       lineage: { rootThreadId: THREAD_ID, parentThreadId: null, relationshipToParent: null },
-      forkedFrom: null,
       activeProviderThreadId: null,
       latestRunId: null,
       activeRunId: null,

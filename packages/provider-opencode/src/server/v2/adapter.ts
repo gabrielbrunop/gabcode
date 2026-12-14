@@ -141,17 +141,12 @@ const OpenCode2ProviderCapabilities = {
   sessions: {
     supportsMultipleProviderThreadsPerSession: true,
     supportsModelSwitchInSession: true,
-    supportsProviderSwitchingViaHandoff: true,
     supportsRuntimeModeSwitchInSession: true,
     pendingRequestsSurviveRestart: false,
   },
   threads: {
     canCreateEmptyThread: true,
     canReadThreadSnapshot: true,
-    canRollbackThread: true,
-    canForkThread: true,
-    canForkFromTurn: true,
-    canForkFromSubagentThread: false,
     exposesNativeThreadId: true,
   },
   turns: {
@@ -203,23 +198,16 @@ const OpenCode2ProviderCapabilities = {
     emitsSubagentLifecycle: true,
     canWaitForSubagents: true,
     canCloseSubagents: false,
-    canForkSubagentThread: false,
   },
   context: {
     acceptsSystemContext: false,
     acceptsDeveloperContext: false,
     acceptsSyntheticUserContext: true,
     canGenerateSummaries: false,
-    canConsumeHandoffSummaries: true,
-    supportsDeltaHandoff: true,
-    supportsFullThreadHandoff: true,
-    maxRecommendedHandoffChars: null,
   },
   checkpointing: {
     appCanCheckpointFilesystem: true,
     supportsNestedCheckpointScopes: true,
-    providerCanRollbackConversation: true,
-    providerRollbackReturnsSnapshot: true,
     providerCanReadConversationSnapshot: true,
   },
   identity: {
@@ -678,9 +666,6 @@ const isContinuation = (turnInput: ProviderAdapter.ProviderAdapterV2TurnInput) =
   turnInput.message.createdBy === "agent" && turnInput.message.creationSource === "provider";
 
 const wakeTurnId = (sessionId: string, attemptId: string) => `${sessionId}:wake:${attemptId}`;
-const isWakeTurn = (turn: OrchestrationV2ProviderTurn) =>
-  turn.nativeTurnRef?.nativeId?.includes(":wake:") === true;
-
 // OpenCode's claude-agent reports a spent Claude plan as provider.unknown with Claude's own text.
 const claudeUsageLimit = (message: string | undefined) =>
   message !== undefined && /^You've hit your [^\n·]*\blimit\b/.test(message)
@@ -785,7 +770,6 @@ const deliver = <E>(answer: Effect.Effect<void, E>) =>
 type ModelRef = ReturnType<typeof Model.Ref.make>;
 
 // msg_ IDs cannot cross sessions; include session identity because T3 IDs repeat across environments.
-// Pre-acknowledgement IDs also establish fork/rollback boundaries.
 const turnPromptId = (sessionId: string, attemptId: string) =>
   SessionMessage.ID.make(`msg_t3_turn_${sessionId}:${attemptId}`);
 const steerPromptId = (sessionId: string, messageId: string) =>
@@ -1037,8 +1021,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
     const commandStarts = new Map<string, Deferred.Deferred<void>>();
     const pending = new Map<RuntimeRequestId, PendingRequest>();
     const lock = yield* Semaphore.make(1);
-    const clearing = new Map<string, Deferred.Deferred<void>>();
-    const stagedReverts = new Set<string>();
     const sessionGates = yield* KeyedLock.make<string>();
     const exclusive =
       (providerThread: OrchestrationV2ProviderThread) =>
@@ -2366,8 +2348,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         status: "active",
         firstRunOrdinal: null,
         lastRunOrdinal: null,
-        handoffIds: [],
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
       };
@@ -2667,7 +2647,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       const base = {
         type: "turn.terminal" as const,
         driver,
-        // Native forks change thread IDs; terminal events must retain the recorded start identity.
+        // Terminal events keep the identity recorded when the turn started.
         providerThreadId: turn.providerTurn.providerThreadId,
         providerTurnId: turn.providerTurn.id,
         runOrdinal: turn.input.runOrdinal,
@@ -3604,18 +3584,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         return;
       }
       const sessionId = sessionOfEvent(event);
-      const cleared = sessionId === undefined ? undefined : clearing.get(sessionId);
-      if (cleared !== undefined) {
-        if (event.type === "unreadable.execution.ended" || executionEnd(event.type)) {
-          return yield* Deferred.succeed(cleared, undefined);
-        }
-        if (
-          event.type === "session.execution.started" ||
-          event.type === "unreadable.execution.started"
-        ) {
-          return;
-        }
-      }
       if (sessionId !== undefined) {
         if (
           event.type === "session.execution.started" ||
@@ -4409,45 +4377,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       return state;
     };
 
-    // Background reports can wake sessions into history being cut; rollback must wait for them too.
-    const ensureQuiet = Effect.fnUntraced(function* (
-      sessionId: string,
-      verb: "roll back" | "fork",
-    ) {
-      const state = threads.get(sessionId);
-      // A stopped turn whose end was lost with the stream stays active here,
-      // so OpenCode's own list decides whether it still runs.
-      const stopped = state?.active?.interrupted === true ? state.active : undefined;
-      const starts = state?.starts;
-      const stillWorking = new ProviderAdapter.ProviderAdapterProtocolError({
-        driver: OPENCODE_PROVIDER,
-        detail: `Cannot ${verb} OpenCode session ${sessionId} while it is still working`,
-      });
-      const busyHere =
-        state !== undefined &&
-        ((stopped === undefined && (state.active !== undefined || busy.has(sessionId))) ||
-          (verb === "roll back" && hasBackground(state)));
-      const busyThere =
-        !busyHere &&
-        (state === undefined || state.unsettled || stopped !== undefined) &&
-        sessionId in (yield* client.session.active().pipe(Effect.timeout(ACTIVE_CHECK_TIMEOUT)));
-      if (busyHere || busyThere) return yield* stillWorking;
-      if (state === undefined || stopped === undefined) return;
-      yield* lock.withPermit(
-        Effect.gen(function* () {
-          // A run that started during the check may postdate OpenCode's answer.
-          if (state.starts !== starts) return yield* stillWorking;
-          if (state.active !== stopped) return;
-          // Its end may still arrive late; unsettled swallows it and makes the next turn await its start.
-          // OpenCode reported it idle, so any later start is a new run.
-          state.unsettled = true;
-          state.unsettledStarted = true;
-          busy.delete(sessionId);
-          yield* finishTurn(state, { status: "interrupted" });
-        }),
-      );
-    });
-
     const cancelStrandedSteers = Effect.fnUntraced(function* (state: ThreadState) {
       const sessionID = Session.ID.make(state.sessionId);
       for (const inboxID of Array.from(state.strandedSteers)) {
@@ -4463,97 +4392,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           );
         if (cancelled) state.strandedSteers.delete(inboxID);
       }
-    });
-
-    // OpenCode 2.0.18 executes even unstaged revert clears; wait so that end cannot settle a T3 turn.
-    const clearRevert = Effect.fnUntraced(function* (sessionId: string) {
-      const settled = yield* Deferred.make<void>();
-      clearing.set(sessionId, settled);
-      yield* client.session.revert
-        .clear({ sessionID: Session.ID.make(sessionId) })
-        .pipe(
-          Effect.andThen(Deferred.await(settled)),
-          Effect.timeout(REQUEST_REPLY_TIMEOUT),
-          Effect.ensuring(Effect.sync(() => clearing.delete(sessionId))),
-        );
-      stagedReverts.delete(sessionId);
-    });
-
-    // Failed/interrupted rollbacks must clear staged reverts before the next prompt commits them.
-    // Leave files to T3 checkpoints; history-only rewinds must preserve them.
-    const rollBackTo = Effect.fnUntraced(function* (
-      sessionId: string,
-      boundary: SessionMessage.ID,
-    ) {
-      const sessionID = Session.ID.make(sessionId);
-      // Bound each step so unresponsive servers cannot hold the gate and block the next turn.
-      yield* client.session.revert.stage({ sessionID, messageID: boundary, files: false }).pipe(
-        Effect.timeout(REQUEST_REPLY_TIMEOUT),
-        Effect.andThen(
-          client.session.revert.commit({ sessionID }).pipe(Effect.timeout(REQUEST_REPLY_TIMEOUT)),
-        ),
-        Effect.onError(() =>
-          clearRevert(sessionId).pipe(
-            Effect.tapError(() => Effect.sync(() => stagedReverts.add(sessionId))),
-            Effect.ignore({ log: true }),
-          ),
-        ),
-      );
-    });
-
-    // Looked up by id: listing a long session's history to find one prompt takes seconds.
-    const isPrompt = (sessionId: string, messageId: string) =>
-      client.session.message
-        .get({
-          sessionID: Session.ID.make(sessionId),
-          messageID: SessionMessage.ID.make(messageId),
-        })
-        .pipe(
-          Effect.map((message) => message.type === "user" || message.type === "synthetic"),
-          Effect.catchTags({ MessageNotFoundError: () => Effect.succeed(false) }),
-          Effect.timeout(REQUEST_REPLY_TIMEOUT),
-        );
-
-    const boundaryAfter = Effect.fnUntraced(function* (
-      sessionId: string,
-      turns: ReadonlyArray<OrchestrationV2ProviderTurn>,
-      providerThreadId: OrchestrationV2ProviderThread["id"],
-      kept: OrchestrationV2ProviderTurn | undefined,
-      operation: "fork" | "rollback",
-    ) {
-      const later = turns
-        .filter(
-          (turn) =>
-            turn.providerThreadId === providerThreadId &&
-            turn.ordinal > (kept?.ordinal ?? 0) &&
-            !turn.promptDropped &&
-            !isWakeTurn(turn),
-        )
-        .toSorted((left, right) => left.ordinal - right.ordinal);
-      for (const turn of later) {
-        const id = turn.nativeTurnRef?.nativeId;
-        if (id?.startsWith(COMMAND_CURSOR)) {
-          const cursor = id.slice(COMMAND_CURSOR.length);
-          const page = yield* client.message
-            .list({
-              sessionID: Session.ID.make(sessionId),
-              ...(cursor ? { cursor } : { order: "asc" }),
-              limit: 1,
-            })
-            .pipe(Effect.timeout(REQUEST_REPLY_TIMEOUT));
-          return page.data[0]?.id ?? null;
-        }
-        const prompt = promptOf(turn);
-        if (prompt !== undefined && (yield* isPrompt(sessionId, prompt))) return prompt;
-        if (operation === "fork" || prompt === undefined) {
-          return yield* new ProviderAdapter.ProviderAdapterProtocolError({
-            driver: OPENCODE_PROVIDER,
-            detail:
-              "T3 Code could not locate the exact turn boundary in this OpenCode conversation.",
-          });
-        }
-      }
-      return null;
     });
 
     const snapshotOf = Effect.fnUntraced(function* (
@@ -4606,41 +4444,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           updatedAt: snapshotAt,
         },
         messages,
-        runtimeRequests: [],
-      };
-    });
-
-    const rolledBack = Effect.fnUntraced(function* (
-      providerThread: OrchestrationV2ProviderThread,
-      sessionId: string,
-      cut: boolean,
-    ) {
-      const read = client.message
-        .list({ sessionID: Session.ID.make(sessionId), type: "user", order: "desc", limit: 1 })
-        .pipe(
-          Effect.map((page) => page.data[0]?.id),
-          Effect.timeout(REQUEST_REPLY_TIMEOUT),
-        );
-      // After a cut, a failed read must not fail the rollback; without one it is the only check.
-      const head = cut
-        ? yield* read.pipe(
-            Effect.catch((cause) =>
-              Effect.logWarning("OpenCode rollback could not read the new conversation head", {
-                sessionId,
-                cause,
-              }).pipe(Effect.as(undefined)),
-            ),
-          )
-        : yield* read;
-      return {
-        providerThread: {
-          ...providerThread,
-          providerSessionId: input.providerSessionId,
-          nativeConversationHeadRef: head === undefined ? null : ref(head, "weak"),
-          status: "idle" as const,
-          updatedAt: yield* DateTime.now,
-        },
-        messages: [],
         runtimeRequests: [],
       };
     });
@@ -4979,7 +4782,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           const wake = state.wakes.shift()!;
           const turn = state.active;
           if (turn !== undefined && wake.after !== undefined) turn.before = wake.after;
-          // Fork and rollback cut where its history begins.
+          // The turn's history begins at the wake's first message.
           if (turn !== undefined && wake.first !== undefined) {
             turn.providerTurn = { ...turn.providerTurn, nativeTurnRef: ref(wake.first, "weak") };
           }
@@ -5113,10 +4916,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         if (!sending()) return;
         yield* readGoal(state);
         return yield* finishControl;
-      }
-      if (bare && text === "/compact") {
-        if (!sending()) return;
-        return yield* client.session.compact({ sessionID, id }).pipe(Effect.asVoid);
       }
       const location = { directory: turnInput.runtimePolicy.cwd ?? host.paths.cwd };
       const command = bare ? commandOf(text) : undefined;
@@ -5315,8 +5114,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
               ownerNodeId: null,
               firstRunOrdinal: null,
               lastRunOrdinal: null,
-              handoffIds: [],
-              forkedFrom: null,
               createdAt,
             }),
             providerSessionId: input.providerSessionId,
@@ -5399,13 +5196,10 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
             ),
           ),
       ),
-      compactThread: (turnInput) =>
-        runtime.startTurn({ ...turnInput, message: { ...turnInput.message, text: "/compact" } }),
       resumeTurn: (input) => runtime.startTurn(ProviderAdapter.resumeTurnInput(input)),
       startTurn: Effect.fn("OpenCode2Adapter.startTurn")(
         function* (turnInput) {
-          // Waited out before the session's gate, so a rollback or fork is not
-          // held behind a reconnect.
+          // Waited out before the session's gate, so another start is not held behind a reconnect.
           if (streamFailure !== undefined) {
             yield* Deferred.await(reconnected).pipe(Effect.timeout(RECONNECT_WAIT), Effect.ignore);
           }
@@ -5416,7 +5210,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
               cause: streamFailure,
             });
           }
-          // Gate checks/setup so rollback/fork sees either no turn or the installed turn; prompt outside it.
+          // Gate checks/setup so a concurrent start sees either no turn or the installed turn; prompt outside it.
           const started = yield* exclusive(turnInput.providerThread)(
             Effect.gen(function* () {
               const sessionId = yield* sessionIdOf(turnInput.providerThread);
@@ -5504,9 +5298,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
                 yield* client.session.switchModel({ sessionID: Session.ID.make(sessionId), model });
                 state.model = model;
               }
-              // Old undelivered steers would run first; failed rollback stages would commit on this prompt.
+              // Old undelivered steers would run first.
               yield* cancelStrandedSteers(state);
-              if (stagedReverts.has(sessionId)) yield* clearRevert(sessionId);
               yield* prepareTurn(sessionId, state, turnInput);
               const turn = yield* begin;
               turn.unsent = true;
@@ -5925,121 +5718,6 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
                 : new ProviderAdapter.ProviderAdapterReadThreadSnapshotError({
                     driver,
                     providerThreadId: providerThread.id,
-                    cause,
-                  }),
-            ),
-          ),
-      ),
-      rollbackThread: Effect.fn("OpenCode2Adapter.rollbackThread")(
-        function* (rollbackInput) {
-          const { providerThread, target } = rollbackInput;
-          const sessionId = yield* sessionIdOf(providerThread);
-          yield* ensureQuiet(sessionId, "roll back");
-          if (!threads.has(sessionId)) {
-            yield* runtime.resumeThread({ providerThread });
-            yield* ensureQuiet(sessionId, "roll back");
-          }
-          const boundary = yield* boundaryAfter(
-            sessionId,
-            rollbackInput.providerThreadTurns,
-            providerThread.id,
-            target.type === "provider_turn" ? target.providerTurn : undefined,
-            "rollback",
-          );
-          if (boundary !== null) {
-            yield* rollBackTo(sessionId, SessionMessage.ID.make(boundary));
-          }
-          return yield* rolledBack(providerThread, sessionId, boundary !== null);
-        },
-        (effect, rollbackInput) =>
-          effect.pipe(
-            exclusive(rollbackInput.providerThread),
-            Effect.mapError((cause) =>
-              isProviderAdapterError(cause)
-                ? cause
-                : new ProviderAdapter.ProviderAdapterRollbackThreadError({
-                    driver,
-                    providerThreadId: rollbackInput.providerThread.id,
-                    checkpointId: rollbackInput.target.checkpointId,
-                    cause,
-                  }),
-            ),
-          ),
-      ),
-      forkThread: Effect.fn("OpenCode2Adapter.forkThread")(
-        function* (forkInput) {
-          const source = forkInput.sourceProviderThread;
-          const sourceId = yield* sessionIdOf(source);
-          // Fork only quiet history; OpenCode otherwise copies partially written runs.
-          yield* ensureQuiet(sourceId, "fork");
-          const selected =
-            forkInput.providerTurnId === undefined
-              ? undefined
-              : forkInput.sourceProviderTurns?.find((turn) => turn.id === forkInput.providerTurnId);
-          if (forkInput.providerTurnId !== undefined && selected === undefined) {
-            return yield* new ProviderAdapter.ProviderAdapterProtocolError({
-              driver: OPENCODE_PROVIDER,
-              detail: `OpenCode fork boundary turn ${forkInput.providerTurnId} was not found`,
-            });
-          }
-          const before =
-            selected === undefined
-              ? null
-              : yield* boundaryAfter(
-                  sourceId,
-                  forkInput.sourceProviderTurns ?? [],
-                  source.id,
-                  selected,
-                  "fork",
-                );
-          const forked = yield* client.session.fork({
-            sessionID: Session.ID.make(sourceId),
-            ...(before === null ? {} : { before: SessionMessage.ID.make(before) }),
-          });
-          const createdAt = yield* DateTime.now;
-          const providerThread: OrchestrationV2ProviderThread = {
-            id: idAllocator.derive.providerThread({ driver, nativeThreadId: forked.id }),
-            driver,
-            providerInstanceId: instanceId,
-            providerSessionId: input.providerSessionId,
-            appThreadId: forkInput.targetThreadId,
-            ownerNodeId: forkInput.ownerNodeId ?? null,
-            nativeThreadRef: ref(forked.id),
-            nativeConversationHeadRef: null,
-            status: "idle",
-            firstRunOrdinal: null,
-            lastRunOrdinal: null,
-            handoffIds: [],
-            forkedFrom: {
-              providerThreadId: source.id,
-              ...(forkInput.providerTurnId === undefined
-                ? {}
-                : { providerTurnId: forkInput.providerTurnId }),
-            },
-            createdAt,
-            updatedAt: createdAt,
-          };
-          // Forks inherit source worktrees and skip initial resume; relocate to the destination now.
-          const cwd = forkInput.runtimePolicy?.cwd;
-          const state = register(providerThread, forked, cwd ?? forked.location.directory);
-          yield* writeRules(state, forkInput.runtimePolicy ?? state.policy);
-          if (cwd != null && forked.location.directory !== cwd) {
-            yield* client.session.move({
-              sessionID: Session.ID.make(forked.id),
-              directory: AbsolutePath.make(cwd),
-            });
-          }
-          return state.providerThread;
-        },
-        (effect, forkInput) =>
-          effect.pipe(
-            exclusive(forkInput.sourceProviderThread),
-            Effect.mapError((cause) =>
-              isProviderAdapterError(cause)
-                ? cause
-                : new ProviderAdapter.ProviderAdapterForkThreadError({
-                    driver,
-                    providerThreadId: forkInput.sourceProviderThread.id,
                     cause,
                   }),
             ),

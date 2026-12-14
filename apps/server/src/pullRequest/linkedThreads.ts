@@ -51,12 +51,8 @@ export const listLinkedPullRequestThreads = Effect.fn("listLinkedPullRequestThre
         AND (CASE WHEN json_valid(t.payload_json)
              THEN json_type(t.payload_json, '$.pullRequests[0]')
              END) IS NOT NULL
-        AND CASE
-          WHEN json_extract(link.value, '$.number') = ${key.number}
-            AND json_extract(link.value, '$.source') != 'stack-dismissed'
-          THEN json_extract(t.payload_json, '$.lineage.sideChat') IS NOT 1
-          ELSE 0
-        END
+        AND json_extract(link.value, '$.number') = ${key.number}
+        AND json_extract(link.value, '$.source') != 'stack-dismissed'
       ORDER BY "updatedAt" DESC, id ASC
     `.pipe(NodeSqliteClient.readOnly);
     const threads = rows
@@ -82,7 +78,7 @@ export const listLinkedPullRequestThreads = Effect.fn("listLinkedPullRequestThre
 
 // Mirrors the rows and filters of `listLinkedPullRequestThreads` and `listLinkedIssueThreads`.
 function linkedKeys(thread: OrchestrationV2AppThread): ReadonlyArray<string> {
-  if (thread.deletedAt !== null || thread.lineage.sideChat === true) return [];
+  if (thread.deletedAt !== null) return [];
   return [
     ...visibleThreadPullRequests(thread.pullRequests ?? []).map(threadPullRequestKeyOf),
     ...(thread.issues ?? []).map(threadIssueKeyOf),

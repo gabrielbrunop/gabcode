@@ -26,7 +26,6 @@ export function ThreadListSelectionBar(props: {
   readonly selectedCount: number;
   readonly visibleCount: number;
   readonly allVisibleSelected: boolean;
-  readonly busy?: boolean;
   readonly now: string;
   readonly snoozePresetSettings: ReadonlyArray<SnoozePresetSetting> | undefined;
   readonly onCancel: () => void;
@@ -40,7 +39,6 @@ export function ThreadListSelectionBar(props: {
   readonly onRegenerateTitles: () => void;
   readonly onMarkUnread: () => void;
   readonly onArchive: () => void;
-  readonly onDelete: () => void;
   readonly onClearanceChange?: (clearance: number) => void;
 }) {
   const theme = useTheme();
@@ -69,7 +67,6 @@ export function ThreadListSelectionBar(props: {
   }, [clearance, onClearanceChange]);
 
   const { plan, selectedCount } = props;
-  const busy = props.busy === true;
   const isSubset = (targetCount: number) =>
     selectedCount > 0 && targetCount > 0 && targetCount < selectedCount;
 
@@ -100,9 +97,6 @@ export function ThreadListSelectionBar(props: {
   const markUnreadLabel = isSubset(plan.markUnread.length)
     ? m(msg`Mark unread (${{ count: plan.markUnread.length }})`)
     : m(msg("Mark unread"));
-  const deleteLabel = isSubset(plan.delete.length)
-    ? m(msg`Delete (${{ count: plan.delete.length }})`)
-    : m(msg({ context: "verb, thread action" })`Delete`);
 
   const displayedSnoozePresets =
     plan.snooze.length > 0
@@ -158,26 +152,25 @@ export function ThreadListSelectionBar(props: {
       ? {
           label: unsettleLabel,
           icon: "arrow.uturn.backward",
-          disabled: busy || plan.unsettle.length === 0,
+          disabled: plan.unsettle.length === 0,
           onPress: props.onUnsettle,
         }
       : plan.primaryAction === "archive"
         ? {
             label: archiveLabel,
             icon: "archivebox",
-            disabled: busy || plan.archive.length === 0,
+            disabled: plan.archive.length === 0,
             onPress: props.onArchive,
           }
         : {
             label: settleLabel,
             icon: "checkmark",
-            disabled: busy || plan.settle.length === 0,
+            disabled: plan.settle.length === 0,
             onPress: props.onSettle,
           };
 
   const secondaryIsWake = plan.secondaryAction === "unsnooze";
-  const secondaryEnabled =
-    !busy && (secondaryIsWake ? plan.unsnooze.length > 0 : plan.snooze.length > 0);
+  const secondaryEnabled = secondaryIsWake ? plan.unsnooze.length > 0 : plan.snooze.length > 0;
   const secondaryLabel = secondaryIsWake ? wakeLabel : snoozeLabel;
 
   const moreItems: MenuItem[] = [
@@ -229,18 +222,6 @@ export function ThreadListSelectionBar(props: {
     ...(plan.primaryAction !== "archive" && plan.archive.length > 0
       ? [{ id: "archive", title: archiveLabel, systemImage: "archivebox", group: "", on: false }]
       : []),
-    ...(plan.delete.length > 0
-      ? [
-          {
-            id: "delete",
-            title: deleteLabel,
-            systemImage: "trash",
-            destructive: true,
-            group: "",
-            on: false,
-          },
-        ]
-      : []),
   ];
 
   const handleMoreSelect = (id: string) => {
@@ -251,7 +232,6 @@ export function ThreadListSelectionBar(props: {
     else if (id === "regenerate-title") props.onRegenerateTitles();
     else if (id === "mark-unread") props.onMarkUnread();
     else if (id === "archive") props.onArchive();
-    else if (id === "delete") props.onDelete();
     else if (id.startsWith("snooze:")) handleSnoozeSelection(id);
   };
 
@@ -269,7 +249,7 @@ export function ThreadListSelectionBar(props: {
         );
 
   const selectAllLabel = props.allVisibleSelected ? m(msg("Deselect all")) : m(msg("Select all"));
-  const selectAllEnabled = !busy && props.visibleCount > 0;
+  const selectAllEnabled = props.visibleCount > 0;
 
   return (
     <View
@@ -307,17 +287,14 @@ export function ThreadListSelectionBar(props: {
               alignItems: "center",
               justifyContent: "center",
             }}
-            style={{ opacity: busy ? 0.45 : 1 }}
           >
             <Icon name="xmark" size={16} color={theme.icon} />
-            {busy ? null : (
-              <MenuOverlay
-                items={[]}
-                onSelect={NOOP_SELECT}
-                onPress={props.onCancel}
-                accessibilityTitle={m(msg("Cancel selection"))}
-              />
-            )}
+            <MenuOverlay
+              items={[]}
+              onSelect={NOOP_SELECT}
+              onPress={props.onCancel}
+              accessibilityTitle={m(msg("Cancel selection"))}
+            />
           </View>
           <Text
             fontSize={14}
@@ -457,17 +434,16 @@ export function ThreadListSelectionBar(props: {
               justifyContent: "center",
             }}
             style={{
-              background:
-                !busy && moreItems.length > 0 ? theme.secondaryButton : theme.subtleStrong,
+              background: moreItems.length > 0 ? theme.secondaryButton : theme.subtleStrong,
               cornerRadius: 21,
             }}
           >
             <Icon
               name="ellipsis"
               size={18}
-              color={!busy && moreItems.length > 0 ? theme.secondaryButtonForeground : theme.muted}
+              color={moreItems.length > 0 ? theme.secondaryButtonForeground : theme.muted}
             />
-            {!busy && moreItems.length > 0 ? (
+            {moreItems.length > 0 ? (
               <MenuOverlay
                 items={moreItems}
                 accessibilityTitle={m(msg("More actions"))}

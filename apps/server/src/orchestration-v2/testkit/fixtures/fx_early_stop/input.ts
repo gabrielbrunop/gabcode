@@ -2,8 +2,8 @@ import { SIMPLE_PROMPT, TURN_INTERRUPT_PROMPT, type OrchestratorFixtureInput } f
 
 /**
  * Stop right after the prompt, then a follow-up. fx 0.0.13 answers the
- * prompt with stopReason cancelled, and the follow-up runs in the same fx
- * session. Both turns were recorded in one live session, not spliced.
+ * prompt with stopReason cancelled. The follow-up runs in a fresh fx session,
+ * spliced from the live recording's second turn.
  */
 export function fxEarlyStopInput(): OrchestratorFixtureInput {
   return {

@@ -115,7 +115,6 @@ function nativeThreadCreated(projectId: ProjectId, threadId: ThreadId) {
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-    forkedFrom: null,
     createdAt,
     updatedAt: createdAt,
     archivedAt: null,

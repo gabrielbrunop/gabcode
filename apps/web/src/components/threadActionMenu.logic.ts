@@ -8,7 +8,6 @@ export type ThreadActionMenuId =
   | "find"
   | "popout"
   | "new-thread-on-branch"
-  | "turn-into-project"
   | "project-settings"
   | "pin"
   | "unpin"
@@ -34,8 +33,8 @@ export type ThreadActionMenuId =
   | "copy-branch"
   | "copy-thread"
   | "copy-thread-id"
-  | "archive"
-  | "delete";
+  | "forget-memory"
+  | "archive";
 
 /** `group` opens the dialog. `group:<id>` joins that group. `groups` is the submenu itself. */
 export type GroupMenuId = "groups" | "group" | `group:${string}` | "ungroup";
@@ -138,8 +137,6 @@ export interface ThreadActionMenuState {
   /** The thread's machine offers links, this client may move threads, and no move is under way. */
   readonly canContinueElsewhere?: boolean;
   readonly canMoveWorkspace?: boolean;
-  /** A No project thread with its own folder, on a server that can promote it. */
-  readonly canTurnIntoProject?: boolean;
   /** Only for the open thread's menu: elsewhere these shortcuts would act on another thread. */
   readonly shortcutLabel?: (command: KeybindingCommand) => string | null;
 }
@@ -153,8 +150,6 @@ export type SidebarThreadMenuState = Omit<
   "canFind" | "autoSettleEnabled" | "groups" | "supports"
 > & {
   readonly supports: Omit<ThreadActionMenuState["supports"], "autoSettleOptOut">;
-  /** Delete asks first only while the confirm setting is on, so only then does it read Delete…. */
-  readonly confirmsDelete: boolean;
 };
 
 /**
@@ -426,16 +421,7 @@ export function buildSidebarThreadMenuItems(
       ? [
           {
             id: "move-workspace" as const,
-            label: resolve(msg("Move to project…")),
-            disabled: state.isRunning,
-          },
-        ]
-      : []),
-    ...(state.canTurnIntoProject
-      ? [
-          {
-            id: "turn-into-project" as const,
-            label: resolve(msg("Turn into project")),
+            label: resolve(msg("Move to folder…")),
             disabled: state.isRunning,
           },
         ]
@@ -510,16 +496,14 @@ export function buildSidebarThreadMenuItems(
     ],
     [
       {
-        id: "archive",
-        label: resolve(msg({ context: "verb, archive the thread" })`Archive`),
+        id: "forget-memory",
+        label: resolve(msg("Remove from memory…")),
         disabled: state.isRunning,
       },
       {
-        id: "delete",
-        label: state.confirmsDelete
-          ? resolve(msg({ context: "verb, delete the thread" })`Delete…`)
-          : resolve(msg({ context: "verb, delete the thread" })`Delete`),
-        destructive: true,
+        id: "archive",
+        label: resolve(msg({ context: "verb, archive the thread" })`Archive`),
+        disabled: state.isRunning,
       },
     ],
   ]);
@@ -626,7 +610,7 @@ export function buildThreadActionMenuItems(
       ? [
           {
             id: "move-workspace" as const,
-            label: resolve(msg("Move to project…")),
+            label: resolve(msg("Move to folder…")),
             icon: "folder",
             disabled: state.isRunning,
           },
@@ -639,16 +623,6 @@ export function buildThreadActionMenuItems(
             label: resolve(msg("Continue on another machine…")),
             icon: "monitor-up",
             // A move waits for nothing: the server refuses one while a turn runs.
-            disabled: state.isRunning,
-          },
-        ]
-      : []),
-    ...(state.canTurnIntoProject
-      ? [
-          {
-            id: "turn-into-project" as const,
-            label: resolve(msg("Turn into project")),
-            icon: "folder-plus",
             disabled: state.isRunning,
           },
         ]
@@ -688,17 +662,16 @@ export function buildThreadActionMenuItems(
     },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
     {
-      id: "archive",
-      label: resolve(msg("Archive thread")),
-      icon: "archive",
+      id: "forget-memory",
+      label: resolve(msg("Remove from memory…")),
       disabled: state.isRunning,
       separatorBefore: true,
     },
     {
-      id: "delete",
-      label: resolve(msg({ context: "verb, delete the thread" })`Delete`),
-      destructive: true,
-      icon: "trash",
+      id: "archive",
+      label: resolve(msg("Archive thread")),
+      icon: "archive",
+      disabled: state.isRunning,
     },
   ];
   const items = withShortcutDetails(menuItems, state.shortcutLabel);

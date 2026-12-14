@@ -47,7 +47,6 @@ it.effect.each(["sqlite"] as const)(
         worktreePath: null,
         activeProviderThreadId: null,
         lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-        forkedFrom: null,
         createdBy: "user",
         creationSource: "web",
         createdAt: now,
@@ -73,7 +72,6 @@ it.effect.each(["sqlite"] as const)(
         startedAt: null,
         completedAt: null,
         checkpointId: null,
-        contextHandoffId: null,
       };
       const putThread = (value: OrchestrationV2AppThread) =>
         store.apply({

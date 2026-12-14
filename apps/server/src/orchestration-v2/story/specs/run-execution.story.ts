@@ -13,21 +13,6 @@ const messageText = (projection: OrchestrationV2ThreadProjection, id: string) =>
 describe("Spec: Run Execution", () => {
   const story = Story.make({ name: "run-execution" });
 
-  it.effect("routes an attachment-free /compact to native compaction", () => {
-    const t1 = Thread.ref("compact-native");
-    return story(
-      // An empty thread has nothing to compact, so the conversation starts first.
-      Story.runningTurn(t1, "hello"),
-      Story.emit(Provider.turnCompleted(t1)),
-      Story.when(Thread.send(t1, " /compact ")),
-      Story.call(Provider.compactThread, { threadId: t1, text: " /compact " }),
-      Story.succeed(Provider.compactThread),
-      Story.emit(Provider.turnRunning(t1)),
-      Story.emit(Provider.turnCompleted(t1)),
-      Story.runs(t1, ["completed", "completed"]),
-    );
-  });
-
   it.effect("sends a /compact with attachments to the provider as a normal prompt", () => {
     const t1 = Thread.ref("compact-with-attachment");
     const notes = ChatFileAttachment.make({

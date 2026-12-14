@@ -173,7 +173,6 @@ vi.mock("./use-composer-drafts", async () => {
     }),
     replaceComposerDraftAttachments: vi.fn(),
     scheduleUnusedComposerAttachmentCleanup: vi.fn(),
-    setFreshSessionPending: vi.fn(),
     undoComposerDraftMerge: vi.fn(),
     updateComposerDraftSettings: vi.fn(),
     waitForComposerDraftsLoaded: vi.fn(),
@@ -542,42 +541,6 @@ describe("queued task launches", () => {
 
     expect(state.draftText).toBe("Keep this draft separate\nEdited idea");
     expect(state.start).toHaveBeenCalledOnce();
-    expect(remaining()).toEqual([]);
-  });
-});
-
-describe("compaction before a queued send", () => {
-  const compactTurn = {
-    commandId: "command:compact",
-    message: {
-      messageId: "message:compact",
-      role: "user",
-      text: "/compact",
-      attachments: [],
-      idleCompaction: "onReturn",
-    },
-    dispatchMode: "queue",
-  };
-
-  it("queues /compact ahead of the message and resends the same /compact on a retry", async () => {
-    setOperateGrant("secondary", true);
-    const queued = message({ compactBeforeSend: true, dispatchMode: "queue" });
-    await state.manager.enqueue(queued);
-    state.start
-      .mockResolvedValueOnce(AsyncResult.success({}))
-      .mockResolvedValueOnce(AsyncResult.failure(Cause.fail(new Error("Socket is not connected"))));
-    await runDrain();
-    expect(remaining()).toEqual([queued]);
-
-    // A restarted app delivers the persisted message again.
-    state.cleanups.splice(0).forEach((cleanup) => cleanup());
-    await runDrain();
-    expect(state.start.mock.calls.map(([call]) => call.input)).toEqual([
-      expect.objectContaining(compactTurn),
-      expect.objectContaining({ commandId: "command", dispatchMode: "queue" }),
-      expect.objectContaining(compactTurn),
-      expect.objectContaining({ commandId: "command", dispatchMode: "queue" }),
-    ]);
     expect(remaining()).toEqual([]);
   });
 });

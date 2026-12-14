@@ -48,7 +48,7 @@ import { createContext, Fragment, use, useState, type ReactNode } from "react";
 
 import { RelativeTime } from "~/components/RelativeTime";
 import { useSideThreadTrigger } from "~/hooks/useSideThreadTrigger";
-import { openSideThread } from "~/lib/sideChatPane";
+import { openSideThread } from "~/lib/sideThreadPane";
 import { cn } from "~/lib/utils";
 import { requestWorkspaceFocus } from "~/lib/workspaceFocus";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -147,7 +147,7 @@ function focusOpenedPanelThread(parentRef: ScopedThreadRef, childThreadId: Threa
     kind !== null && sideThreadComposer(kind) === "composer"
       ? {
           area: "panel",
-          selector: `[data-side-chat-pane="${CSS.escape(childThreadId)}"] [data-workspace-area="composer"] [contenteditable="true"]`,
+          selector: `[data-side-thread-pane="${CSS.escape(childThreadId)}"] [data-workspace-area="composer"] [contenteditable="true"]`,
         }
       : { area: "panel" },
   );

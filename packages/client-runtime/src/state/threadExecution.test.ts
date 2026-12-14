@@ -63,7 +63,6 @@ function run(id: string, ordinal: number, status: OrchestrationV2RunStatus) {
     startedAt: status === "queued" ? null : now,
     completedAt: null,
     checkpointId: null,
-    contextHandoffId: null,
   };
 }
 

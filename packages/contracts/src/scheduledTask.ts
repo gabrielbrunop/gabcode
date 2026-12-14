@@ -237,11 +237,8 @@ export const ScheduledTaskWebhookEndpoint = Schema.Struct({
 });
 export type ScheduledTaskWebhookEndpoint = typeof ScheduledTaskWebhookEndpoint.Type;
 
-/**
- * Where runs go. One-thread modes launch their thread on the first run and keep it; `fresh_session`
- * starts each later run in a new provider session there.
- */
-export const ScheduledTaskThreadMode = Schema.Literals(["new_thread", "continue", "fresh_session"]);
+/** Where runs go. `continue` launches its thread on the first run and keeps it. */
+export const ScheduledTaskThreadMode = Schema.Literals(["new_thread", "continue"]);
 export type ScheduledTaskThreadMode = typeof ScheduledTaskThreadMode.Type;
 
 /** Servers before thread modes omit it; their bound tasks continue the conversation. */

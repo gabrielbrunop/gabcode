@@ -161,8 +161,6 @@ thread's rows, composer keys, and JS and UI frames.
   the app's main thread and can delay UI frame callbacks even before touch-down. Disabling
   post-gesture stabilization reduces this overhead, and Instruments stacks can identify the
   snapshots that remain. Treat simulator frame gaps around automated gestures accordingly.
-- A side chat is seeded with one exchange, since an empty one shows a placeholder rather than a
-  timeline and would never count as content.
 - `--soak <n>` repeats the switch cases and samples the Hermes heap after each one, with growth
   per iteration after warm-up and per case. Each sample follows a full Hermes `gc()`. Soak with
   `--build release`: the dev build grows about 5 MB an iteration with no leak, all of it the

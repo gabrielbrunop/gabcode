@@ -56,7 +56,6 @@ function makeThread(input: {
       relationshipToParent: null,
       rootThreadId: threadId,
     },
-    forkedFrom: null,
     createdAt: input.now,
     updatedAt: input.now,
     archivedAt: null,

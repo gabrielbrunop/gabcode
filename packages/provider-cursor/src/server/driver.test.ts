@@ -24,10 +24,6 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Deferred from "effect/Deferred";
 
-import {
-  DEFAULT_HANDOFF_TOKEN_CAP,
-  handoffBudget,
-} from "@t3tools/provider-core/server/handoffBudget";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
 import { CursorDriver } from "./driver.ts";
@@ -186,7 +182,7 @@ it.layer(layerTest)("CursorDriver", (it) => {
       }),
   );
 
-  it.effect("budgets handoffs for the SDK model across catalog refreshes and option changes", () =>
+  it.effect("reports the SDK model window across catalog refreshes and option changes", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const workspace = yield* fileSystem.makeTempDirectoryScoped({ prefix: "cursor-window-" });
@@ -306,7 +302,6 @@ it.layer(layerTest)("CursorDriver", (it) => {
             worktreePath: null,
             activeProviderThreadId: providerThread.id,
             lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-            forkedFrom: null,
             createdAt: now,
             updatedAt: now,
             archivedAt: null,
@@ -328,18 +323,7 @@ it.layer(layerTest)("CursorDriver", (it) => {
           Stream.runDrain,
         );
         const window = runtime.getModelContextWindow?.(modelSelection);
-        return {
-          model: sentModels.at(-1),
-          window,
-          allowance: handoffBudget({
-            tokenCap: DEFAULT_HANDOFF_TOKEN_CAP,
-            userText: "Continue.",
-            attachments: [],
-            providerThread,
-            nativeContextEstimate: 400_000,
-            modelContextWindow: window,
-          }),
-        };
+        return { model: sentModels.at(-1), window };
       });
       const beforeCatalog = yield* startTurn("1m");
       yield* Deferred.succeed(catalog, [
@@ -386,22 +370,18 @@ it.layer(layerTest)("CursorDriver", (it) => {
         beforeCatalog: {
           model: { id: "claude-opus-5-5", params: [{ id: "context", value: "1m" }] },
           window: 1_000_000,
-          allowance: 64_000,
         },
         catalogDefault: {
           model: { id: "claude-opus-5-5", params: [{ id: "context", value: "1m" }] },
           window: 1_000_000,
-          allowance: 64_000,
         },
         explicitWindow: {
           model: { id: "claude-opus-5-5", params: [{ id: "context", value: "500k" }] },
           window: 500_000,
-          allowance: 0,
         },
         unknownWindow: {
           model: { id: "claude-opus-5-5", params: [{ id: "context", value: "max" }] },
           window: undefined,
-          allowance: 0,
         },
         retainedDefault: catalogDefault,
       });

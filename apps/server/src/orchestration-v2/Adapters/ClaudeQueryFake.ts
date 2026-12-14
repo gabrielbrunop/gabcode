@@ -507,7 +507,6 @@ export interface FakeClaudeQueryOptions {
   readonly onRenameSession?: QueryHook<string>;
   readonly onStopTask?: QueryHook<string>;
   readonly onBackgroundTasks?: QueryHook<string, boolean>;
-  readonly onForkSession?: ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerShape["forkSession"];
   readonly mcp?: Partial<
     Pick<
       ClaudeAdapterV2.ClaudeAgentSdkQuerySession,
@@ -600,7 +599,6 @@ export interface FakeClaudeQueryController {
   readonly renames: () => ReadonlyArray<string>;
   readonly stoppedTaskIds: () => ReadonlyArray<string>;
   readonly closeCount: () => number;
-  readonly forkCalls: () => ReadonlyArray<ClaudeAdapterV2.ClaudeAgentSdkSessionForkInput>;
 }
 
 type StreamEntry =
@@ -656,7 +654,6 @@ export const makeFakeClaudeQueryRunner = Effect.fn("ClaudeQueryFake.make")(funct
   const permissionModeWrites: Array<PermissionMode> = [];
   const renames: Array<string> = [];
   const stoppedTaskIds: Array<string> = [];
-  const forkCalls: Array<ClaudeAdapterV2.ClaudeAgentSdkSessionForkInput> = [];
   let interruptCount = 0;
   let closes = 0;
   let callbackCounter = 0;
@@ -829,7 +826,6 @@ export const makeFakeClaudeQueryRunner = Effect.fn("ClaudeQueryFake.make")(funct
     renames: () => renames.slice(),
     stoppedTaskIds: () => stoppedTaskIds.slice(),
     closeCount: () => closes,
-    forkCalls: () => forkCalls.slice(),
   };
 
   const runner: ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerShape = {
@@ -953,14 +949,6 @@ export const makeFakeClaudeQueryRunner = Effect.fn("ClaudeQueryFake.make")(funct
       };
       return querySession;
     }),
-    forkSession: (input) =>
-      Effect.sync(() => {
-        forkCalls.push(input);
-      }).pipe(
-        Effect.andThen(
-          options.onForkSession?.(input) ?? Effect.die("ClaudeQueryFake: unexpected forkSession"),
-        ),
-      ),
     subagentLaunchToolUseId: options.subagentLaunchToolUseId ?? (() => Effect.succeed(null)),
     subagentModel: options.subagentModel ?? (() => Effect.succeed(null)),
     assertComplete: Effect.void,

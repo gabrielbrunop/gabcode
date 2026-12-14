@@ -4,13 +4,11 @@ import { OrchestrationV2ProviderTurnTokenUsage } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { formatContextWindowCompactionMessage } from "../components/chat/compaction.logic";
 import * as DateTime from "effect/DateTime";
-import { ContextTransferId, ProviderThreadId, RunId, ThreadId } from "@t3tools/contracts";
-import { makeThreadProjectionFixture } from "../test-fixtures";
+import { ProviderThreadId } from "@t3tools/contracts";
 import { formatContextWindowTokens } from "./contextWindow";
 import {
   deriveLatestContextWindowSnapshot,
   latestProviderTurnTokenUsage,
-  shouldOfferResumeCompaction,
 } from "@t3tools/client-runtime/state/context-window";
 
 const decodeTokenUsage = Schema.decodeSync(OrchestrationV2ProviderTurnTokenUsage);
@@ -122,61 +120,6 @@ describe("latestProviderTurnTokenUsage", () => {
       usage(90_000, "2026-06-20T09:00:00.000Z"),
     ]);
     expect(latest?.usedTokens).toBe(300_000);
-  });
-
-  const sourceUsage = {
-    usedTokens: 513_000,
-    maxTokens: 1_000_000,
-    promptCacheTtlMs: 5 * 60_000,
-    updatedAt: "2026-10-19T12:00:00.000Z",
-  };
-  function forkProjection() {
-    const projection = makeThreadProjectionFixture();
-    const sourceThreadId = ThreadId.make("parent");
-    const runId = RunId.make("fork-point");
-    return {
-      thread: {
-        ...projection.thread,
-        forkedFrom: { type: "run" as const, threadId: sourceThreadId, runId },
-      },
-      contextTransfers: [
-        {
-          id: ContextTransferId.make("fork-transfer"),
-          type: "fork" as const,
-          sourceThreadId,
-          targetThreadId: projection.thread.id,
-          sourcePoint: { threadId: sourceThreadId, runId },
-          basePoint: null,
-          sourceProviderInstanceId: projection.thread.modelSelection.instanceId,
-          sourceTokenUsage: sourceUsage,
-          targetProviderInstanceId: null,
-          targetRunId: null,
-          status: "pending" as const,
-          resolution: null,
-          createdBy: "user" as const,
-          error: null,
-          createdAt: projection.updatedAt,
-          updatedAt: projection.updatedAt,
-          consumedAt: null,
-        },
-      ],
-    };
-  }
-
-  it("keeps fork-point context and its cache expiry before the fork reports usage", () => {
-    const usage = latestProviderTurnTokenUsage([], forkProjection());
-    expect(usage).toEqual(sourceUsage);
-    const snapshot = deriveLatestContextWindowSnapshot([], usage);
-    expect(snapshot?.usedTokens).toBe(513_000);
-    expect(
-      shouldOfferResumeCompaction({
-        provider: "claudeAgent",
-        usedTokens: snapshot?.usedTokens,
-        updatedAt: snapshot?.updatedAt,
-        promptCacheTtlMs: usage?.promptCacheTtlMs,
-        now: "2026-10-19T12:06:00.000Z",
-      }),
-    ).toBe(true);
   });
 });
 

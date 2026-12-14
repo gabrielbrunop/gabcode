@@ -163,7 +163,6 @@ vi.mock("../../state/threads", () => ({
       [
         "archive",
         "unarchive",
-        "delete",
         "settle",
         "unsettle",
         "snooze",
@@ -203,8 +202,6 @@ vi.mock("../../state/threads", () => ({
   },
 }));
 
-import { appAtomRegistry } from "../../state/atom-registry";
-import { composerDraftsAtom } from "../../state/use-composer-drafts";
 import { dismissThreadUndoNotice, readThreadUndoNotice } from "./thread-undo-notice";
 import { useThreadListActions } from "./useThreadListActions";
 
@@ -271,28 +268,6 @@ describe("thread list operation permissions", () => {
     );
 
     expect(state.requests).toEqual([]);
-  });
-
-  it("rechecks permission after a retained delete confirmation, then clears the draft", async () => {
-    const draft = { text: "unsent", attachments: [] };
-    appAtomRegistry.set(composerDraftsAtom, { "primary:thread": draft, "primary:other": draft });
-    useThreadListActions().confirmDeleteThread(makeThread());
-    const confirm = state.dialogs[0]?.onConfirm;
-    expect(confirm).toBeTypeOf("function");
-    state.scopes.get(primaryEnvironmentId)!.clear();
-
-    await confirm!();
-
-    expect(state.requests).toEqual([]);
-    expect(Object.keys(appAtomRegistry.get(composerDraftsAtom))).toContain("primary:thread");
-
-    state.scopes.get(primaryEnvironmentId)!.add(AuthOrchestrationOperateScope);
-    const deleted = new Promise<void>((resolve) => (state.onArchivedRefresh = resolve));
-    confirm!();
-    await deleted;
-
-    expect(state.requests).toEqual([expect.objectContaining({ action: "delete" })]);
-    expect(Object.keys(appAtomRegistry.get(composerDraftsAtom))).toEqual(["primary:other"]);
   });
 });
 
@@ -562,86 +537,6 @@ describe("bulk thread actions", () => {
     ).toEqual(["a:m", "b:n"]);
   });
 
-  it("confirms bulk delete, rechecks permissions, clears drafts, and reports deleted keys", async () => {
-    const actions = useThreadListActions();
-    const first = makeThread({ id: ThreadId.make("d-1"), title: "One" });
-    const second = makeThread({
-      id: ThreadId.make("d-2"),
-      environmentId: otherEnvironmentId,
-      title: "Two",
-    });
-    const draft = { text: "unsent", attachments: [] };
-    appAtomRegistry.set(composerDraftsAtom, {
-      "primary:d-1": draft,
-      "other:d-2": draft,
-      "primary:keep": draft,
-    });
-
-    // Grant both environments when the dialog opens, then revoke one before confirming once.
-    state.scopes.get(otherEnvironmentId)!.add(AuthOrchestrationOperateScope);
-    let resolvePartialSettled: ((keys: ReadonlySet<string>) => void) | undefined;
-    const partialSettled = new Promise<ReadonlySet<string>>((resolve) => {
-      resolvePartialSettled = resolve;
-    });
-    let partialDeleted: ReadonlySet<string> | undefined;
-    actions.confirmDeleteThreads(
-      [first, second],
-      (keys) => {
-        partialDeleted = keys;
-      },
-      (keys) => resolvePartialSettled?.(keys),
-    );
-    const firstDialog = state.dialogs.at(-1);
-    expect(firstDialog?.onConfirm).toBeTypeOf("function");
-
-    state.scopes.get(otherEnvironmentId)!.clear();
-    firstDialog!.onConfirm();
-    const firstDeletedKeys = await partialSettled;
-    expect(state.requests.map(({ action, input }) => `${action}:${input.threadId}`)).toEqual([
-      "delete:d-1",
-    ]);
-    expect([...firstDeletedKeys]).toEqual(["primary:d-1"]);
-    expect([...(partialDeleted ?? [])]).toEqual(["primary:d-1"]);
-    expect(Object.keys(appAtomRegistry.get(composerDraftsAtom)).toSorted()).toEqual([
-      "other:d-2",
-      "primary:keep",
-    ]);
-
-    // All-denied confirmation releases the guard so a fresh confirmation dialog can retry.
-    state.requests = [];
-    const retryTarget = makeThread({ id: ThreadId.make("d-3"), title: "Three" });
-    appAtomRegistry.set(composerDraftsAtom, {
-      "primary:d-3": draft,
-      "primary:keep": draft,
-    });
-    let resolveDeniedSettled: ((keys: ReadonlySet<string>) => void) | undefined;
-    const deniedSettled = new Promise<ReadonlySet<string>>((resolve) => {
-      resolveDeniedSettled = resolve;
-    });
-    actions.confirmDeleteThreads([retryTarget], undefined, (keys) => resolveDeniedSettled?.(keys));
-    const deniedDialog = state.dialogs.at(-1);
-    state.scopes.get(primaryEnvironmentId)!.clear();
-    deniedDialog!.onConfirm();
-    expect([...(await deniedSettled)]).toEqual([]);
-    expect(state.requests).toEqual([]);
-
-    state.scopes.get(primaryEnvironmentId)!.add(AuthOrchestrationOperateScope);
-    let resolveRetrySettled: ((keys: ReadonlySet<string>) => void) | undefined;
-    const retrySettled = new Promise<ReadonlySet<string>>((resolve) => {
-      resolveRetrySettled = resolve;
-    });
-    actions.confirmDeleteThreads([retryTarget], undefined, (keys) => resolveRetrySettled?.(keys));
-    const retryDialog = state.dialogs.at(-1);
-    expect(retryDialog).not.toBe(deniedDialog);
-    retryDialog!.onConfirm();
-    const retryDeletedKeys = await retrySettled;
-    expect(state.requests.map(({ action, input }) => `${action}:${input.threadId}`)).toEqual([
-      "delete:d-3",
-    ]);
-    expect([...retryDeletedKeys]).toEqual(["primary:d-3"]);
-    expect(Object.keys(appAtomRegistry.get(composerDraftsAtom))).toEqual(["primary:keep"]);
-  });
-
   it("restores prior unexpired snooze timestamps when undoing bulk snooze", async () => {
     const actions = useThreadListActions();
     const priorSnooze = "2099-01-01T08:00:00.000Z";
@@ -826,30 +721,5 @@ describe("bulk thread actions", () => {
     state.failedAction = "markUnread";
     expect(await actions.markThreadsUnread([allowed])).toBe(0);
     expect(state.alerts.at(-1)?.title).toBe("Could not mark thread unread");
-  });
-
-  it("ignores concurrent bulk delete while confirmation or deletion is in flight", async () => {
-    const actions = useThreadListActions();
-    const first = makeThread({ id: ThreadId.make("dup-1"), title: "One" });
-
-    let settledCount = 0;
-    actions.confirmDeleteThreads([first], undefined, () => {
-      settledCount += 1;
-    });
-    expect(state.dialogs).toHaveLength(1);
-
-    // Second invocation while first dialog is open is ignored without opening another dialog.
-    actions.confirmDeleteThreads([first], undefined, () => {
-      settledCount += 1;
-    });
-    expect(state.dialogs).toHaveLength(1);
-    expect(settledCount).toBe(1);
-
-    // Cancelling releases the guard so a subsequent delete opens cleanly.
-    state.dialogs[0]?.onCancel?.();
-    expect(settledCount).toBe(2);
-
-    actions.confirmDeleteThreads([first]);
-    expect(state.dialogs).toHaveLength(2);
   });
 });

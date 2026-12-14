@@ -116,7 +116,6 @@ export const make = (input: {
       const newProviderThread = (
         threadId: ThreadId,
         at: DateTime.Utc,
-        forkedFrom: OrchestrationV2ProviderThread["forkedFrom"],
       ): OrchestrationV2ProviderThread => ({
         id: providerThreadIdOf(threadId),
         driver,
@@ -126,15 +125,13 @@ export const make = (input: {
         ownerNodeId: null,
         nativeThreadRef: {
           driver,
-          nativeId: `native:${forkedFrom === null ? "" : "fork:"}${instanceId}:${threadId}`,
+          nativeId: `native:${instanceId}:${threadId}`,
           strength: "strong",
         },
         nativeConversationHeadRef: null,
         status: "idle",
         firstRunOrdinal: null,
         lastRunOrdinal: null,
-        handoffIds: [],
-        forkedFrom,
         createdAt: at,
         updatedAt: at,
       });
@@ -184,7 +181,7 @@ export const make = (input: {
         },
         supportsRestartSteerReceipts: () => driver === "codex",
         events: Stream.fromQueue(events),
-        ensureThread: ({ threadId }) => Effect.succeed(newProviderThread(threadId, now, null)),
+        ensureThread: ({ threadId }) => Effect.succeed(newProviderThread(threadId, now)),
         resumeThread: Effect.fn("Story.StubAdapter.resumeThread")(function* ({ providerThread }) {
           if (input.config.scriptResumeThread) {
             yield* calls.suspend("resumeThread", {
@@ -217,17 +214,6 @@ export const make = (input: {
             cwd: turn.runtimePolicy.cwd,
             providerThreadId: turn.providerThread.id,
             raw: turn,
-          });
-          rememberTurn(turn, startedAt);
-        }),
-        compactThread: Effect.fn("Story.StubAdapter.compactThread")(function* (turn) {
-          const startedAt = yield* DateTime.now;
-          yield* calls.suspend("compactThread", {
-            ...base,
-            threadId: turn.threadId,
-            runId: turn.runId,
-            text: turn.message.text,
-            providerThreadId: turn.providerThread.id,
           });
           rememberTurn(turn, startedAt);
         }),
@@ -282,42 +268,6 @@ export const make = (input: {
             .suspend("unloadThread", { ...threadOf(providerThread), archive })
             .pipe(Effect.asVoid),
         readThreadSnapshot: () => Effect.die("readThreadSnapshot is not stubbed"),
-        rollbackThread: (rollback) =>
-          calls
-            .suspend("rollbackThread", {
-              ...threadOf(rollback.providerThread),
-              target: rollback.target,
-              turnCount: rollback.providerThreadTurns.length,
-            })
-            .pipe(
-              Effect.map(
-                (snapshot) =>
-                  snapshot ?? {
-                    providerThread: rollback.providerThread,
-                    messages: [],
-                    runtimeRequests: [],
-                  },
-              ),
-            ),
-        forkThread: Effect.fn("Story.StubAdapter.forkThread")(function* (fork) {
-          const forkedAt = yield* DateTime.now;
-          const forked = yield* calls.suspend("forkThread", {
-            ...base,
-            threadId: fork.targetThreadId,
-            sourceProviderThreadId: fork.sourceProviderThread.id,
-            sourceTurnOrdinal: fork.sourceProviderTurns?.find(
-              (turn) => turn.id === fork.providerTurnId,
-            )?.ordinal,
-            sourceTurnOrdinals: (fork.sourceProviderTurns ?? []).map((turn) => turn.ordinal),
-          });
-          return (
-            forked ??
-            newProviderThread(fork.targetThreadId, forkedAt, {
-              providerThreadId: fork.sourceProviderThread.id,
-              ...(fork.providerTurnId === undefined ? {} : { providerTurnId: fork.providerTurnId }),
-            })
-          );
-        }),
       };
     }),
   };

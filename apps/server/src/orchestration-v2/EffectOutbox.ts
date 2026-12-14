@@ -105,9 +105,8 @@ export const OrchestrationEffectRequestV2 = Schema.Union([
     answers: Schema.optional(ProviderUserInputAnswers),
   }),
   Schema.Struct({
-    type: Schema.Literal("provider-thread.rollback"),
+    type: Schema.Literal("thread.rewind"),
     restoreFiles: Schema.optional(Schema.Boolean),
-    providerThreadId: ProviderThreadId,
     checkpointId: CheckpointId,
     scopeId: CheckpointScopeId,
   }),
@@ -150,7 +149,7 @@ export type OrchestrationEffectRequestV2 = typeof OrchestrationEffectRequestV2.T
 export const REPLAY_SAFE_EFFECT_TYPES_AFTER_PROCESS_LOSS = [
   "provider-runtime.continue",
   "provider-session.detach",
-  "provider-thread.rollback",
+  "thread.rewind",
   "checkpoint.capture",
   "scheduled-tasks.cleanup",
   "terminal.cleanup",
@@ -396,7 +395,7 @@ export const layer: Layer.Layer<EffectOutboxV2, never, SqlClient.SqlClient> = La
             -- A conversation-only rewind touches no files, and a capture that commits after it
             -- finds its run rolled back and discards itself.
             AND NOT (
-              candidate.effect_type = 'provider-thread.rollback'
+              candidate.effect_type = 'thread.rewind'
               AND COALESCE(json_extract(candidate.payload_json, '$.restoreFiles'), 1) = 0
               AND active.effect_type = 'checkpoint.capture'
             )

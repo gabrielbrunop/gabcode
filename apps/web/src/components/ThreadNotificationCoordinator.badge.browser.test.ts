@@ -171,7 +171,6 @@ function toV2ThreadShell(input: typeof thread) {
       parentThreadId: null,
       relationshipToParent: null,
     },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "web",
     latestRunId: latestTurn.turnId,

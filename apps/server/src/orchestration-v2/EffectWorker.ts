@@ -573,11 +573,10 @@ export const layerExecutor: Layer.Layer<
                 ),
               );
           }
-          case "provider-thread.rollback":
+          case "thread.rewind":
             return checkpointRollback
               .execute({
                 threadId: effect.threadId,
-                providerThreadId: effect.request.providerThreadId,
                 checkpointId: effect.request.checkpointId,
                 scopeId: effect.request.scopeId,
                 requestId: effect.commandId,
@@ -691,9 +690,7 @@ export const layerExecutor: Layer.Layer<
               // Another message or answer may share the file, or a stale queued edit may restore it.
               const referenced = new Set(
                 request.skipReferenced
-                  ? yield* projectionStore.getThreadAttachmentIds(effect.threadId, {
-                      includeShownByLiveFork: true,
-                    })
+                  ? yield* projectionStore.getThreadAttachmentIds(effect.threadId)
                   : [],
               );
               yield* resourceCleanup.cleanupAttachments(

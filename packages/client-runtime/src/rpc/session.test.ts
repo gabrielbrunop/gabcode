@@ -1342,7 +1342,6 @@ describe("RpcSessionFactory", () => {
         const compacted = compactProviderModelCapabilities(fullProviders);
         const initialSettings = {
           ...DEFAULT_SERVER_SETTINGS,
-          idleCompaction: "onReturn" as const,
         };
         const { factory, sockets } = yield* makeFactory({
           keybindingsOverridesOnly: true,

@@ -55,8 +55,9 @@ export function assertPiSettledTokenUsage(
       });
     }
   }
+  // Each run has its own provider thread, so turns are not listed in transcript order.
   const turns = projectionFor(result, transcript.scenario).providerTurns;
-  assert.deepEqual(
+  assert.sameDeepMembers(
     turns.map((turn) => {
       const { updatedAt: _updatedAt, ...tokenUsage } = turn.tokenUsage ?? { updatedAt: "" };
       return tokenUsage;

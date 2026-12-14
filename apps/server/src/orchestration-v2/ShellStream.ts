@@ -378,7 +378,7 @@ export function omitIdleSubagentShells(
 /**
  * Opted-in snapshots keep the 25 newest settled top-level threads (and ties) and count the rest per
  * project in `olderSettled`; clients page them with `getOlderSettledThreads`. Older rows stay while
- * pinned, snoozed, live, above a kept subagent, side chat or subagent parent, or the parent of a
+ * pinned, snoozed, live, above a kept subagent or subagent parent, or the parent of a
  * task in a linked environment, so walks over shell rows and other environments' tasks find them.
  */
 export function omitOlderSettledShells(input: {
@@ -427,7 +427,7 @@ function selectSubscriberThreads(
     (entry) => !options.omitIdleSubagents || entry.mayBeLive || entry.hasRemoteTasks,
   );
   const ancestorIds = hiddenChildAncestorIds(
-    index.filter((entry) => keptSubagentIds.has(entry.id) || entry.lineage.sideChat === true),
+    index.filter((entry) => keptSubagentIds.has(entry.id)),
   );
   const beforeMs = facts.olderSettledBeforeMs;
   const ids = index.flatMap((entry) =>

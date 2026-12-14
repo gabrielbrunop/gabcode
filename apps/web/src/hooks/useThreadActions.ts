@@ -1,78 +1,42 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import {
-  parseScopedThreadKey,
-  scopeProjectRef,
-  scopeThreadRef,
-  scopedThreadKey,
-} from "@t3tools/client-runtime/environment";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { scopeProjectRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { canSnooze, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import {
   AuthOrchestrationOperateScope,
-  AuthSourceControlWriteScope,
   EnvironmentAuthorizationError,
   EnvironmentId,
   type ScopedThreadRef,
   ThreadId,
-  sessionGrantsScope,
 } from "@t3tools/contracts";
-import { resolveWorktreeCleanup } from "@t3tools/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
 import { msg } from "gt-react";
 import { useRouter } from "@tanstack/react-router";
 
-import { getFallbackThreadIdAfterDelete, pinOrderKeyBetween } from "../components/Sidebar.logic";
-import { useComposerDraftStore } from "../composerDraftStore";
-import { environmentSession, readEnvironmentScope } from "../state/session";
-import { appAtomRegistry } from "../rpc/atomRegistry";
-import { environmentServerConfigsAtom } from "../state/server";
-import { isScratchProject } from "@t3tools/client-runtime/state/projects";
-import { orchestrationEnvironment } from "../state/orchestration";
-import { projectEnvironment } from "../state/projects";
+import { pinOrderKeyBetween } from "../components/Sidebar.logic";
+import { readEnvironmentScope } from "../state/session";
 import { threadEnvironment } from "../state/threads";
-import { vcsEnvironment } from "../state/vcs";
 import { useNewThreadHandler } from "./useHandleNewThread";
-import {
-  readArchivedProject,
-  readArchivedProjects,
-  readArchivedThreadShell,
-  readArchivedThreadShells,
-  refreshArchivedThreadsForEnvironment,
-} from "../lib/archivedThreadsState";
-import { releaseComposerDraftUploads } from "../lib/composerDraftUploads";
+import { refreshArchivedThreadsForEnvironment } from "../lib/archivedThreadsState";
 import { announce } from "../lib/announce";
 import { m } from "../i18n/messages";
 import { readLocalApi } from "../localApi";
 import {
-  readDelegatedUnderParent,
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
-  readEnvironmentThreadRefs,
-  readProject,
-  readProjects,
   readThreadShell,
   readThreadShells,
   waitForThreadShell,
 } from "../state/entities";
 import { useUiStateStore } from "../uiStateStore";
-import { useDiffPanelStore } from "../diffPanelStore";
-import { usePreviewMiniPlayerStore } from "../previewMiniPlayerStore";
-import { clearThreadPreviewState } from "../previewStateStore";
-import { useRightPanelStore } from "../rightPanelStore";
-import { useTerminalUiStateStore } from "../terminalUiStateStore";
-import { removeThreadDetailsExpanded } from "../threadDetailsExpandedStore";
 import { buildThreadRouteParams, resolveThreadRouteRef } from "../threadRoutes";
-import { formatWorktreePathForDisplay, getOrphanedWorktreePathForThread } from "../worktreeCleanup";
-import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { useClientSettings } from "./useSettings";
 import * as ThreadUndo from "@t3tools/client-runtime/state/thread-undo";
 import { showThreadUndoNotice } from "./showThreadUndoNotice";
 import { useAtomCommand } from "../state/use-atom-command";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
-import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 
 export class ThreadArchiveBlockedError extends Schema.TaggedError<ThreadArchiveBlockedError>()(
   "ThreadArchiveBlockedError",
@@ -212,20 +176,6 @@ async function requestThreadUnpinConfirmation(input: {
   return settlePromise(() => confirm(input.message));
 }
 
-export async function navigateAfterThreadDeletion(navigate: () => Promise<void>) {
-  const result = await settlePromise(navigate);
-  if (result._tag === "Failure") {
-    const error = squashAtomCommandFailure(result);
-    toastManager.add(
-      stackedThreadToast({
-        type: "error",
-        title: m(msg("Thread deleted, but navigation failed")),
-        description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
-      }),
-    );
-  }
-}
-
 function useMarkThreadUnread() {
   const markThreadUnreadMutation = useAtomCommand(threadEnvironment.markUnread, {
     reportFailure: false,
@@ -266,28 +216,6 @@ function expireThreadUndos(target: ScopedThreadRef, kinds: readonly string[]) {
   for (const kind of kinds) ThreadUndo.invalidate(kind, scopedThreadKey(target));
 }
 
-function clearDeletedThreadPanelState(ref: ScopedThreadRef) {
-  clearThreadPreviewState(ref);
-  useRightPanelStore.getState().removeThread(ref);
-  useDiffPanelStore.getState().removeThread(ref);
-  usePreviewMiniPlayerStore.getState().removeThread(ref);
-  removeThreadDetailsExpanded(ref);
-}
-
-/** A No project thread that already has its own folder, on a server that can promote it. */
-export function canTurnThreadIntoProject(threadRef: ScopedThreadRef): boolean {
-  const thread = readThreadShell(threadRef);
-  const config = appAtomRegistry.get(environmentServerConfigsAtom).get(threadRef.environmentId);
-  if (!thread?.worktreePath || config?.environment.capabilities.threadProjectFromScratch !== true) {
-    return false;
-  }
-  const project = readProject({
-    environmentId: threadRef.environmentId,
-    projectId: thread.projectId,
-  });
-  return project !== null && isScratchProject(project, config.scratchWorkspaceRoot);
-}
-
 function threadOperationFailure(target: ScopedThreadRef) {
   return readEnvironmentScope(target.environmentId, AuthOrchestrationOperateScope)
     ? null
@@ -306,9 +234,6 @@ export function useThreadActions() {
     reportFailure: false,
   });
   const unarchiveThreadMutation = useOrchestrationCommand(threadEnvironment.unarchive, {
-    reportFailure: false,
-  });
-  const deleteThreadMutation = useOrchestrationCommand(threadEnvironment.delete, {
     reportFailure: false,
   });
   const settleThreadMutation = useOrchestrationCommand(
@@ -347,42 +272,7 @@ export function useThreadActions() {
     threadTriagePermitted,
   );
   const markThreadUnread = useMarkThreadUnread();
-  const createProjectFromThread = useAtomCommand(projectEnvironment.createFromThread, {
-    reportFailure: false,
-  });
-  const stopThreadSession = useOrchestrationCommand(threadEnvironment.stopSession);
-  const removeWorktree = useAtomCommand(vcsEnvironment.removeWorktree, {
-    reportFailure: false,
-  });
-  const loadSessionState = useAtomQueryRunner(environmentSession.sessionStateAtom, {
-    reportFailure: false,
-  });
-  const loadWorktreeThreadIds = useAtomQueryRunner(orchestrationEnvironment.worktreeThreadIds, {
-    reportFailure: false,
-    refresh: true,
-  });
-  const loadThreadFamily = useAtomQueryRunner(orchestrationEnvironment.threadFamily, {
-    reportFailure: false,
-    refresh: true,
-  });
-  const loadArchivedShellSnapshot = useAtomQueryRunner(
-    orchestrationEnvironment.archivedShellSnapshot,
-    {
-      reportFailure: false,
-      refresh: true,
-    },
-  );
-  const refreshVcsStatus = useAtomCommand(vcsEnvironment.refreshStatus, {
-    reportFailure: false,
-  });
-  const sidebarThreadSortOrder = useClientSettings((settings) => settings.sidebarThreadSortOrder);
-  const confirmThreadDelete = useClientSettings((settings) => settings.confirmThreadDelete);
   const confirmThreadUnpin = useClientSettings((settings) => settings.confirmThreadUnpin);
-  const clearComposerDraftForThread = useComposerDraftStore((store) => store.clearDraftThread);
-  const clearProjectDraftThreadById = useComposerDraftStore(
-    (store) => store.clearProjectDraftThreadById,
-  );
-  const clearTerminalUiState = useTerminalUiStateStore((state) => state.clearTerminalUiState);
   const markThreadVisited = useUiStateStore((state) => state.markThreadVisited);
   const router = useRouter();
   const handleNewThread = useNewThreadHandler();
@@ -486,374 +376,6 @@ export function useThreadActions() {
     }
 
     return archiveResult;
-  };
-
-  const deleteThread = async (
-    target: ScopedThreadRef,
-    opts: { deletedThreadKeys?: ReadonlySet<string> } = {},
-  ) => {
-    const permissionFailure = threadOperationFailure(target);
-    if (permissionFailure) return permissionFailure;
-    const liveResolved = resolveThreadTarget(target);
-    const archivedThread = liveResolved === null ? readArchivedThreadShell(target) : null;
-    const resolved =
-      liveResolved ?? (archivedThread ? { thread: archivedThread, threadRef: target } : null);
-    if (!resolved) {
-      let threads = readEnvironmentThreadRefs(target.environmentId).flatMap((ref) => {
-        const shell = readThreadShell(ref);
-        return shell === null ? [] : [{ id: shell.id, lineage: shell.lineage }];
-      });
-      if (
-        appAtomRegistry.get(environmentServerConfigsAtom).get(target.environmentId)
-          ?.shellThreadFamilies
-      ) {
-        const family = await loadThreadFamily({
-          environmentId: target.environmentId,
-          input: { threadId: target.threadId },
-        });
-        if (family._tag === "Success") threads = [...family.value.threads];
-      }
-      const result = await deleteThreadMutation({
-        environmentId: target.environmentId,
-        input: { threadId: target.threadId },
-      });
-      if (result._tag === "Success") {
-        for (const ref of [
-          target,
-          ...threads
-            .filter(
-              (entry) =>
-                entry.lineage.sideChat === true && entry.lineage.parentThreadId === target.threadId,
-            )
-            .map((entry) => scopeThreadRef(target.environmentId, entry.id)),
-        ]) {
-          releaseComposerDraftUploads(ref);
-          clearComposerDraftForThread(ref);
-          removeThreadDetailsExpanded(ref);
-        }
-        expireThreadUndos(target, [...LIST_PLACEMENT_UNDO_KINDS, "archive"]);
-        refreshArchivedThreadsForEnvironment(target.environmentId);
-        clearTerminalUiState(target);
-        clearDeletedThreadPanelState(target);
-      }
-      return result;
-    }
-    const { thread, threadRef } = resolved;
-    const threads = readEnvironmentThreadRefs(threadRef.environmentId).flatMap((ref) => {
-      const shell = readThreadShell(ref);
-      return shell === null ? [] : [shell];
-    });
-    const archivedThreads =
-      archivedThread !== null ? readArchivedThreadShells(threadRef.environmentId) : [];
-    const liveThreadIds = new Set(threads.map((entry) => entry.id));
-    const knownThreads = [
-      ...threads,
-      ...archivedThreads.filter((entry) => !liveThreadIds.has(entry.id)),
-    ];
-    const threadProject =
-      readProject({
-        environmentId: threadRef.environmentId,
-        projectId: thread.projectId,
-      }) ??
-      (archivedThread !== null
-        ? readArchivedProject({
-            environmentId: threadRef.environmentId,
-            projectId: thread.projectId,
-          })
-        : null);
-    const deletedIds =
-      opts.deletedThreadKeys && opts.deletedThreadKeys.size > 0
-        ? new Set<ThreadId>(
-            [...opts.deletedThreadKeys].flatMap((threadKey) => {
-              const ref = parseScopedThreadKey(threadKey);
-              return ref && ref.environmentId === threadRef.environmentId ? [ref.threadId] : [];
-            }),
-          )
-        : undefined;
-    const environmentConfig = appAtomRegistry
-      .get(environmentServerConfigsAtom)
-      .get(threadRef.environmentId);
-    const family =
-      environmentConfig?.shellThreadFamilies === true && thread.worktreePath !== null
-        ? await loadThreadFamily({
-            environmentId: threadRef.environmentId,
-            input: { threadId: threadRef.threadId },
-          })
-        : null;
-    const entries =
-      family?._tag === "Success" ? [...knownThreads, ...family.value.threads] : knownThreads;
-    const removedIds = new Set<ThreadId>(deletedIds);
-    const visited = new Set<ThreadId>([threadRef.threadId, ...removedIds]);
-    // Mirror Orchestrator.liveDeletionCascadeIds: side chats and subagents cascade.
-    for (const parentId of visited) {
-      for (const { id, lineage } of entries) {
-        if (lineage.parentThreadId !== parentId) continue;
-        if (lineage.sideChat === true || lineage.relationshipToParent === "subagent") {
-          visited.add(id);
-          removedIds.add(id);
-        }
-      }
-    }
-    const survivingThreads = knownThreads.filter(
-      (entry) => entry.id === threadRef.threadId || !removedIds.has(entry.id),
-    );
-    const readSurvivingLiveThreads = () =>
-      readEnvironmentThreadRefs(threadRef.environmentId).flatMap((ref) => {
-        const shell = readThreadShell(ref);
-        return shell === null || shell.id === threadRef.threadId || removedIds.has(shell.id)
-          ? []
-          : [shell];
-      });
-    const findOrphanedWorktreePath = async (
-      candidates: ReadonlyArray<Pick<typeof thread, "id" | "worktreePath">>,
-    ) => {
-      const liveProjects = readProjects().filter(
-        (project) => project.environmentId === threadRef.environmentId,
-      );
-      const archivedProjects =
-        archivedThread !== null ? readArchivedProjects(threadRef.environmentId) : [];
-      const knownProjects = [...liveProjects, ...archivedProjects];
-      const worktreePath = getOrphanedWorktreePathForThread(
-        candidates,
-        threadRef.threadId,
-        knownProjects,
-      );
-      if (worktreePath === null) {
-        return null;
-      }
-      // A shell that leaves idle subagent children out cannot prove nobody else uses the
-      // worktree, so the server's list decides. A failed read keeps the worktree.
-      if (environmentConfig?.shellThreadFamilies === true) {
-        const occupants = await loadWorktreeThreadIds({
-          environmentId: threadRef.environmentId,
-          input: { worktreePath },
-        });
-        return occupants._tag === "Success" &&
-          !occupants.value.threadIds.some(
-            (threadId) => threadId !== threadRef.threadId && !removedIds.has(threadId),
-          )
-          ? worktreePath
-          : null;
-      }
-      // Without worktreeThreadIds, deleting an archived thread must re-check a fresh
-      // archived snapshot so a concurrent archive on another client keeps its checkout.
-      if (archivedThread === null) {
-        return worktreePath;
-      }
-      const freshArchived = await loadArchivedShellSnapshot({
-        environmentId: threadRef.environmentId,
-        input: {},
-      });
-      if (freshArchived._tag !== "Success") {
-        return null;
-      }
-      const survivingFreshArchived = freshArchived.value.threads.filter(
-        (entry) => entry.id !== threadRef.threadId && !removedIds.has(entry.id),
-      );
-      const currentLiveProjects = readProjects().filter(
-        (project) => project.environmentId === threadRef.environmentId,
-      );
-      return getOrphanedWorktreePathForThread(
-        [...candidates, ...readSurvivingLiveThreads(), ...survivingFreshArchived],
-        threadRef.threadId,
-        [...knownProjects, ...currentLiveProjects, ...freshArchived.value.projects],
-      );
-    };
-    const orphanedWorktreePath = await findOrphanedWorktreePath(survivingThreads);
-    const displayWorktreePath = orphanedWorktreePath
-      ? formatWorktreePathForDisplay(orphanedWorktreePath)
-      : null;
-    const localApi = readLocalApi();
-    let canDeleteWorktree = false;
-    if (
-      orphanedWorktreePath !== null &&
-      threadProject !== null &&
-      !isScratchProject(threadProject, environmentConfig?.scratchWorkspaceRoot) &&
-      localApi
-    ) {
-      const sessionResult = await loadSessionState(threadRef.environmentId);
-      const permissionFailure = threadOperationFailure(threadRef);
-      if (permissionFailure) return permissionFailure;
-      canDeleteWorktree =
-        sessionResult._tag === "Success" &&
-        sessionGrantsScope(sessionResult.value, AuthSourceControlWriteScope);
-    }
-    let shouldDeleteWorktree = false;
-    const environmentSettings = environmentConfig?.settings;
-    const automaticWorktreeCleanup = environmentSettings
-      ? resolveWorktreeCleanup(environmentSettings, thread.projectId).worktreeOnDelete
-      : false;
-    if (canDeleteWorktree && localApi && !automaticWorktreeCleanup) {
-      const confirmationResult = await settlePromise(() =>
-        localApi.dialogs.confirm(
-          [
-            m(msg("This thread is the only one linked to this worktree:")),
-            displayWorktreePath ?? orphanedWorktreePath,
-            "",
-            m(msg("Delete the worktree too?")),
-          ].join("\n"),
-          { variant: "destructive" },
-        ),
-      );
-      if (confirmationResult._tag === "Failure") {
-        return confirmationResult;
-      }
-      shouldDeleteWorktree = confirmationResult.value;
-    }
-
-    if (thread.runtime !== null) {
-      await stopThreadSession({
-        environmentId: threadRef.environmentId,
-        input: { threadId: threadRef.threadId },
-      });
-    }
-
-    const deletedThreadIds = deletedIds ?? new Set<ThreadId>();
-    const currentRouteThreadRef = getCurrentRouteThreadRef();
-    const shouldNavigateToFallback =
-      currentRouteThreadRef?.threadId === threadRef.threadId &&
-      currentRouteThreadRef.environmentId === threadRef.environmentId;
-    const fallbackThreadId = getFallbackThreadIdAfterDelete({
-      threads,
-      deletedThreadId: threadRef.threadId,
-      deletedThreadIds,
-      sortOrder: sidebarThreadSortOrder,
-      now: new Date().toISOString(),
-      delegatedUnderParent: readDelegatedUnderParent(),
-    });
-    let navigatedDuringDelete = false;
-    // The missing-thread redirect and the index draft replace this entry; any other history
-    // action while the delete is pending is the user's own choice, which must win.
-    const stopWatchingHistory = router.history.subscribe(({ action }) => {
-      if (action.type !== "REPLACE") navigatedDuringDelete = true;
-    });
-    const deleteResult = await deleteThreadMutation({
-      environmentId: threadRef.environmentId,
-      input: { threadId: threadRef.threadId },
-    }).finally(stopWatchingHistory);
-    if (deleteResult._tag === "Failure") {
-      return deleteResult;
-    }
-    expireThreadUndos(threadRef, [...LIST_PLACEMENT_UNDO_KINDS, "archive"]);
-    refreshArchivedThreadsForEnvironment(threadRef.environmentId);
-    releaseComposerDraftUploads(threadRef);
-    clearComposerDraftForThread(threadRef);
-    // The server deletes the thread's side chats with it.
-    const cleanedSideChats = new Set<ThreadId>();
-    for (const entry of entries) {
-      if (
-        entry.lineage.sideChat !== true ||
-        entry.lineage.parentThreadId !== threadRef.threadId ||
-        cleanedSideChats.has(entry.id)
-      ) {
-        continue;
-      }
-      cleanedSideChats.add(entry.id);
-      const sideChatRef = scopeThreadRef(threadRef.environmentId, entry.id);
-      releaseComposerDraftUploads(sideChatRef);
-      clearComposerDraftForThread(sideChatRef);
-      removeThreadDetailsExpanded(sideChatRef);
-    }
-    clearProjectDraftThreadById(
-      scopeProjectRef(threadRef.environmentId, thread.projectId),
-      threadRef,
-    );
-    clearTerminalUiState(threadRef);
-    clearDeletedThreadPanelState(threadRef);
-
-    if (shouldNavigateToFallback && !navigatedDuringDelete) {
-      const fallbackThread = fallbackThreadId
-        ? readThreadShell(scopeThreadRef(threadRef.environmentId, fallbackThreadId))
-        : null;
-      await navigateAfterThreadDeletion(() =>
-        fallbackThread
-          ? router.navigate({
-              to: "/$environmentId/$threadId",
-              params: buildThreadRouteParams(
-                scopeThreadRef(fallbackThread.environmentId, fallbackThread.id),
-              ),
-              replace: true,
-            })
-          : router.navigate({ to: "/", replace: true }),
-      );
-    }
-
-    if (!shouldDeleteWorktree || !orphanedWorktreePath || !threadProject) {
-      return deleteResult;
-    }
-    // Another thread may have joined the worktree while the confirmation was open.
-    const survivingLiveThreads = readSurvivingLiveThreads();
-    const survivingArchivedThreads =
-      archivedThread !== null
-        ? readArchivedThreadShells(threadRef.environmentId).filter(
-            (shell) => shell.id !== threadRef.threadId && !removedIds.has(shell.id),
-          )
-        : [];
-    const stillOrphaned = await findOrphanedWorktreePath([
-      { id: threadRef.threadId, worktreePath: orphanedWorktreePath },
-      ...survivingLiveThreads,
-      ...survivingArchivedThreads,
-    ]);
-    if (stillOrphaned === null) {
-      return deleteResult;
-    }
-
-    const removeResult = readEnvironmentScope(threadRef.environmentId, AuthSourceControlWriteScope)
-      ? await removeWorktree({
-          environmentId: threadRef.environmentId,
-          input: {
-            cwd: threadProject.workspaceRoot,
-            path: orphanedWorktreePath,
-            force: true,
-          },
-        })
-      : AsyncResult.failure(
-          Cause.fail(
-            new EnvironmentAuthorizationError({
-              message: m(msg("This connection can no longer remove worktrees.")),
-              requiredScope: AuthSourceControlWriteScope,
-            }),
-          ),
-        );
-    const refreshResult =
-      removeResult._tag === "Success"
-        ? await refreshVcsStatus({
-            environmentId: threadRef.environmentId,
-            input: { cwd: threadProject.workspaceRoot },
-          })
-        : null;
-    const cleanupFailure =
-      removeResult._tag === "Failure"
-        ? removeResult
-        : refreshResult?._tag === "Failure"
-          ? refreshResult
-          : null;
-    if (cleanupFailure) {
-      const removalFailed = removeResult._tag === "Failure";
-      const error = squashAtomCommandFailure(cleanupFailure);
-      const message = thrownErrorMessage(error, m) ?? m(msg("An error occurred."));
-      console.error("Worktree cleanup failed after thread deletion", {
-        threadId: threadRef.threadId,
-        projectCwd: threadProject.workspaceRoot,
-        worktreePath: orphanedWorktreePath,
-        error,
-      });
-      toastManager.add(
-        stackedThreadToast({
-          type: "error",
-          title: removalFailed
-            ? m(msg("Failed to delete worktree"))
-            : m(msg("Worktree deleted, but Git status refresh failed")),
-          description: removalFailed
-            ? m(
-                msg`Could not remove ${{ path: displayWorktreePath ?? orphanedWorktreePath }}. ${{ message }}`,
-              )
-            : message,
-        }),
-      );
-      // Cleanup has its own toast; reporting its failure would falsely imply deletion failed.
-    }
-    return deleteResult;
   };
 
   const unsettleThread = async (target: ScopedThreadRef, restoreUnsettledAt?: string | null) => {
@@ -1170,42 +692,9 @@ export function useThreadActions() {
     );
   };
 
-  const confirmAndDeleteThread = async (target: ScopedThreadRef, knownTitle?: string) => {
-    const permissionFailure = threadOperationFailure(target);
-    if (permissionFailure) return permissionFailure;
-    const localApi = readLocalApi();
-    const resolved = resolveThreadTarget(target);
-
-    if (confirmThreadDelete && localApi) {
-      const title =
-        resolved?.thread.title ?? knownTitle ?? readArchivedThreadShell(target)?.title ?? null;
-      const confirmationResult = await settlePromise(() =>
-        localApi.dialogs.confirm(
-          [
-            title === null
-              ? m(msg('Delete thread "this thread"?'))
-              : m(msg`Delete thread "${{ title }}"?`),
-            m(msg("This permanently clears conversation history for this thread.")),
-          ].join("\n"),
-          { variant: "destructive" },
-        ),
-      );
-      if (confirmationResult._tag === "Failure") {
-        return confirmationResult;
-      }
-      if (!confirmationResult.value) {
-        return AsyncResult.success(undefined);
-      }
-    }
-
-    return deleteThread(target);
-  };
-
   return {
     archiveThread,
     unarchiveThread,
-    deleteThread,
-    confirmAndDeleteThread,
     settleThread,
     unsettleThread,
     snoozeThread,
@@ -1218,10 +707,5 @@ export function useThreadActions() {
     reorderActiveThread,
     markThreadUnread,
     setThreadAutoSettle,
-    turnThreadIntoProject: (target: ScopedThreadRef) =>
-      createProjectFromThread({
-        environmentId: target.environmentId,
-        input: { threadId: target.threadId },
-      }),
   };
 }

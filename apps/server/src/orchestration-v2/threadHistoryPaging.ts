@@ -1218,11 +1218,6 @@ function messagesForBoundedProjection(
   for (const checkpoint of projection.checkpoints) {
     if (checkpoint.runId !== null) latestAssistantRunIds.add(String(checkpoint.runId));
   }
-  for (const handoff of projection.contextHandoffs) {
-    if (handoff.summaryMessageId !== null) {
-      retainedMessageIds.add(String(handoff.summaryMessageId));
-    }
-  }
   for (const run of projection.runs) {
     if (run.delegatedCompletion?.delivery?.messageId !== undefined) {
       retainedMessageIds.add(String(run.delegatedCompletion.delivery.messageId));
@@ -1365,9 +1360,6 @@ export function buildBoundedThreadProjection(input: {
     plans: input.projection.plans.filter(
       (plan) => plan.status === "active" || plan.id === latestTodoList?.id,
     ),
-    contextHandoffs: input.projection.contextHandoffs.filter(
-      (handoff) => handoff.status === "pending" || handoff.status === "ready",
-    ),
   };
   const latestLocalTurnOrdinal = computeLatestLocalTurnOrdinal(input.projection.turnItems);
 
@@ -1420,9 +1412,6 @@ export function buildBoundedThreadProjection(input: {
       item.type === "proposed_plan" || item.type === "todo_list" ? [String(item.planId)] : [],
     ),
   );
-  const visibleHandoffIds = new Set(
-    turnItems.flatMap((item) => (item.type === "handoff" ? [String(item.contextHandoffId)] : [])),
-  );
   const plans = input.projection.plans
     .filter(
       (plan) =>
@@ -1437,23 +1426,9 @@ export function buildBoundedThreadProjection(input: {
           ? { ...plan, markdown: "", detailInTurnItem: true as const }
           : { ...plan, explanation: undefined, detailInTurnItem: true as const },
     );
-  const contextHandoffs = input.projection.contextHandoffs
-    .filter(
-      (handoff) =>
-        handoff.status === "pending" ||
-        handoff.status === "ready" ||
-        visibleHandoffIds.has(String(handoff.id)),
-    )
-    .map((handoff) =>
-      handoff.status === "pending" || handoff.status === "ready"
-        ? handoff
-        : { ...handoff, summaryText: "", detailInTurnItem: true as const },
-    );
-
   const projection = {
     ...controlProjection,
     plans,
-    contextHandoffs,
     messages: messagesForBoundedProjection(
       controlProjection,
       turnItems,

@@ -155,7 +155,6 @@ function makeThread(threadId: ThreadId, now: DateTime.Utc): OrchestrationV2AppTh
       relationshipToParent: null,
       rootThreadId: threadId,
     },
-    forkedFrom: null,
     createdAt: now,
     updatedAt: now,
     archivedAt: null,
@@ -377,8 +376,6 @@ it.effect("commits other threads' writes ahead of a thread's queued provider sna
           status: "idle",
           firstRunOrdinal: 1,
           lastRunOrdinal: 1,
-          handoffIds: [],
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
         },
@@ -643,8 +640,6 @@ it.effect.each([false])("groups shutdown commits with rollback=%s", (fail) => {
             status: i === 1 || i === 32 ? "idle" : "active",
             firstRunOrdinal: null,
             lastRunOrdinal: null,
-            handoffIds: [],
-            forkedFrom: null,
             createdAt: now,
             updatedAt: now,
           },
@@ -963,7 +958,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
         startedAt: now,
         completedAt: now,
         checkpointId: null,
-        contextHandoffId: null,
       };
       const runEvent = (id: string, payload: OrchestrationV2Run): OrchestrationV2DomainEvent => ({
         id: EventId.make(id),
@@ -1402,7 +1396,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
               targetProviderInstanceId: providerInstanceId,
               targetRunId: null,
               status: "consumed",
-              resolution: null,
               createdBy: "agent",
               error: null,
               createdAt: now,
@@ -1429,8 +1422,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
               status: "idle",
               firstRunOrdinal: 1,
               lastRunOrdinal: 1,
-              handoffIds: [],
-              forkedFrom: null,
               createdAt: now,
               updatedAt: now,
             },
@@ -1452,7 +1443,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
               targetProviderInstanceId: providerInstanceId,
               targetRunId: null,
               status: "consumed",
-              resolution: null,
               createdBy: "system",
               error: null,
               createdAt: now,
@@ -1673,7 +1663,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
         startedAt: null,
         completedAt: null,
         checkpointId: null,
-        contextHandoffId: null,
       };
       yield* eventSink.write({
         events: [
@@ -1804,7 +1793,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
         startedAt: now,
         completedAt: null,
         checkpointId: null,
-        contextHandoffId: null,
       };
       yield* eventSink.write({
         events: [
@@ -1912,7 +1900,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
         startedAt: now,
         completedAt: now,
         checkpointId: null,
-        contextHandoffId: null,
       };
       const baseProviderThread = {
         id: providerThreadId,
@@ -1927,7 +1914,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
         firstRunOrdinal: 1,
         lastRunOrdinal: 1,
         handoffIds: [] as const,
-        forkedFrom: null,
         pendingBackgroundTasks: [
           { taskId: "bg-owner", description: "sleep 20", kind: "command" as const },
         ],
@@ -2396,8 +2382,7 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
           commandId,
           threadId,
           request: {
-            type: "provider-thread.rollback",
-            providerThreadId: ProviderThreadId.make("provider-thread:foundation-retry-order"),
+            type: "thread.rewind",
             checkpointId: CheckpointId.make("checkpoint:foundation-retry-order"),
             scopeId: CheckpointScopeId.make("scope:foundation-retry-order"),
           },
@@ -2442,7 +2427,7 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
 
       yield* outbox.cancelUnsettled({
         threadId,
-        effectTypes: ["provider-thread.rollback"],
+        effectTypes: ["thread.rewind"],
         reason: "Test cleanup.",
       });
       const unblocked = yield* outbox.claimNext({ workerId });
@@ -3018,7 +3003,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
               startedAt: null,
               completedAt: null,
               checkpointId: null,
-              contextHandoffId: null,
             },
           },
         ],
@@ -3080,8 +3064,8 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
           parentThreadId: parentId,
           relationshipToParent: "subagent",
           rootThreadId: parentId,
+          parentNodeId: subagentId,
         },
-        forkedFrom: { type: "node", nodeId: subagentId },
       };
       const node = (input: {
         readonly id: NodeId;
@@ -3137,7 +3121,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
               startedAt: now,
               completedAt: now,
               checkpointId: null,
-              contextHandoffId: null,
             },
           },
           {
@@ -3313,8 +3296,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
           status: "active" as const,
           firstRunOrdinal: 1,
           lastRunOrdinal: 1,
-          handoffIds: [],
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
         },
@@ -3342,7 +3323,6 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
           startedAt: now,
           completedAt: now,
           checkpointId: null,
-          contextHandoffId: null,
         },
       } satisfies OrchestrationV2DomainEvent;
       const items = Array.from({ length: 151 }, (_, index) => ({

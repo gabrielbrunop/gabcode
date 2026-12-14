@@ -1369,10 +1369,10 @@ const attachClient = Effect.fn("serverMetrics.attachClient")(function* (
         dispatchMode: { type: "start_immediately" },
       }),
     rpc: client,
-    /** Archives or deletes a thread the way the sidebar does. */
-    retire: (type: "thread.archive" | "thread.delete", threadId: string, commandId: string) =>
+    /** Archives a thread the way the sidebar does. */
+    archive: (threadId: string, commandId: string) =>
       client["orchestration.dispatchCommand"]({
-        type,
+        type: "thread.archive",
         commandId: CommandId.make(commandId),
         threadId: ThreadId.make(threadId),
       }),
@@ -2022,8 +2022,7 @@ const runOnce = Effect.fn("serverMetrics.runOnce")(function* (options: RunOption
               scope = yield* clientScope;
               client = yield* connect(threads).pipe(Scope.provide(scope));
               yield* forge.advanceRemote;
-              yield* client.retire("thread.archive", oldest, `bench-archive-${turn}`);
-              yield* client.retire("thread.delete", oldest, `bench-delete-${turn}`);
+              yield* client.archive(oldest, `bench-archive-${turn}`);
             }
             // Round robin, so two soaks send the same turns to the same threads.
             const threadId = threads[turn % threads.length];

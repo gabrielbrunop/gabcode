@@ -197,7 +197,7 @@ describe("searchThreadList", () => {
   });
 });
 
-it("filters out subagents, remote delegates, side chats, workflow steps, archived, and departed threads", () => {
+it("filters out subagents, remote delegates, workflow steps, archived, and departed threads", () => {
   const listedLineage = {
     rootThreadId: ThreadId.make("root"),
     parentThreadId: null,
@@ -213,16 +213,6 @@ it("filters out subagents, remote delegates, side chats, workflow steps, archive
         rootThreadId: ThreadId.make("root"),
         parentThreadId: ThreadId.make("root"),
         relationshipToParent: "subagent" as const,
-      },
-    },
-    {
-      id: "side-chat",
-      archivedAt: null,
-      lineage: {
-        rootThreadId: ThreadId.make("root"),
-        parentThreadId: ThreadId.make("root"),
-        relationshipToParent: "fork" as const,
-        sideChat: true,
       },
     },
     {

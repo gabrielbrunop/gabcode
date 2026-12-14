@@ -33,6 +33,7 @@ import * as WorktreeSetupTracker from "../../project/WorktreeSetupTracker.ts";
 import * as ProviderInstanceRegistry from "../../provider/ProviderInstanceRegistry.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import * as TextGeneration from "../../textGeneration/TextGeneration.ts";
+import * as Memory from "../../gabcode/memory/Memory.ts";
 import * as VcsDriverRegistry from "../../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../../vcs/VcsProcess.ts";
 import { ThreadWorktreeRestore } from "../../workspace/restoreMissingWorktree.ts";
@@ -363,6 +364,11 @@ export function layerWithRegistry<Error>(
       Layer.provide(Layer.merge(RuntimeLayer.layerEventSink, ProjectionStore.layer)),
     ),
     Layer.mock(TextGeneration.TextGeneration)(options.textGeneration ?? {}),
+    // Replays recorded the provider's prompts without GabCode's memory; memory has its own tests.
+    Layer.mock(Memory.Memory)({
+      ingest: () => Effect.void,
+      prepareTurn: () => Effect.succeed({ text: "", viewBytes: 0, recentBytes: 0 }),
+    }),
     Layer.mock(ThreadWorktreeRestore)({
       restore: () => Effect.void,
       restoreLeased: () => Effect.void,

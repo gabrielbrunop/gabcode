@@ -26,7 +26,6 @@ import {
 import {
   AUTH_PROBE_TIMEOUT_MS,
   buildServerProvider,
-  COMPACT_SLASH_COMMAND,
   isCommandMissingCause,
   parseCliVersionResult,
   buildSelectOptionDescriptor,
@@ -90,8 +89,6 @@ const snapshot = (
     enabled: settings.enabled,
     checkedAt,
     models: kiroModels(settings, listed, agents),
-    // `/compact` runs `_kiro/session/compact`; see kiroCompactSession.
-    slashCommands: [COMPACT_SLASH_COMMAND],
     probe,
   });
 

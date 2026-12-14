@@ -40,11 +40,9 @@ describe("thread title context", () => {
         createdBy: "agent",
         creationSource: "server",
       },
-      { role: "user", text: "/compact" },
       { role: "user", text: "Merge it when green." },
     ]);
     expect(result.message).not.toContain("Delegated task");
-    expect(result.message).not.toContain("/compact");
     expect(
       formatThreadTitleContext([
         {

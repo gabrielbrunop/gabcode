@@ -150,7 +150,7 @@ describe("buildThreadActionItems", () => {
     expect(build()).toBe(build());
   });
 
-  it("hides subagent threads and delegated tasks but keeps forks", () => {
+  it("hides subagent threads and delegated tasks", () => {
     const parentId = ThreadId.make("parent");
     const delegatedId = ThreadId.make("delegated");
     const items = buildThreadActionItems({
@@ -174,25 +174,13 @@ describe("buildThreadActionItems", () => {
             relationshipToParent: "subagent",
           },
         }),
-        makeThread({
-          id: ThreadId.make("fork"),
-          title: "Fork",
-          lineage: {
-            rootThreadId: parentId,
-            parentThreadId: parentId,
-            relationshipToParent: "fork",
-          },
-        }),
       ],
       projectByKey: new Map(),
       icon: null,
       runThread: async () => undefined,
     });
 
-    expect(items.map((item) => item.value).toSorted()).toEqual([
-      "thread:environment-local:fork",
-      "thread:environment-local:parent",
-    ]);
+    expect(items.map((item) => item.value)).toEqual(["thread:environment-local:parent"]);
   });
 
   it("ranks word-start title matches above newer mid-word matches", () => {

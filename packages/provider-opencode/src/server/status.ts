@@ -29,7 +29,6 @@ import {
 } from "@t3tools/provider-core/server/compatibility";
 import {
   buildServerProvider,
-  COMPACT_SLASH_COMMAND,
   nonEmptyTrimmed,
   providerModelsFromSettings,
   type ServerProviderDraft,
@@ -463,8 +462,8 @@ export function openCodeSkillsToServerProviderSkills(
 export function openCodeCommandsToServerProviderSlashCommands(
   input: OpenCodeRuntime.OpenCodeInventory["commands"],
 ): ReadonlyArray<ServerProviderSlashCommand> {
-  const commands: ServerProviderSlashCommand[] = [COMPACT_SLASH_COMMAND];
-  const names = new Set([COMPACT_SLASH_COMMAND.name]);
+  const commands: ServerProviderSlashCommand[] = [];
+  const names = new Set<string>();
   for (const command of input ?? []) {
     const name = trimOptional(command.name);
     if (!name || names.has(name) || command.source === "skill") continue;
@@ -887,8 +886,8 @@ export function openCode2SkillsToServerProviderSkills(
 export function openCode2CommandsToServerProviderSlashCommands(
   commands: OpenCode2Workspace["commands"],
 ): ReadonlyArray<ServerProviderSlashCommand> {
-  const slashCommands: ServerProviderSlashCommand[] = [COMPACT_SLASH_COMMAND];
-  const names = new Set([COMPACT_SLASH_COMMAND.name]);
+  const slashCommands: ServerProviderSlashCommand[] = [];
+  const names = new Set<string>();
   for (const command of commands) {
     const name = trimOptional(command.name);
     if (!name || names.has(name)) continue;
@@ -970,7 +969,7 @@ const checkOpenCode2 = Effect.fn("checkOpenCode2")(function* (
         settings.customModels,
         DEFAULT_OPENCODE_MODEL_CAPABILITIES,
       ),
-      slashCommands: [COMPACT_SLASH_COMMAND],
+      slashCommands: [],
       probe: probe("error", "OpenCode could not load its model list."),
     });
   }
@@ -986,7 +985,7 @@ const checkOpenCode2 = Effect.fn("checkOpenCode2")(function* (
     enabled: true,
     checkedAt,
     models: openCode2ProviderModels(settings, result.value),
-    slashCommands: [COMPACT_SLASH_COMMAND],
+    slashCommands: [],
     probe:
       result.value.length > 0
         ? probe("ready", openCode2ReadyMessage(version, result.value.length))

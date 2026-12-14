@@ -6,8 +6,8 @@ export const KIRO_MODEL_SWITCH_TARGET = "claude-sonnet-4.5";
 
 /**
  * One turn, then the user picks another Kiro model for the same thread. The
- * live session must switch in place (`session/set_config_option` on `model`)
- * even though Kiro never listed `model` in its `session/new` result.
+ * next run's fresh session must still set it (`session/set_config_option` on
+ * `model`) even though Kiro never listed `model` in its `session/new` result.
  */
 export function kiroModelSwitchInput(): OrchestratorFixtureInput {
   return {

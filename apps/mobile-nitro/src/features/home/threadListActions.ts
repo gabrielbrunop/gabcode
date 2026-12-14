@@ -19,7 +19,6 @@ import { msg, part, plural } from "gt-i18n";
 
 import { m } from "../../i18n/messages.ts";
 import { readPreferences } from "../../state/preferences.ts";
-import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { environmentSession, readEnvironmentScope } from "../../state/server.ts";
 import {
@@ -39,28 +38,26 @@ import {
   steadyShellsHoldingEnvironmentIdsAtom,
   threadEnvironment,
 } from "../../state/threads.ts";
-import { alert, chooseOption, confirm, impactHaptic, pickDate, prompt } from "../../ui/uikit.ts";
+import { alert, chooseOption, impactHaptic, pickDate, prompt } from "../../ui/uikit.ts";
 import { showThreadUndoNotice } from "./threadUndoNotice.ts";
 
 // apps/mobile's useThreadListActions, as plain functions: Nitro's list rows call them from
 // native menus and swipes, outside React.
 
 type Thread = EnvironmentThreadShell;
-type ListAction = "archive" | "delete" | "settle" | "unsettle";
+type ListAction = "archive" | "settle" | "unsettle";
 
 const threadKey = (thread: Pick<Thread, "environmentId" | "id">) =>
   `${thread.environmentId}:${thread.id}`;
 
 const ACTION_FAILURE_TITLES: Record<ListAction, string> = {
   archive: msg("Could not archive thread"),
-  delete: msg("Could not delete thread"),
   settle: msg("Could not settle thread"),
   unsettle: msg("Could not un-settle thread"),
 };
 
 const ACTION_FAILURES: Record<ListAction, string> = {
   archive: msg("The thread could not be archived."),
-  delete: msg("The thread could not be deleted."),
   settle: msg("The thread could not be settled."),
   unsettle: msg("The thread could not be un-settled."),
 };
@@ -172,11 +169,7 @@ async function executeAction(
           })
         : await runAtomCommand(
             appAtomRegistry,
-            action === "settle"
-              ? threadEnvironment.settle
-              : action === "archive"
-                ? threadEnvironment.archive
-                : threadEnvironment.delete,
+            action === "settle" ? threadEnvironment.settle : threadEnvironment.archive,
             target,
             { reportFailure: false },
           );
@@ -185,7 +178,7 @@ async function executeAction(
       return false;
     }
     options.onSucceeded?.(result.value);
-    if (action === "archive" || action === "delete") {
+    if (action === "archive") {
       for (const kind of ["settle", "snooze", "pin"]) ThreadUndo.invalidate(kind, key);
     }
     return true;
@@ -344,20 +337,6 @@ function offerBulkUndo(
 
 export function archiveThread(thread: Thread) {
   return executeAction("archive", liveThread(thread));
-}
-
-export async function confirmDeleteThread(thread: Thread) {
-  const live = liveThread(thread);
-  if (!checkPermission(live, m(ACTION_FAILURE_TITLES.delete))) return false;
-  const confirmed = await confirm({
-    title: m(msg("Delete thread?")),
-    message: m(
-      msg`“${{ title: live.title }}” will be permanently deleted, including its terminal history.`,
-    ),
-    confirmText: m(msg({ context: "verb, confirms deleting a thread" })`Delete`),
-    destructive: true,
-  });
-  return confirmed && executeAction("delete", live);
 }
 
 export async function settleThread(input: Thread) {
@@ -719,22 +698,6 @@ export function markThreadUnread(thread: Thread) {
     { environmentId: thread.environmentId, input: { threadId: thread.id } },
     { reportFailure: false },
   );
-}
-
-/** apps/mobile's turnThreadIntoProject: promotes a No project thread's folder to a project. */
-export async function turnThreadIntoProject(thread: Thread) {
-  const title = m(msg("Could not turn thread into a project"));
-  if (!checkPermission(thread, title)) return;
-  impactHaptic();
-  const result = await runAtomCommand(
-    appAtomRegistry,
-    projectEnvironment.createFromThread,
-    { environmentId: thread.environmentId, input: { threadId: thread.id } },
-    { reportFailure: false },
-  );
-  if (result._tag === "Failure" && !Cause.hasInterruptsOnly(result.cause)) {
-    alert(title, failureText(result.cause, m(msg("Try again."))));
-  }
 }
 
 /** Dismisses a row's Woke badge by visiting the thread at the time it woke. */
@@ -1536,103 +1499,4 @@ export async function archiveThreads(inputThreads: ReadonlyArray<Thread>): Promi
     );
   }
   return succeededCount;
-}
-
-let bulkDeleteInFlight = false;
-
-export async function confirmDeleteThreads(
-  inputThreads: ReadonlyArray<Thread>,
-): Promise<ReadonlySet<string>> {
-  if (bulkDeleteInFlight) return new Set();
-  const targets = deduplicateLiveThreads(inputThreads);
-  if (targets.length === 0) return new Set();
-  if (!targets.every((thread) => hasPermission(thread))) {
-    alert(m(ACTION_FAILURE_TITLES.delete), m(msg("This connection cannot change threads.")));
-    return new Set();
-  }
-  bulkDeleteInFlight = true;
-  try {
-    const count = targets.length;
-    const only = count === 1 ? targets[0]! : null;
-    const confirmed = await confirm({
-      title:
-        only !== null
-          ? m(msg("Delete thread?"))
-          : m(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Delete ${{ count }} thread?`,
-                  other: part`Delete ${{ count }} threads?`,
-                },
-              )}`,
-            ),
-      message:
-        only !== null
-          ? m(
-              msg`“${{ title: only.title }}” will be permanently deleted, including its terminal history.`,
-            )
-          : m(
-              msg`${plural(
-                { count },
-                {
-                  one: part`This ${{ count }} thread will be permanently deleted, including its terminal history.`,
-                  other: part`These ${{ count }} threads will be permanently deleted, including their terminal history.`,
-                },
-              )}`,
-            ),
-      confirmText: m(msg({ context: "verb, confirms deleting a thread" })`Delete`),
-      destructive: true,
-    });
-    if (!confirmed) return new Set();
-    const liveTargets = deduplicateLiveThreads(targets);
-    const failures: string[] = [];
-    const permitted: Thread[] = [];
-    for (const thread of liveTargets) {
-      if (!hasPermission(thread)) {
-        failures.push(m(msg("This connection cannot change threads.")));
-        continue;
-      }
-      permitted.push(thread);
-    }
-    if (permitted.length > 0) impactHaptic();
-    const deletedKeys = new Set<string>();
-    await Promise.all(
-      permitted.map(async (thread) => {
-        const key = threadKey(thread);
-        const result = await runAtomCommand(
-          appAtomRegistry,
-          threadEnvironment.delete,
-          { environmentId: thread.environmentId, input: { threadId: thread.id } },
-          { reportFailure: false },
-        );
-        if (result._tag === "Failure") {
-          failures.push(failureText(result.cause, m(ACTION_FAILURES.delete)));
-          return;
-        }
-        for (const kind of ["settle", "snooze", "pin"]) ThreadUndo.invalidate(kind, key);
-        deletedKeys.add(key);
-      }),
-    );
-    if (failures.length > 0) {
-      const failureCount = failures.length;
-      alert(
-        failureCount === 1
-          ? m(ACTION_FAILURE_TITLES.delete)
-          : m(
-              msg`${plural(
-                { count: failureCount },
-                {
-                  one: part`Could not delete ${{ count: failureCount }} thread`,
-                  other: part`Could not delete ${{ count: failureCount }} threads`,
-                },
-              )}`,
-            ),
-        failures[0]!,
-      );
-    }
-    return deletedKeys;
-  } finally {
-    bulkDeleteInFlight = false;
-  }
 }

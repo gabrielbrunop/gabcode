@@ -109,7 +109,6 @@ function makeProjection(visibleTurnItems: OrchestrationV2ProjectedTurnItem[]) {
         relationshipToParent: null,
         rootThreadId: THREAD,
       },
-      forkedFrom: null,
       createdBy: "user",
       creationSource: "web",
       createdAt: NOW,
@@ -132,7 +131,6 @@ function makeProjection(visibleTurnItems: OrchestrationV2ProjectedTurnItem[]) {
     turnItems: visibleTurnItems.map((row) => row.item),
     checkpointScopes: [],
     checkpoints: [],
-    contextHandoffs: [],
     contextTransfers: [],
     visibleTurnItems,
     updatedAt: NOW,
@@ -552,21 +550,6 @@ describe("threadHistoryPaging", () => {
         kind: "proposed_plan",
         markdown: "p".repeat(2_097_152),
       })),
-      contextHandoffs: Array.from({ length: 120 }, (_, index) => ({
-        id: `handoff-${index}`,
-        threadId: THREAD,
-        targetRunId: "run-1",
-        fromProviderThreadIds: [],
-        toProviderThreadId: "provider-thread-1",
-        coveredRunOrdinals: { from: 1, to: 1 },
-        strategy: "manual_context",
-        status: "superseded",
-        summaryMessageId: null,
-        summaryText: "h".repeat(2_097_152),
-        createdByProviderInstanceId: null,
-        createdAt: NOW,
-        updatedAt: NOW,
-      })),
     } as unknown as typeof projection;
 
     const bounded = buildBoundedThreadProjection({
@@ -577,7 +560,6 @@ describe("threadHistoryPaging", () => {
 
     expect(serializedBytes).toBeLessThanOrEqual(THREAD_HISTORY_PAGE_POLICY.maxEncodedBytes);
     expect(bounded.projection.plans).toEqual([]);
-    expect(bounded.projection.contextHandoffs).toEqual([]);
     expect(populated.plans).toHaveLength(120);
     expect(
       populated.plans[0]?.kind === "proposed_plan" ? populated.plans[0].markdown.length : 0,
@@ -843,7 +825,6 @@ describe("threadHistoryPaging", () => {
     const cpLatestAssistantId = MessageId.make("msg-cp-latest-assistant");
     const activeUserId = MessageId.make("msg-active-user");
     const activeDeliveryId = MessageId.make("msg-active-delivery");
-    const handoffSummaryId = MessageId.make("msg-handoff-summary");
     const activeOffWindowId = MessageId.make("msg-active-off-window");
     const activeLatestAssistantId = MessageId.make("msg-active-latest");
     const pendingRequestId = RuntimeRequestId.make("req-pending-input");
@@ -966,14 +947,6 @@ describe("threadHistoryPaging", () => {
           files: [],
         },
       ],
-      contextHandoffs: [
-        {
-          id: "handoff-ready",
-          status: "ready",
-          summaryMessageId: handoffSummaryId,
-          summaryText: "",
-        },
-      ],
       runtimeRequests: [{ id: pendingRequestId, status: "pending", kind: "user_input" }],
       messages: [
         message(bgUserId, "user", settledBgRunId),
@@ -981,7 +954,6 @@ describe("threadHistoryPaging", () => {
         message(bgLatestAssistantId, "assistant", settledBgRunId),
         message(cpUserId, "user", settledCheckpointRunId),
         message(cpLatestAssistantId, "assistant", settledCheckpointRunId),
-        message(handoffSummaryId, "assistant", null),
         message(activeUserId, "user", activeRunId),
         message(activeDeliveryId, "user", null),
         message(activeOffWindowId, "assistant", activeRunId),
@@ -1000,7 +972,6 @@ describe("threadHistoryPaging", () => {
       bgLatestAssistantId,
       cpUserId,
       cpLatestAssistantId,
-      handoffSummaryId,
       activeUserId,
       activeDeliveryId,
       activeLatestAssistantId,

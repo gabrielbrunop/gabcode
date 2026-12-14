@@ -1220,8 +1220,6 @@ function ThreadListRowView(props: ThreadRowData) {
         return Actions.unsnoozeThread(thread);
       case "archive":
         return Actions.archiveThread(thread);
-      case "delete":
-        return Actions.confirmDeleteThread(thread);
       case "pin":
         void Actions.pinThread(thread);
         return;
@@ -1259,10 +1257,10 @@ function ThreadListRowView(props: ThreadRowData) {
         });
         return;
       case "move-workspace":
-        navigation.push("ThreadWorkspace", {
+        navigation.push("ThreadWorkspaceFolder", {
           environmentId: thread.environmentId,
           threadId: thread.id,
-          mode: "project",
+          mode: "directory",
         });
         return;
       case "continue-elsewhere":
@@ -1270,9 +1268,6 @@ function ThreadListRowView(props: ThreadRowData) {
           environmentId: thread.environmentId,
           threadId: thread.id,
         });
-        return;
-      case "turn-into-project":
-        void Actions.turnThreadIntoProject(thread);
         return;
       case "snooze": {
         const { actions, snoozeGateNow } = resolveSwipeActions();
@@ -1352,10 +1347,6 @@ function ThreadListRowView(props: ThreadRowData) {
       canShareWithGuest: canShareWithGuest(sharePermitted, config),
       canMoveWorkspace,
       canContinueElsewhere,
-      canTurnIntoProject:
-        thread.worktreePath !== null &&
-        project?.isScratch === true &&
-        config?.environment.capabilities.threadProjectFromScratch === true,
       resolve: m,
     });
     return triageOnly ? filterMenu(menu, (id) => TRIAGE_ACTION_IDS.has(id)) : menu;
@@ -1776,16 +1767,9 @@ function threadRowMenu(input: {
   readonly canShareWithGuest: boolean;
   readonly canMoveWorkspace: boolean;
   readonly canContinueElsewhere: boolean;
-  readonly canTurnIntoProject: boolean;
   readonly resolve: MessageResolver;
 }): MenuEntry[] {
   const { thread, context, resolve: m } = input;
-  const DELETE: RowMenuAction = {
-    id: "delete",
-    title: m(msg({ context: "verb, thread action" })`Delete`),
-    image: "trash",
-    destructive: true,
-  };
   const ARCHIVE: RowMenuAction = {
     id: "archive",
     title: m(msg({ context: "verb, thread action" })`Archive`),
@@ -1874,18 +1858,8 @@ function threadRowMenu(input: {
       ? [
           {
             id: "move-workspace",
-            title: m(msg("Move to project…")),
+            title: m(msg("Move to folder…")),
             image: "folder",
-            disabled: !threadRuntimeCanArchive(thread.runtime),
-          },
-        ]
-      : []),
-    ...(input.canTurnIntoProject
-      ? [
-          {
-            id: "turn-into-project",
-            title: m(msg("Turn into project")),
-            image: "folder.badge.plus",
             disabled: !threadRuntimeCanArchive(thread.runtime),
           },
         ]
@@ -1922,7 +1896,6 @@ function threadRowMenu(input: {
   const shared = {
     secondary: secondaryMeta,
     handOff,
-    destructive: [DELETE],
   };
   const trailingWithArchive = [...copy, ...autoSettle, ARCHIVE];
   const layout = (parts: Parameters<typeof layoutThreadListV2RowMenuActions<RowMenuAction>>[0]) =>

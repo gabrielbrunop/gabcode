@@ -663,12 +663,9 @@ describe("SERVER_SETTINGS_DEFAULTS_DIGEST", () => {
 
 describe("sparse ServerSettings wire encoding", () => {
   it("strips default fields and restores defaults and derived legacy maps identically", () => {
-    const serverNormalizedDefault = {
-      ...DEFAULT_SERVER_SETTINGS,
-      idleCompaction: "onReturn" as const,
-    };
+    const serverNormalizedDefault = { ...DEFAULT_SERVER_SETTINGS };
     const sparseDefault = encodeSparseServerSettings(serverNormalizedDefault);
-    expect(sparseDefault).toEqual({ idleCompaction: "onReturn" });
+    expect(sparseDefault).toEqual({});
     expect(decodeSparseServerSettings(sparseDefault)).toEqual(serverNormalizedDefault);
 
     const fullBytes = utf8Bytes(JSON.stringify(encodeServerSettingsJson(serverNormalizedDefault)));
@@ -681,8 +678,6 @@ describe("sparse ServerSettings wire encoding", () => {
       defaultAutoPull: true,
       enableProviderUpdateChecks: false,
       defaultThreadEnvMode: "worktree" as const,
-      idleCompaction: "beforeCacheExpires" as const,
-      compactIdleThreads: true,
       storageCleanup: {
         ...DEFAULT_SERVER_SETTINGS.storageCleanup,
         worktreeOnMerge: true,
@@ -773,7 +768,6 @@ describe("sparse ServerSettings wire encoding", () => {
   it("diffs and applies single-field updates and resets back to defaults", () => {
     const initial = {
       ...DEFAULT_SERVER_SETTINGS,
-      idleCompaction: "onReturn" as const,
       worktreesDirectory: "/custom/worktrees",
       storageCleanup: {
         ...DEFAULT_SERVER_SETTINGS.storageCleanup,
@@ -803,7 +797,6 @@ describe("sparse ServerSettings wire encoding", () => {
   it("encodes ServerSettingsUpdateResult sparsely only when opted in and decodes both forms", () => {
     const updated = {
       ...DEFAULT_SERVER_SETTINGS,
-      idleCompaction: "onReturn" as const,
       defaultAutoPull: true,
     };
     const legacyWire = JSON.parse(JSON.stringify(encodeServerSettingsUpdateResult(updated)));
@@ -815,7 +808,7 @@ describe("sparse ServerSettings wire encoding", () => {
     );
     expect(sparseWire).toEqual({
       _tag: "SparseServerSettings",
-      settings: { idleCompaction: "onReturn", defaultAutoPull: true },
+      settings: { defaultAutoPull: true },
     });
     const decodedSparse = decodeServerSettingsUpdateResult(sparseWire);
     expect(decodedSparse).not.toHaveProperty("sparseWire");

@@ -1,4 +1,3 @@
-import { isClearComposerCommand, parseSideChatCommand } from "@t3tools/shared/composerTrigger";
 import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
 
 import { parseCodexFeedbackCommand } from "./threadFeedback.ts";
@@ -10,7 +9,7 @@ export function resolveComposerDispatchMode(input: {
   readonly running: boolean;
   readonly alternateModifier: boolean;
   readonly activeTurnDefault?: ActiveTurnComposerAction;
-  /** False while the active turn cannot take steering input, such as an explicit /compact. */
+  /** False while the active turn cannot take steering input. */
   readonly canSteer?: boolean;
 }): ComposerDispatchMode {
   if (!input.running) return "auto";
@@ -20,29 +19,13 @@ export function resolveComposerDispatchMode(input: {
   return defaultAction;
 }
 
-// Automatic compaction takes steers only where the provider says a steer leaves it running.
+// A provider's own automatic compaction takes steers only where the provider says a steer leaves
+// it running.
 export function compactionBlocksSteering(input: {
-  readonly compactCommandIsActive: boolean;
   readonly compactionRunning: boolean;
   readonly steersDuringCompaction: boolean;
-  readonly run: { readonly userMessageId: string } | undefined;
-  readonly messages:
-    | ReadonlyArray<{
-        readonly id: string;
-        readonly text: string;
-        readonly attachments?: ReadonlyArray<unknown>;
-      }>
-    | undefined;
 }): boolean {
-  if (input.compactCommandIsActive) return true;
-  if (!input.compactionRunning) return false;
-  if (!input.steersDuringCompaction) return true;
-  if (input.run === undefined) return false;
-  const message = input.messages?.find((message) => message.id === input.run?.userMessageId);
-  return (
-    (message?.attachments?.length ?? 0) === 0 &&
-    /^\/compact(?:\s|$)/i.test(message?.text.trim() ?? "")
-  );
+  return input.compactionRunning && !input.steersDuringCompaction;
 }
 
 export function alternateComposerDispatchAction(
@@ -58,20 +41,15 @@ export function alternateComposerDispatchAction(
 /** The composer runs these drafts itself, so they never queue for or steer a running turn. */
 export function composerRunsDraftLocally(input: {
   readonly text: string;
-  /** The text a send reads `/feedback` and `/clear` from, when it strips more than `text`. */
+  /** The text a send reads `/feedback` from, when it strips more than `text`. */
   readonly commandText?: string;
   readonly holdsOnlyText: boolean;
-  readonly sideChat: boolean;
   readonly usageLimits: boolean;
   readonly codexFeedback: boolean;
-  readonly freshSession: boolean;
 }): boolean {
-  if (input.sideChat && parseSideChatCommand(input.text) !== null) return true;
   if (!input.holdsOnlyText) return false;
-  const commandText = input.commandText ?? input.text;
   return (
     (input.usageLimits && isUsageLimitsCommand(input.text)) ||
-    (input.codexFeedback && parseCodexFeedbackCommand(commandText) !== null) ||
-    (input.freshSession && isClearComposerCommand(commandText))
+    (input.codexFeedback && parseCodexFeedbackCommand(input.commandText ?? input.text) !== null)
   );
 }

@@ -31,8 +31,11 @@ const records = (olderRun: string, rootThreadSession: string) => ({
   thread: {
     id: childThreadId,
     creationSource: "provider",
-    lineage: { parentThreadId: "thread-parent", relationshipToParent: "subagent" },
-    forkedFrom: { type: "node", nodeId: "subagent-new" },
+    lineage: {
+      parentThreadId: "thread-parent",
+      relationshipToParent: "subagent",
+      parentNodeId: "subagent-new",
+    },
   },
   subagents: [
     {

@@ -370,24 +370,9 @@ describe("omitOlderSettledShells", () => {
     omitOlderSettledShells({ threads, snapshotSequence: 7, now });
 
   it("keeps the 25 newest settled threads and counts the rest per project", () => {
-    const sideChat = row("side-chat", 0, {
-      lineage: {
-        parentThreadId: ThreadId.make("new-0"),
-        relationshipToParent: "fork",
-        rootThreadId: ThreadId.make("new-0"),
-        sideChat: true,
-      },
-    });
-    const result = omit([
-      ...newest,
-      sideChat,
-      row("old", 30),
-      row("b-old", 40),
-      row("unsettled", null),
-    ]);
+    const result = omit([...newest, row("old", 30), row("b-old", 40), row("unsettled", null)]);
     expect(result.threads.map((thread) => thread.id)).toEqual([
       ...newest.map((thread) => thread.id),
-      "side-chat",
       "unsettled",
     ]);
     expect(result.olderSettled).toEqual({
@@ -400,7 +385,7 @@ describe("omitOlderSettledShells", () => {
     });
   });
 
-  it("keeps older rows that are snoozed, live, or above a kept subagent or side chat, and still counts them", () => {
+  it("keeps older rows that are snoozed, live, or above a kept subagent, and still counts them", () => {
     const threads = [
       ...newest,
       row("snoozed", 30, { snoozedUntil: DateTime.makeUnsafe(101 * DAY) }),
@@ -418,15 +403,6 @@ describe("omitOlderSettledShells", () => {
         settledOverride: null,
         settledAt: null,
       }),
-      row("side-chat-parent", 30),
-      row("side-chat", null, {
-        lineage: {
-          parentThreadId: ThreadId.make("side-chat-parent"),
-          relationshipToParent: "fork",
-          rootThreadId: ThreadId.make("side-chat-parent"),
-          sideChat: true,
-        },
-      }),
     ];
     const result = omit(threads);
     expect(result.threads.map((thread) => thread.id).slice(25)).toEqual([
@@ -434,10 +410,8 @@ describe("omitOlderSettledShells", () => {
       "running",
       "parent",
       "child",
-      "side-chat-parent",
-      "side-chat",
     ]);
-    expect(result.olderSettled.counts).toEqual([{ projectId: "project-a", count: 5 }]);
+    expect(result.olderSettled.counts).toEqual([{ projectId: "project-a", count: 4 }]);
   });
 });
 
@@ -707,7 +681,6 @@ describe("skipUnchangedThreadShells", () => {
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { rootThreadId: ThreadId.make(id), parentThreadId: null, relationshipToParent: null },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "web",
     activeRunId: null,
@@ -832,7 +805,6 @@ describe("diffThreadShell and applyShellStreamWireOptions", () => {
     worktreePath: null,
     pullRequests: [],
     lineage: { rootThreadId: ThreadId.make(id), parentThreadId: null, relationshipToParent: null },
-    forkedFrom: null,
     activeProviderThreadId: null,
     latestRunId: null,
     latestRunRequestedAt: null,

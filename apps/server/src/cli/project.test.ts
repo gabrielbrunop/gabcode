@@ -433,7 +433,6 @@ const seedNativeThreads = Effect.fn("ProjectCliTest.seedNativeThreads")(function
           worktreePath: null,
           activeProviderThreadId: null,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: id },
-          forkedFrom: null,
           createdAt,
           updatedAt: createdAt,
           archivedAt: archived ? createdAt : null,

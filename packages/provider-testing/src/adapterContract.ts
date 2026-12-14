@@ -6,7 +6,6 @@ import {
   ProviderTurnId,
   type ProviderUserInputAnswers,
   RunId,
-  ThreadId,
 } from "@t3tools/contracts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as Cause from "effect/Cause";
@@ -136,10 +135,6 @@ export interface AdapterContractDriver<R = never, E = never, LE = never> {
   readonly hungOpen: ContractScenario<HungOpenFixture, R, E>;
   /** Optional live steering test when the driver supports steering. */
   readonly steerTurn?: ContractScenario<SteerFixture, R, E>;
-  /** Optional native thread fork test when the driver supports `canForkThread`. */
-  readonly forkThread?: ContractScenario<ContractFixture, R, E>;
-  /** Optional native thread rollback test when the driver supports `canRollbackThread`. */
-  readonly rollbackThread?: ContractScenario<ContractFixture, R, E>;
 }
 
 const withTempWorkspace = <A, E, R>(prefix: string, use: (cwd: string) => Effect.Effect<A, E, R>) =>
@@ -215,34 +210,6 @@ export function suite<R = never, E = never, LE = never>(
                 thread.currentProviderThread().providerInstanceId,
                 fixture.adapter.instanceId,
               );
-
-              if (!capabilities.threads.canRollbackThread) {
-                const exit = yield* Effect.exit(thread.rollback());
-                assert.isTrue(
-                  Exit.isFailure(exit),
-                  "adapter with canRollbackThread=false must reject rollbackThread",
-                );
-                if (Exit.isFailure(exit)) {
-                  assert.isTrue(
-                    isProviderAdapterError(Cause.squash(exit.cause)),
-                    "rollbackThread rejection must be a typed ProviderAdapterV2Error",
-                  );
-                }
-              }
-
-              if (!capabilities.threads.canForkThread) {
-                const exit = yield* Effect.exit(thread.fork());
-                assert.isTrue(
-                  Exit.isFailure(exit),
-                  "adapter with canForkThread=false must reject forkThread",
-                );
-                if (Exit.isFailure(exit)) {
-                  assert.isTrue(
-                    isProviderAdapterError(Cause.squash(exit.cause)),
-                    "forkThread rejection must be a typed ProviderAdapterV2Error",
-                  );
-                }
-              }
 
               if (!capabilities.turns.supportsActiveSteering) {
                 const exit = yield* Effect.exit(
@@ -666,92 +633,6 @@ export function suite<R = never, E = never, LE = never>(
 
               assert.equal(terminal.status, "completed");
               assert.isNull(terminal.failure);
-              yield* harness.assertCanonicalInvariants();
-              if (fixture.verify) yield* fixture.verify(harness);
-            }),
-          ),
-        ),
-      );
-    }
-
-    if (driver.forkThread !== undefined && !isUnsupported(driver.forkThread)) {
-      const makeFork = driver.forkThread;
-
-      runCase(
-        "forks an existing thread into a distinct provider thread that runs turns cleanly",
-        () =>
-          provide(
-            withTempWorkspace(`t3-contract-fork-${driver.driver}-`, (cwd) =>
-              Effect.gen(function* () {
-                const fixture = yield* makeFork({ cwd, model: driver.defaultModel });
-                const harness = yield* AdapterHarness.open(fixture.adapter, {
-                  cwd,
-                  model: driver.defaultModel,
-                  ...fixture.openOptions,
-                });
-                assert.isTrue(
-                  harness.capabilities.threads.canForkThread,
-                  "forkThread scenario requires capabilities.threads.canForkThread = true",
-                );
-                const source = yield* harness.ensureThread();
-                const first = yield* source.turn(fixture.prompt ?? "Before fork");
-                assert.equal(first.terminal.status, "completed");
-
-                const forkedThreadId = ThreadId.make(`${source.threadId}:fork`);
-                const forkedProviderThread = yield* source.fork({
-                  targetThreadId: forkedThreadId,
-                });
-                assert.equal(forkedProviderThread.driver, driver.driver);
-                assert.notEqual(forkedProviderThread.id, source.currentProviderThread().id);
-
-                const forked = yield* harness.ensureThread({
-                  threadId: forkedThreadId,
-                  existingProviderThread: forkedProviderThread,
-                });
-                const second = yield* forked.turn(fixture.secondPrompt ?? "After fork");
-                assert.equal(second.terminal.status, "completed");
-                assert.equal(second.terminal.providerThreadId, forkedProviderThread.id);
-                assert.isNull(second.terminal.failure);
-                yield* harness.assertCanonicalInvariants();
-                if (fixture.verify) yield* fixture.verify(harness);
-              }),
-            ),
-          ),
-      );
-    }
-
-    if (driver.rollbackThread !== undefined && !isUnsupported(driver.rollbackThread)) {
-      const makeRollback = driver.rollbackThread;
-
-      runCase("rolls back a thread and runs a follow-up turn cleanly", () =>
-        provide(
-          withTempWorkspace(`t3-contract-rollback-${driver.driver}-`, (cwd) =>
-            Effect.gen(function* () {
-              const fixture = yield* makeRollback({ cwd, model: driver.defaultModel });
-              const harness = yield* AdapterHarness.open(fixture.adapter, {
-                cwd,
-                model: driver.defaultModel,
-                ...fixture.openOptions,
-              });
-              assert.isTrue(
-                harness.capabilities.threads.canRollbackThread,
-                "rollbackThread scenario requires capabilities.threads.canRollbackThread = true",
-              );
-              const thread = yield* harness.ensureThread();
-              const first = yield* thread.turn(fixture.prompt ?? "Turn before rollback");
-              assert.equal(first.terminal.status, "completed");
-
-              const snapshot = yield* thread.rollback();
-              assert.equal(snapshot.providerThread.id, thread.currentProviderThread().id);
-              assert.equal(
-                snapshot.messages.length,
-                0,
-                "rollback to thread_start should discard prior turn messages",
-              );
-
-              const second = yield* thread.turn(fixture.secondPrompt ?? "Turn after rollback");
-              assert.equal(second.terminal.status, "completed");
-              assert.isNull(second.terminal.failure);
               yield* harness.assertCanonicalInvariants();
               if (fixture.verify) yield* fixture.verify(harness);
             }),

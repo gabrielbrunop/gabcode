@@ -299,7 +299,8 @@ it.effect.each([
                   deletedAt: null,
                   archivedAt: null,
                 } as never),
-              getThreadRecords: () => Effect.succeed({ runs: [], messages: [] } as never),
+              getThreadRecords: () =>
+                Effect.succeed({ runs: [], messages: [], providerThreads: [] } as never),
             }),
             Layer.mock(ProcessRunner.ProcessRunner)({
               run: ({ cwd }) =>

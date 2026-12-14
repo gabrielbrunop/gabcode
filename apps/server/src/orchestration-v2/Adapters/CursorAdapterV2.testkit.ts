@@ -695,7 +695,6 @@ interface CursorReplayRecordingInput {
   readonly interruptAfterToolStart?: boolean;
   readonly interruptAfterRunStartPromptIndex?: number;
   readonly steerAfterRunStartPromptIndex?: number;
-  readonly restartBeforePromptIndex?: number;
 }
 
 export const recordCursorAgentSdkReplayTranscript = Effect.fn(
@@ -722,9 +721,6 @@ export const recordCursorAgentSdkReplayTranscript = Effect.fn(
   }
   if (outsidePrompts(input.interruptAfterRunStartPromptIndex)) {
     return yield* invalid("Cursor interrupt prompt index is outside the prompt list.");
-  }
-  if (outsidePrompts(input.restartBeforePromptIndex)) {
-    return yield* invalid("Cursor restart prompt index is outside the prompt list.");
   }
 
   const entries: Array<ProviderReplayEntry> = [];
@@ -905,17 +901,8 @@ export const recordCursorAgentSdkReplayTranscript = Effect.fn(
     );
   });
 
-  const runPrompts = (session: CursorAgentSdk.CursorAgentSdkSession, from: number, to: number) =>
-    Effect.forEach(
-      input.prompts.slice(from, to),
-      (prompt, offset) => runPrompt(session, prompt, from + offset),
-      { discard: true },
-    );
-
   const withAgent = <A, E>(
-    open:
-      | { readonly operation: "create" }
-      | { readonly operation: "resume"; readonly agentId: string },
+    open: { readonly operation: "create" },
     use: (session: CursorAgentSdk.CursorAgentSdkSession) => Effect.Effect<A, E>,
   ) =>
     Effect.acquireUseRelease(
@@ -929,15 +916,20 @@ export const recordCursorAgentSdkReplayTranscript = Effect.fn(
       (session) => session.close,
     );
 
-  const restartAt = input.restartBeforePromptIndex ?? input.prompts.length;
-  const nativeAgentId = yield* withAgent({ operation: "create" }, (session) =>
-    runPrompts(session, 0, restartAt).pipe(Effect.as(session.agentId)),
+  // GabCode opens a fresh agent for every run; a steer prompt belongs to the run it steers.
+  const agentIds = yield* Effect.forEach(
+    input.prompts.flatMap((prompt, index) =>
+      input.steerAfterRunStartPromptIndex !== undefined &&
+      index === input.steerAfterRunStartPromptIndex + 1
+        ? []
+        : [{ prompt, index }],
+    ),
+    ({ prompt, index }) =>
+      withAgent({ operation: "create" }, (session) =>
+        runPrompt(session, prompt, index).pipe(Effect.as(session.agentId)),
+      ),
   );
-  if (restartAt < input.prompts.length) {
-    yield* withAgent({ operation: "resume", agentId: nativeAgentId }, (session) =>
-      runPrompts(session, restartAt, input.prompts.length),
-    );
-  }
+  const nativeAgentId = agentIds[0];
 
   return {
     provider: CursorAgentSdk.CURSOR_PROVIDER,

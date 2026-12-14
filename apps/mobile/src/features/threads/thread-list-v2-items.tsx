@@ -110,7 +110,6 @@ import { useSwipeRowDormant } from "../home/swipe-row-activation";
 import { ThreadSwipeable } from "../home/thread-swipe-actions";
 import { buildThreadTitleRegenerationMenuItems } from "./thread-title-regeneration-menu";
 import { useCanMoveThreadWorkspace } from "./useThreadWorkspace";
-import { canTurnThreadIntoProject, turnThreadIntoProject } from "./turnThreadIntoProject";
 import {
   addThreadToNewGroup,
   joinThreadGroup,
@@ -364,53 +363,29 @@ export function ThreadRowStatus(props: {
 /** A menu action as a table holds it: its `title` is a `msg()` message until the menu opens. */
 type UnresolvedMenuAction = Omit<MenuAction, "title"> & { readonly title: string | Msg };
 
-const CARD_MENU_ACTIONS: UnresolvedMenuAction[] = [
-  { id: "settle", title: msg({ context: "verb, thread action" })`Settle`, image: "checkmark" },
-  {
-    id: "delete",
-    title: msg({ context: "verb, thread action" })`Delete`,
-    image: "trash",
-    attributes: { destructive: true },
-  },
-];
+const SETTLE_MENU_ACTION: UnresolvedMenuAction = {
+  id: "settle",
+  title: msg({ context: "verb, thread action" })`Settle`,
+  image: "checkmark",
+};
 
-const SLIM_MENU_ACTIONS: UnresolvedMenuAction[] = [
-  {
-    id: "unsettle",
-    title: msg({ context: "verb, thread action" })`Un-settle`,
-    image: "arrow.uturn.backward",
-  },
-  {
-    id: "delete",
-    title: msg({ context: "verb, thread action" })`Delete`,
-    image: "trash",
-    attributes: { destructive: true },
-  },
-];
+const UNSETTLE_MENU_ACTION: UnresolvedMenuAction = {
+  id: "unsettle",
+  title: msg({ context: "verb, thread action" })`Un-settle`,
+  image: "arrow.uturn.backward",
+};
 
-const SNOOZED_MENU_ACTIONS: UnresolvedMenuAction[] = [
-  { id: "unsnooze", title: msg("Wake thread"), image: "clock" },
-  {
-    id: "delete",
-    title: msg({ context: "verb, thread action" })`Delete`,
-    image: "trash",
-    attributes: { destructive: true },
-  },
-];
+const UNSNOOZE_MENU_ACTION: UnresolvedMenuAction = {
+  id: "unsnooze",
+  title: msg("Wake thread"),
+  image: "clock",
+};
 
-const LEGACY_MENU_ACTIONS: UnresolvedMenuAction[] = [
-  {
-    id: "archive",
-    title: msg({ context: "verb, thread action" })`Archive`,
-    image: "archivebox",
-  },
-  {
-    id: "delete",
-    title: msg({ context: "verb, thread action" })`Delete`,
-    image: "trash",
-    attributes: { destructive: true },
-  },
-];
+const ARCHIVE_MENU_ACTION: UnresolvedMenuAction = {
+  id: "archive",
+  title: msg({ context: "verb, thread action" })`Archive`,
+  image: "archivebox",
+};
 
 function ThreadListV2Section(props: {
   readonly label: string;
@@ -1368,7 +1343,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     thread: EnvironmentThreadShell,
     pr: ThreadPrPresentation,
   ) => void;
-  readonly onDeleteThread: (thread: EnvironmentThreadShell) => void;
   readonly onNewThreadOnBranch: (thread: EnvironmentThreadShell) => void;
   readonly onRenameThread: (thread: EnvironmentThreadShell) => void;
   readonly onRegenerateThreadTitle: (thread: EnvironmentThreadShell) => void;
@@ -1420,7 +1394,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     rowLayout,
     onSelectThread,
     onOpenThreadPullRequests,
-    onDeleteThread,
     onRenameThread,
     onRegenerateThreadTitle,
     onNewThreadOnBranch,
@@ -1583,7 +1556,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     [gt, hostPressure, issueBadgeLabel, pendingSync, prBadgeLabel, props.preview, showsWoke],
   );
 
-  const handleDelete = useCallback(() => onDeleteThread(thread), [onDeleteThread, thread]);
   const handleRename = useCallback(() => onRenameThread(thread), [onRenameThread, thread]);
   const { canOperateThread, triageOnly, canShareWithGuest } = props;
   const canContinueElsewhere = props.canMoveThreads && threadCanStartHandoff(thread.handoff);
@@ -1740,7 +1712,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         : [],
     [gt, props.autoSettleOptOutSupported, thread.autoSettleDisabledAt],
   );
-  const canTurnIntoProject = canTurnThreadIntoProject(thread);
   const groupMenuItems = useMemo<MenuAction[]>(() => {
     if (props.canGroupThreads !== true) return [];
     const joinable = (props.threadGroups ?? []).filter((group) => group.id !== thread.group?.id);
@@ -1830,18 +1801,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         ? [
             {
               id: "move-workspace",
-              title: gt`Move to project…`,
+              title: gt`Move to folder…`,
               image: "folder",
-              attributes: { disabled: !threadCanArchive(thread.runtime) },
-            } satisfies MenuAction,
-          ]
-        : []),
-      ...(canTurnIntoProject
-        ? [
-            {
-              id: "turn-into-project",
-              title: gt`Turn into project`,
-              image: "folder.badge.plus",
               attributes: { disabled: !threadCanArchive(thread.runtime) },
             } satisfies MenuAction,
           ]
@@ -1876,7 +1837,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       { id: "copy-thread", title: gt`Copy thread`, image: "text.bubble" },
       { id: "copy-thread-id", title: gt`Copy thread ID`, image: "doc.on.doc" },
     ];
-    const archiveAction = localized(LEGACY_MENU_ACTIONS[0]!);
+    const archiveAction = localized(ARCHIVE_MENU_ACTION);
     const shared = {
       secondary: groupsUnderMore ? [...secondaryMetaItems, ...groupMenuItems] : secondaryMetaItems,
       handOff: handOffActions,
@@ -1886,10 +1847,9 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       return layoutThreadListV2RowMenuActions(
         {
           ...shared,
-          direct: [localized(SNOOZED_MENU_ACTIONS[0]!), ...quickTail],
+          direct: [localized(UNSNOOZE_MENU_ACTION), ...quickTail],
           organize: organizeBase,
           trailing: trailingWithArchive,
-          destructive: [localized(SNOOZED_MENU_ACTIONS[1]!)],
         },
         m,
       );
@@ -1901,7 +1861,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           direct: [archiveAction, ...pinMenuItems, ...quickTail],
           organize: [...organizeBase, ...reorderMenuItems],
           trailing: copyActions,
-          destructive: [localized(LEGACY_MENU_ACTIONS[1]!)],
         },
         m,
       );
@@ -1910,7 +1869,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       return layoutThreadListV2RowMenuActions(
         {
           ...shared,
-          direct: [localized(SLIM_MENU_ACTIONS[0]!), ...pinMenuItems, ...quickTail],
+          direct: [localized(UNSETTLE_MENU_ACTION), ...pinMenuItems, ...quickTail],
           organize: [
             ...organizeBase,
             ...reorderMenuItems.filter(
@@ -1918,7 +1877,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             ),
           ],
           trailing: trailingWithArchive,
-          destructive: [localized(SLIM_MENU_ACTIONS[1]!)],
         },
         m,
       );
@@ -1927,7 +1885,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       {
         ...shared,
         direct: [
-          localized(CARD_MENU_ACTIONS[0]!),
+          localized(SETTLE_MENU_ACTION),
           ...(swipeActions.secondary === "snooze"
             ? [
                 {
@@ -1943,7 +1901,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         ],
         organize: [...organizeBase, ...reorderMenuItems],
         trailing: trailingWithArchive,
-        destructive: [localized(CARD_MENU_ACTIONS[1]!)],
       },
       m,
     );
@@ -1952,7 +1909,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     canShareWithGuest,
     canContinueElsewhere,
     canMoveWorkspace,
-    canTurnIntoProject,
     groupMenuItems,
     onStartMultiSelect,
     thread.runtime,
@@ -1995,7 +1951,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       if (nativeEvent.event === "archive") handleArchive();
       if (nativeEvent.event === "rename") handleRename();
       if (nativeEvent.event === "regenerate-title") handleRegenerateTitle();
-      if (nativeEvent.event === "turn-into-project") void turnThreadIntoProject(thread);
       if (nativeEvent.event === "mark-unread") {
         void markThreadUnread({
           environmentId: thread.environmentId,
@@ -2023,10 +1978,10 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         });
       }
       if (nativeEvent.event === "move-workspace") {
-        navigation.navigate("ThreadWorkspace", {
+        navigation.navigate("ThreadWorkspaceFolder", {
           environmentId: thread.environmentId,
           threadId: thread.id,
-          mode: "project",
+          mode: "directory",
         });
       }
       if (nativeEvent.event === "continue-elsewhere") {
@@ -2035,7 +1990,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           threadId: thread.id,
         });
       }
-      if (nativeEvent.event === "delete") handleDelete();
       if (nativeEvent.event === "snooze:custom") {
         setCustomSnoozeOpen(true);
         return;
@@ -2063,7 +2017,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       thread,
       navigation,
       handleArchive,
-      handleDelete,
       handleRegenerateTitle,
       handleRename,
       handleMoveDown,
@@ -2705,7 +2658,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           fullSwipeAction={buttons.primary === null ? "none" : "primary"}
           fullSwipeWidth={props.fullSwipeWidth ?? windowWidth - 32}
           listAnimatesLayout
-          onDelete={handleDelete}
           onSwipeableClose={props.onSwipeableClose}
           onSwipeableWillOpen={props.onSwipeableWillOpen}
           primaryAction={primaryAction}

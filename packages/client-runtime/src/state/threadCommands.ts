@@ -36,13 +36,9 @@ import {
   resolveGuestMessage,
   cancelQueuedRun,
   createThread,
-  deleteThread,
   editQueuedRun,
   interruptThreadTurn,
-  forkSideChat,
-  forkThreadFromRun,
   markThreadUnread,
-  mergeThreadBack,
   promoteQueuedRun,
   reorderQueuedRun,
   resumeThreadQueue,
@@ -278,12 +274,6 @@ export function createThreadEnvironmentAtoms<R, E>(
       scheduler,
       concurrency,
     }),
-    delete: createEnvironmentCommand(runtime, {
-      label: "environment-data:commands:thread:delete",
-      execute: deleteThread,
-      scheduler,
-      concurrency,
-    }),
     closeGuestShare: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:close-guest-share",
       execute: closeGuestShare,
@@ -485,34 +475,6 @@ export function createThreadEnvironmentAtoms<R, E>(
       scheduler,
       concurrency,
     }),
-    forkFromRun: createEnvironmentCommand(runtime, {
-      label: "environment-data:commands:thread:fork-from-run",
-      execute: forkThreadFromRun,
-      scheduler,
-      concurrency: {
-        mode: "serial",
-        key: ({ environmentId, input }) => JSON.stringify([environmentId, input.sourceThreadId]),
-      },
-    }),
-    forkSideChat: createEnvironmentCommand(runtime, {
-      label: "environment-data:commands:thread:fork-side-chat",
-      execute: forkSideChat,
-      scheduler,
-      concurrency: {
-        mode: "serial",
-        key: ({ environmentId, input }) => JSON.stringify([environmentId, input.sourceThreadId]),
-      },
-    }),
-    mergeBack: createEnvironmentCommand(runtime, {
-      label: "environment-data:commands:thread:merge-back",
-      execute: mergeThreadBack,
-      scheduler,
-      concurrency: {
-        mode: "serial",
-        key: ({ environmentId, input }) =>
-          JSON.stringify([environmentId, input.sourceThreadId, input.targetThreadId]),
-      },
-    }),
     resumeThreadQueue: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:resume-queue",
       execute: resumeThreadQueue,
@@ -589,7 +551,6 @@ export function createThreadEnvironmentAtoms<R, E>(
   };
   const commands = {
     ...sent,
-    delete: rowAction(sent.delete),
     archive: rowAction(sent.archive),
     unarchive: rowAction(sent.unarchive),
     settle: rowAction(sent.settle),

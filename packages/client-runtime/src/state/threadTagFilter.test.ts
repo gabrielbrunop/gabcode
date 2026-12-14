@@ -10,7 +10,7 @@ const linked = EnvironmentId.make("linked");
 const thread = (
   id: string,
   tags: Array<string>,
-  parent?: { readonly id: string; readonly relationship: "fork" | "subagent" },
+  parent?: { readonly id: string; readonly relationship: "subagent" },
   delegatedFrom?: { readonly environmentId: EnvironmentId; readonly id: string },
 ) => ({
   id: ThreadId.make(id),
@@ -34,7 +34,6 @@ const thread = (
 const localThreads = [
   thread("private", ["private"]),
   thread("private-subagent", [], { id: "private", relationship: "subagent" }),
-  thread("private-fork", [], { id: "private", relationship: "fork" }),
   thread("plain", []),
   thread("plain-private-side-chat", ["private"], { id: "plain", relationship: "subagent" }),
 ];
@@ -53,7 +52,7 @@ const key = (environmentId: EnvironmentId, id: string) =>
   threadKey({ environmentId, threadId: ThreadId.make(id) });
 
 describe("hiddenThreadKeys", () => {
-  it("hides a tagged thread with its subagents and linked tasks, but not its forks", () => {
+  it("hides a tagged thread with its subagents and linked tasks", () => {
     expect(hiddenIds(["private"], null)).toEqual(
       [
         key(local, "private"),

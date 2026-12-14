@@ -4,26 +4,12 @@ import { claudeBackgroundSubagentAfterRootInput } from "./claude_background_suba
 import { assertClaudeBackgroundSubagentAfterRootOutput } from "./claude_background_subagent_after_root/output.ts";
 import { claudeBackgroundTaskAfterRootInput } from "./claude_background_task_after_root/input.ts";
 import { assertClaudeBackgroundTaskAfterRootOutput } from "./claude_background_task_after_root/output.ts";
-import { claudeBackgroundSubagentLifecycleInput } from "./claude_background_subagent_lifecycle/input.ts";
-import { assertClaudeBackgroundSubagentLifecycleOutput } from "./claude_background_subagent_lifecycle/output.ts";
 import { claudeBackgroundTaskInterruptInput } from "./claude_background_task_interrupt/input.ts";
-import { claudeBackgroundWakeBeforeQueuedPromptInput } from "./claude_background_wake_before_queued_prompt/input.ts";
-import { assertClaudeBackgroundWakeBeforeQueuedPromptOutput } from "./claude_background_wake_before_queued_prompt/output.ts";
-import { claudeBackgroundWakeBeforeQueuedPromptNoEchoInput } from "./claude_background_wake_before_queued_prompt_no_echo/input.ts";
-import { assertClaudeBackgroundWakeBeforeQueuedPromptNoEchoOutput } from "./claude_background_wake_before_queued_prompt_no_echo/output.ts";
 import { assertClaudeBackgroundTaskInterruptOutput } from "./claude_background_task_interrupt/output.ts";
 import { claudeBackgroundMonitorWakeInput } from "./claude_background_monitor_wake/input.ts";
 import { assertClaudeBackgroundMonitorWakeOutput } from "./claude_background_monitor_wake/output.ts";
 import { claudeBackgroundTaskWakeInput } from "./claude_background_task_wake/input.ts";
 import { assertClaudeBackgroundTaskWakeOutput } from "./claude_background_task_wake/output.ts";
-import {
-  claudeCompactAfterPeerTurnInput,
-  claudeCompactAfterPeerTurnNoEchoInput,
-} from "./claude_compact_after_peer_turn/input.ts";
-import { assertClaudeCompactAfterPeerTurnOutput } from "./claude_compact_after_peer_turn/output.ts";
-import { assertClaudeCompactAfterPeerTurnNoEchoOutput } from "./claude_compact_after_peer_turn_no_echo/output.ts";
-import { claudeCompactAfterResumeWakeInput } from "./claude_compact_after_resume_wake/input.ts";
-import { assertClaudeCompactAfterResumeWakeOutput } from "./claude_compact_after_resume_wake/output.ts";
 import { claudeIdleResumeInput } from "./claude_idle_resume/input.ts";
 import { assertClaudeIdleResumeOutput } from "./claude_idle_resume/output.ts";
 import { claudeAutoModeInput } from "./claude_auto_mode/input.ts";
@@ -41,12 +27,8 @@ import { assertClaudeMcpToolPresentationOutput } from "./claude_mcp_tool_present
 import { claudeResultIsErrorInput } from "./claude_result_is_error/input.ts";
 import { assertClaudeResultIsErrorOutput } from "./claude_result_is_error/output.ts";
 import { assertClaudeUsageLimitOutput } from "./usage_limit/claude_output.ts";
-import { kiroCompactionInput } from "./kiro_compaction/input.ts";
-import { kiroForkFromTurnInput } from "./kiro_fork_from_turn/input.ts";
-import { assertKiroForkFromTurnOutput } from "./kiro_fork_from_turn/output.ts";
 import { kiroMessageSteeringInput } from "./kiro_message_steering/input.ts";
 import { assertKiroMessageSteeringOutput } from "./kiro_message_steering/output.ts";
-import { assertKiroCompactionOutput } from "./kiro_compaction/output.ts";
 import { KIRO_EFFORT_LEVEL, KIRO_EFFORT_MODEL, kiroEffortInput } from "./kiro_effort/input.ts";
 import { assertKiroEffortOutput } from "./kiro_effort/output.ts";
 import { kiroModelSwitchInput } from "./kiro_model_switch/input.ts";
@@ -79,12 +61,8 @@ import { assertMuseWorkflowOutput } from "./muse_workflow/output.ts";
 import { assertMuseSubagentV2Output } from "./subagent_v2/muse_output.ts";
 import { assertMuseMultiTurnOutput } from "./multi_turn/muse_output.ts";
 import { assertMuseTurnInterruptOutput } from "./turn_interrupt/muse_output.ts";
-import { piCompactionInput } from "./pi_compaction/input.ts";
 import { piLateExtensionOutputInput } from "./pi_late_extension_output/input.ts";
 import { assertPiLateExtensionOutput } from "./pi_late_extension_output/output.ts";
-import { assertPiCompactionOutput } from "./pi_compaction/output.ts";
-import { providerThreadResumeInput } from "./provider_thread_resume/input.ts";
-import { assertPiProviderThreadResumeOutput } from "./provider_thread_resume/pi_output.ts";
 import { assertMultiTurnClaudeOutput } from "./multi_turn/claude_output.ts";
 import { assertMultiTurnOutput } from "./multi_turn/codex_output.ts";
 import { assertPiMultiTurnOutput } from "./multi_turn/pi_output.ts";
@@ -96,13 +74,9 @@ import { assertOpenCodeRunningChildApprovalOutput } from "./opencode_running_chi
 import { openCodeSubagentInput } from "./opencode_subagent/input.ts";
 import { openCodeBackgroundWakeInput } from "./opencode_background_wake/input.ts";
 import { openCode2InboxInput } from "./opencode2_inbox/input.ts";
-import { openCode2RevertInput } from "./opencode2_revert/input.ts";
-import { assertOpenCode2RevertOutput } from "./opencode2_revert/output.ts";
 import { assertOpenCode2InboxOutput } from "./opencode2_inbox/output.ts";
 import { openCode2CommandInput } from "./opencode2_command/input.ts";
 import { assertOpenCode2CommandOutput } from "./opencode2_command/output.ts";
-import { openCode2CompactionInput } from "./opencode2_compaction/input.ts";
-import { assertOpenCode2CompactionOutput } from "./opencode2_compaction/output.ts";
 import { openCode2InterruptInput } from "./opencode2_interrupt/input.ts";
 import { assertOpenCode2InterruptOutput } from "./opencode2_interrupt/output.ts";
 import { openCode2PermissionInput } from "./opencode2_permission/input.ts";
@@ -115,8 +89,6 @@ import { openCode2NestedBackgroundInput } from "./opencode2_nested_background/in
 import { assertOpenCode2NestedBackgroundOutput } from "./opencode2_nested_background/output.ts";
 import { openCode2SubagentInput } from "./opencode2_subagent/input.ts";
 import { assertOpenCode2SubagentOutput } from "./opencode2_subagent/output.ts";
-import { openCode2ResumeAfterRestartInput } from "./opencode2_resume_after_restart/input.ts";
-import { assertOpenCode2ResumeAfterRestartOutput } from "./opencode2_resume_after_restart/output.ts";
 import { openCode2SimpleInput } from "./opencode2_simple/input.ts";
 import { openCode2SkillInput } from "./opencode2_skill/input.ts";
 import { assertOpenCode2SkillOutput } from "./opencode2_skill/output.ts";
@@ -155,8 +127,6 @@ import { assertClaudeSubagentOutput } from "./subagent/claude_output.ts";
 import { subagentInput } from "./subagent/input.ts";
 import { assertCursorSubagentOutput } from "./subagent/cursor_output.ts";
 import { assertKiroSubagentOutput } from "./subagent/kiro_output.ts";
-import { assertSubagentContinueOutput } from "./subagent_continue/codex_output.ts";
-import { subagentContinueInput } from "./subagent_continue/input.ts";
 import { assertSubagentV2Output } from "./subagent_v2/codex_output.ts";
 import { subagentV2Input, subagentV2NestedInput } from "./subagent_v2/input.ts";
 import { assertSubagentV2ApprovalOutput } from "./subagent_v2_approval/codex_output.ts";
@@ -167,16 +137,6 @@ import {
 import { assertSubagentV2NestedOutput } from "./subagent_v2_nested/codex_output.ts";
 import { assertSubagentV2NestedApprovalOutput } from "./subagent_v2_nested_approval/codex_output.ts";
 import { subagentV2NestedApprovalInput } from "./subagent_v2_nested_approval/input.ts";
-import { assertClaudeThreadRollbackOutput } from "./thread_rollback/claude_output.ts";
-import { assertThreadRollbackOutput } from "./thread_rollback/codex_output.ts";
-import { threadRollbackInput } from "./thread_rollback/input.ts";
-import { assertPiThreadRollbackOutput } from "./thread_rollback/pi_output.ts";
-import { assertThreadRollbackAfterRestartOutput } from "./thread_rollback_after_restart/codex_output.ts";
-import { threadRollbackAfterRestartInput } from "./thread_rollback_after_restart/input.ts";
-import { threadRollbackAfterStopInput } from "./thread_rollback_after_stop/input.ts";
-import { assertPiThreadRollbackAfterStopOutput } from "./thread_rollback_after_stop/pi_output.ts";
-import { assertThreadRollbackToStoppedTurnOutput } from "./thread_rollback_to_stopped_turn/codex_output.ts";
-import { threadRollbackToStoppedTurnInput } from "./thread_rollback_to_stopped_turn/input.ts";
 import { assertTodoListOutput } from "./todo_list/codex_output.ts";
 import { assertTodoListCursorOutput } from "./todo_list/cursor_output.ts";
 import { assertTodoListRegistryOutput } from "./todo_list/shared_output.ts";
@@ -287,21 +247,6 @@ export const ORCHESTRATOR_REPLAY_FIXTURES: ReadonlyArray<OrchestratorReplayFixtu
     ],
   },
   {
-    name: "claude_background_subagent_lifecycle",
-    buildInput: claudeBackgroundSubagentLifecycleInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("claudeAgent"),
-        transcriptFile: new URL(
-          "./claude_background_subagent_lifecycle/claude_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: CLAUDE_MODEL_SELECTION,
-        assertOutput: assertClaudeBackgroundSubagentLifecycleOutput,
-      },
-    ],
-  },
-  {
     name: "claude_background_task_interrupt",
     buildInput: claudeBackgroundTaskInterruptInput,
     providers: [
@@ -313,81 +258,6 @@ export const ORCHESTRATOR_REPLAY_FIXTURES: ReadonlyArray<OrchestratorReplayFixtu
         ),
         modelSelection: CLAUDE_MODEL_SELECTION,
         assertOutput: assertClaudeBackgroundTaskInterruptOutput,
-      },
-    ],
-  },
-  {
-    name: "claude_background_wake_before_queued_prompt",
-    buildInput: claudeBackgroundWakeBeforeQueuedPromptInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("claudeAgent"),
-        transcriptFile: new URL(
-          "./claude_background_wake_before_queued_prompt/claude_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: CLAUDE_MODEL_SELECTION,
-        assertOutput: assertClaudeBackgroundWakeBeforeQueuedPromptOutput,
-      },
-    ],
-  },
-  {
-    name: "claude_background_wake_before_queued_prompt_no_echo",
-    buildInput: claudeBackgroundWakeBeforeQueuedPromptNoEchoInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("claudeAgent"),
-        transcriptFile: new URL(
-          "./claude_background_wake_before_queued_prompt_no_echo/claude_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: CLAUDE_MODEL_SELECTION,
-        assertOutput: assertClaudeBackgroundWakeBeforeQueuedPromptNoEchoOutput,
-      },
-    ],
-  },
-  {
-    name: "claude_compact_after_resume_wake",
-    buildInput: claudeCompactAfterResumeWakeInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("claudeAgent"),
-        transcriptFile: new URL(
-          "./claude_compact_after_resume_wake/claude_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: CLAUDE_MODEL_SELECTION,
-        assertOutput: assertClaudeCompactAfterResumeWakeOutput,
-      },
-    ],
-  },
-  {
-    name: "claude_compact_after_peer_turn",
-    buildInput: claudeCompactAfterPeerTurnInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("claudeAgent"),
-        transcriptFile: new URL(
-          "./claude_compact_after_peer_turn/claude_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: CLAUDE_MODEL_SELECTION,
-        assertOutput: assertClaudeCompactAfterPeerTurnOutput,
-      },
-    ],
-  },
-  {
-    name: "claude_compact_after_peer_turn_no_echo",
-    buildInput: claudeCompactAfterPeerTurnNoEchoInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("claudeAgent"),
-        transcriptFile: new URL(
-          "./claude_compact_after_peer_turn_no_echo/claude_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: CLAUDE_MODEL_SELECTION,
-        assertOutput: assertClaudeCompactAfterPeerTurnNoEchoOutput,
       },
     ],
   },
@@ -572,30 +442,6 @@ export const ORCHESTRATOR_REPLAY_FIXTURES: ReadonlyArray<OrchestratorReplayFixtu
         transcriptFile: new URL("./kiro_message_steering/kiro_transcript.ndjson", import.meta.url),
         modelSelection: KIRO_MODEL_SELECTION,
         assertOutput: assertKiroMessageSteeringOutput,
-      },
-    ],
-  },
-  {
-    name: "kiro_fork_from_turn",
-    buildInput: kiroForkFromTurnInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("kiro"),
-        transcriptFile: new URL("./kiro_fork_from_turn/kiro_transcript.ndjson", import.meta.url),
-        modelSelection: KIRO_MODEL_SELECTION,
-        assertOutput: assertKiroForkFromTurnOutput,
-      },
-    ],
-  },
-  {
-    name: "kiro_compaction",
-    buildInput: kiroCompactionInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("kiro"),
-        transcriptFile: new URL("./kiro_compaction/kiro_transcript.ndjson", import.meta.url),
-        modelSelection: KIRO_MODEL_SELECTION,
-        assertOutput: assertKiroCompactionOutput,
       },
     ],
   },
@@ -990,19 +836,6 @@ export const ORCHESTRATOR_REPLAY_FIXTURES: ReadonlyArray<OrchestratorReplayFixtu
     ],
   },
   {
-    name: "subagent_continue",
-    buildInput: subagentContinueInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("codex"),
-        transcriptFile: new URL("./subagent_continue/codex_transcript.ndjson", import.meta.url),
-        // gpt-5.6-luna still runs multi-agent v1 (collabAgentToolCall); subagent_v2 covers v2.
-        modelSelection: { ...CODEX_MODEL_SELECTION, model: "gpt-5.6-luna" },
-        assertOutput: assertSubagentContinueOutput,
-      },
-    ],
-  },
-  {
     name: "subagent_v2",
     buildInput: subagentV2Input,
     providers: [
@@ -1167,21 +1000,6 @@ export const ORCHESTRATOR_REPLAY_FIXTURES: ReadonlyArray<OrchestratorReplayFixtu
     ],
   },
   {
-    name: "opencode2_revert",
-    buildInput: openCode2RevertInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("opencode"),
-        transcriptFile: new URL("./opencode2_revert/opencode_transcript.ndjson", import.meta.url),
-        modelSelection: {
-          instanceId: OPENCODE2_MODEL_SELECTION.instanceId,
-          model: "opencode/big-pickle",
-        },
-        assertOutput: assertOpenCode2RevertOutput,
-      },
-    ],
-  },
-  {
     name: "opencode2_permission",
     buildInput: openCode2PermissionInput,
     providers: [
@@ -1262,42 +1080,6 @@ export const ORCHESTRATOR_REPLAY_FIXTURES: ReadonlyArray<OrchestratorReplayFixtu
           model: "openrouter/deepseek/deepseek-v4-flash",
         },
         assertOutput: assertOpenCode2NestedBackgroundOutput,
-      },
-    ],
-  },
-  {
-    name: "opencode2_compaction",
-    buildInput: openCode2CompactionInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("opencode"),
-        transcriptFile: new URL(
-          "./opencode2_compaction/opencode_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: {
-          instanceId: OPENCODE2_MODEL_SELECTION.instanceId,
-          model: "opencode/big-pickle",
-        },
-        assertOutput: assertOpenCode2CompactionOutput,
-      },
-    ],
-  },
-  {
-    name: "opencode2_resume_after_restart",
-    buildInput: openCode2ResumeAfterRestartInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("opencode"),
-        transcriptFile: new URL(
-          "./opencode2_resume_after_restart/opencode_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: {
-          instanceId: OPENCODE2_MODEL_SELECTION.instanceId,
-          model: "opencode/big-pickle",
-        },
-        assertOutput: assertOpenCode2ResumeAfterRestartOutput,
       },
     ],
   },
@@ -1470,18 +1252,6 @@ export const ORCHESTRATOR_REPLAY_FIXTURES: ReadonlyArray<OrchestratorReplayFixtu
     ],
   },
   {
-    name: "pi_compaction",
-    buildInput: piCompactionInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("pi"),
-        transcriptFile: new URL("./pi_compaction/pi_transcript.ndjson", import.meta.url),
-        modelSelection: PI_MODEL_SELECTION,
-        assertOutput: assertPiCompactionOutput,
-      },
-    ],
-  },
-  {
     name: "pi_late_extension_output",
     buildInput: piLateExtensionOutputInput,
     providers: [
@@ -1490,18 +1260,6 @@ export const ORCHESTRATOR_REPLAY_FIXTURES: ReadonlyArray<OrchestratorReplayFixtu
         transcriptFile: new URL("./pi_late_extension_output/pi_transcript.ndjson", import.meta.url),
         modelSelection: PI_MODEL_SELECTION,
         assertOutput: assertPiLateExtensionOutput,
-      },
-    ],
-  },
-  {
-    name: "provider_thread_resume",
-    buildInput: providerThreadResumeInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("pi"),
-        transcriptFile: new URL("./provider_thread_resume/pi_transcript.ndjson", import.meta.url),
-        modelSelection: PI_MODEL_SELECTION,
-        assertOutput: assertPiProviderThreadResumeOutput,
       },
     ],
   },
@@ -1896,76 +1654,6 @@ export const ORCHESTRATOR_REPLAY_FIXTURES: ReadonlyArray<OrchestratorReplayFixtu
         modelSelection: CLAUDE_MODEL_SELECTION,
         runtimePolicyOverride: WORKSPACE_NEVER_POLICY,
         assertOutput: assertTurnInterruptRestartClaudeOutput,
-      },
-    ],
-  },
-  {
-    name: "thread_rollback",
-    buildInput: threadRollbackInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("codex"),
-        transcriptFile: new URL("./thread_rollback/codex_transcript.ndjson", import.meta.url),
-        modelSelection: CODEX_MODEL_SELECTION,
-        assertOutput: assertThreadRollbackOutput,
-      },
-      {
-        driver: ProviderDriverKind.make("claudeAgent"),
-        transcriptFile: new URL("./thread_rollback/claude_transcript.ndjson", import.meta.url),
-        modelSelection: CLAUDE_MODEL_SELECTION,
-        assertOutput: assertClaudeThreadRollbackOutput,
-      },
-      {
-        driver: ProviderDriverKind.make("pi"),
-        transcriptFile: new URL("./thread_rollback/pi_transcript.ndjson", import.meta.url),
-        modelSelection: PI_MODEL_SELECTION,
-        assertOutput: assertPiThreadRollbackOutput,
-      },
-    ],
-  },
-  {
-    name: "thread_rollback_after_restart",
-    buildInput: threadRollbackAfterRestartInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("codex"),
-        transcriptFile: new URL(
-          "./thread_rollback_after_restart/codex_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: CODEX_MODEL_SELECTION,
-        assertOutput: assertThreadRollbackAfterRestartOutput,
-      },
-    ],
-  },
-  {
-    name: "thread_rollback_after_stop",
-    buildInput: threadRollbackAfterStopInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("pi"),
-        transcriptFile: new URL(
-          "./thread_rollback_after_stop/pi_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: PI_MODEL_SELECTION,
-        assertOutput: assertPiThreadRollbackAfterStopOutput,
-      },
-    ],
-  },
-  {
-    name: "thread_rollback_to_stopped_turn",
-    buildInput: threadRollbackToStoppedTurnInput,
-    providers: [
-      {
-        driver: ProviderDriverKind.make("codex"),
-        transcriptFile: new URL(
-          "./thread_rollback_to_stopped_turn/codex_transcript.ndjson",
-          import.meta.url,
-        ),
-        modelSelection: CODEX_MODEL_SELECTION,
-        runtimePolicyOverride: WORKSPACE_NEVER_POLICY,
-        assertOutput: assertThreadRollbackToStoppedTurnOutput,
       },
     ],
   },

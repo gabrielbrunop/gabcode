@@ -5,13 +5,11 @@ import * as Dialog from "../components/ui/Dialog";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { readEnvironmentScope } from "./session";
 import { useAtomValue } from "@effect/atom-react";
-import { compactBeforeSendTokens } from "@t3tools/client-runtime/state/context-window";
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/shell";
 import {
   runStopRequested,
   threadSteersDuringCompaction,
 } from "@t3tools/client-runtime/state/thread-workflows";
-import { resolvePendingHandoff } from "@t3tools/client-runtime/handoff";
 import {
   announcedRun,
   isDetailBehindShell,
@@ -38,9 +36,6 @@ import {
   MessageId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type EnvironmentId,
-  type ModelSelection,
-  type RuntimeMode,
-  type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
 
@@ -50,18 +45,11 @@ import {
   type CodexFeedbackSubmission,
 } from "@t3tools/client-runtime/state/threads";
 import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/models";
-import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import type { UpgradedLegacyContext } from "@t3tools/shared/composerContextLegacy";
 import { restoreAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
 import { trimMessageText } from "@t3tools/shared/model";
-import {
-  composerContextSendBlockReason,
-  reidentifyComposerContext,
-  serializeComposerMessageForServer,
-  uploadedComposerContext,
-} from "../lib/composerContext";
+import { composerContextSendBlockReason, reidentifyComposerContext } from "../lib/composerContext";
 import { uuidv4 } from "../lib/uuid";
-import { useNowMinuteMs } from "../lib/clock";
 
 import { makeQueuedMessageMetadata } from "../lib/commandMetadata";
 import {
@@ -70,11 +58,7 @@ import {
   resolveThreadModelSelection,
 } from "../lib/modelOptions";
 
-import {
-  type DraftComposerImageAttachment,
-  isFileBackedComposerAttachment,
-} from "../lib/composerImages";
-import { retainComposerAttachmentFileForPreview } from "../lib/composerAttachmentPreviewRetention";
+import { type DraftComposerImageAttachment } from "../lib/composerImages";
 import { scopedThreadKey } from "../lib/scopedEntities";
 import {
   buildThreadFeed,
@@ -88,10 +72,8 @@ import {
   appendAcceptedThreadMessages,
   selectPendingAcknowledgedMessages,
 } from "../features/threads/pending-thread-feed";
-import { threadAllowsProviderSwitch } from "./thread-provider-switching";
 import { appAtomRegistry } from "./atom-registry";
 import { pendingThreadCreationMessage } from "./pending-thread-creation";
-import type { SideChatMessage } from "../features/threads/useStartSideChat";
 import {
   composerAttachmentUploadBlockReason,
   composerAttachmentUploadsAtom,
@@ -104,17 +86,13 @@ import {
   clearComposerDraftContent,
   composerContextImportsAtom,
   getComposerDraftSnapshot,
-  isFreshSessionPending,
   mergeComposerDraftContent,
   removeComposerDraftAttachment,
   scheduleUnusedComposerAttachmentCleanup,
   setComposerDraftText,
-  setFreshSessionPending,
   useComposerDraft,
   useComposerDraftSettings,
 } from "./use-composer-drafts";
-import { isClearComposerCommand, parseSideChatCommand } from "@t3tools/shared/composerTrigger";
-import { orchestrationV2WorktreePending } from "@t3tools/shared/orchestrationV2ThreadError";
 import {
   compactionBlocksSteering,
   resolveComposerDispatchMode,
@@ -156,17 +134,6 @@ import { useAtomCommand } from "./use-atom-command";
 const EMPTY_QUEUE_WORKFLOW_ATOM = Atom.make<null>(null).pipe(
   Atom.withLabel("mobile-thread-queue-workflow:empty"),
 );
-// Threads whose next send keeps the full history instead of compacting first.
-const fullHistoryThreadKeysAtom = Atom.make<Readonly<Record<string, true>>>({}).pipe(
-  Atom.keepAlive,
-);
-
-function setKeepFullHistory(threadKey: string, keep: boolean) {
-  const { [threadKey]: kept, ...rest } = appAtomRegistry.get(fullHistoryThreadKeysAtom);
-  if ((kept === true) === keep) return;
-  appAtomRegistry.set(fullHistoryThreadKeysAtom, keep ? { ...rest, [threadKey]: true } : rest);
-}
-
 const EMPTY_THREAD_SEQUENCE_ATOM = Atom.make(0);
 
 export function appendReviewCommentToDraft(input: {
@@ -236,15 +203,7 @@ export function useThreadDraftForThread(input: {
   };
 }
 
-export function useThreadComposerState(input: {
-  readonly workspaceMissing?: boolean;
-  /** Forks the thread into a side chat that gets `message`; resolves false when it did not start. */
-  readonly startSideChat: (
-    source: ScopedThreadRef,
-    message: SideChatMessage,
-    settings: { readonly runtimeMode: RuntimeMode; readonly modelSelection: ModelSelection },
-  ) => Promise<boolean>;
-}) {
+export function useThreadComposerState(input: { readonly workspaceMissing?: boolean }) {
   const {
     selectedThread: selectedThreadShell,
     selectedThreadCreation,
@@ -270,7 +229,6 @@ export function useThreadComposerState(input: {
   });
   const [isSavingQueuedEdit, setIsSavingQueuedEdit] = useState(false);
   const savingQueuedEditRef = useRef(false);
-  const startingSideChatRef = useRef(false);
 
   const selectedThreadKey = selectedThreadShell
     ? scopedThreadKey(selectedThreadShell.environmentId, selectedThreadShell.id)
@@ -368,21 +326,9 @@ export function useThreadComposerState(input: {
     ? resolveThreadModelSelection(serverConfig, selectedThread)
     : null;
   const modelSelection = selectedDraft.modelSelection ?? threadModelSelection;
-  const pendingHandoff = resolvePendingHandoff(
-    selectedThreadProjection?.projection,
-    isModelSelectionUnavailable(serverConfig, modelSelection, selectedThread?.projectId ?? null)
-      ? null
-      : modelSelection,
-    serverConfig?.providers ?? [],
-    selectedDraft.freshContext === true,
-  );
   const runtimeMode = threadDraftSettings.runtimeMode ?? selectedThread?.runtimeMode ?? null;
   // Plan mode is not offered to users; every send runs in build mode.
   const interactionMode = selectedThread ? DEFAULT_PROVIDER_INTERACTION_MODE : null;
-  const canSwitchThreadProvider = threadAllowsProviderSwitch({
-    thread: selectedThreadShell,
-    projection: selectedThreadProjection?.projection,
-  });
   const selectedThreadRuntime = selectedThreadProjection
     ? deriveThreadRuntime(selectedThreadProjection.projection)
     : (selectedThreadShell?.runtime ?? null);
@@ -402,46 +348,16 @@ export function useThreadComposerState(input: {
     selectedThreadRuntime?.activeRunId && threadRuntimeIsActive(selectedThreadRuntime)
       ? selectedThreadRuntime.activeRunId
       : null;
-  const compactCommandIsActive = (() => {
-    const queuedCompact = selectedThreadQueuedMessages.some(
-      (message) =>
-        message.messageId === dispatchingQueuedMessageId &&
-        message.text.trim().toLowerCase() === "/compact" &&
-        message.attachments.length === 0,
-    );
-    if (queuedCompact) return true;
-    if (!activeRunId) return false;
-    const compactMessage = selectedThreadVisibleTurnItems.findLast(
-      ({ item }) =>
-        item.runId === activeRunId &&
-        item.type === "user_message" &&
-        item.text.trim().toLowerCase() === "/compact" &&
-        item.attachments.length === 0,
-    );
-    if (!compactMessage) return false;
-    return !selectedThreadVisibleTurnItems.some(
-      ({ item }) =>
-        item.runId === activeRunId &&
-        item.type === "compaction" &&
-        (item.status === "completed" ||
-          item.status === "failed" ||
-          item.status === "interrupted" ||
-          item.status === "cancelled"),
-    );
-  })();
   const compactionRunning =
     activeRunId !== null &&
     selectedThreadVisibleTurnItems.some(
       ({ item }) =>
         item.runId === activeRunId && item.type === "compaction" && item.status === "running",
     );
-  const isCompacting = compactCommandIsActive || compactionRunning;
+  const isCompacting = compactionRunning;
   const compactionBlocksSteer = compactionBlocksSteering({
-    compactCommandIsActive,
     compactionRunning,
     steersDuringCompaction: threadSteersDuringCompaction(selectedThreadProjection?.projection),
-    run: selectedThreadProjection?.projection.runs.find((run) => run.id === activeRunId),
-    messages: selectedThreadMessages,
   });
   const canSteerActiveTurn =
     queueWorkflow?.canPromoteToSteer === true &&
@@ -478,26 +394,6 @@ export function useThreadComposerState(input: {
     : null;
 
   const activeThreadBusy = threadRuntimeIsActive(selectedThreadRuntime);
-  const resumeCompactionTokens = (selection: ModelSelection | null, text: string, now: string) =>
-    selectedEnvironmentRuntime?.connectionState === "connected" &&
-    selectedThreadProjection !== null &&
-    serverConfig != null &&
-    selection !== null
-      ? compactBeforeSendTokens({
-          projection: selectedThreadProjection.projection,
-          visibleTurnItems: selectedThreadVisibleTurnItems,
-          selection,
-          providers: serverConfig.providers,
-          settings: serverConfig.settings,
-          text,
-          threadIdle:
-            !activeThreadBusy &&
-            !runlessWorkActive &&
-            !isCompacting &&
-            selectedThreadQueuedMessages.length === 0,
-          now,
-        })
-      : null;
   // Older servers decode the missing setting as false, so true also proves the method exists.
   const latestRun = selectedThread?.latestRun ?? null;
   const promptSuggestionQuery = useEnvironmentQuery(
@@ -508,26 +404,15 @@ export function useThreadComposerState(input: {
         })
       : null,
   );
-  // A fresh session cannot see what the suggestion refers to; a queued edit owns the composer.
+  // A queued edit owns the composer.
   const promptSuggestion =
-    activeThreadBusy ||
-    isCompacting ||
-    queuedRunEdit !== null ||
-    selectedDraft.freshContext === true
+    activeThreadBusy || isCompacting || queuedRunEdit !== null
       ? null
       : (offeredPromptSuggestion(
           promptSuggestionQuery.data,
           latestRun,
           selectedThreadProjection?.projection.runs ?? [],
         )?.text ?? null);
-  const nowMinuteMs = useNowMinuteMs();
-  const compactTokens =
-    selectedDraft.freshContext === true
-      ? null
-      : resumeCompactionTokens(modelSelection, "", new Date(nowMinuteMs).toISOString());
-  const fullHistoryThreadKeys = useAtomValue(fullHistoryThreadKeysAtom);
-  const keepFullHistory =
-    selectedThreadKey !== null && fullHistoryThreadKeys[selectedThreadKey] === true;
   const interruptibleRunId = threadRuntimeHasInterruptibleRun(selectedThreadRuntime)
     ? (selectedThreadRuntime?.activeRunId ?? null)
     : null;
@@ -568,16 +453,6 @@ export function useThreadComposerState(input: {
         m(msg("Too many attachments")),
         m(
           msg`Remove attachments until there are at most ${{ max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }}.`,
-        ),
-      );
-      return;
-    }
-    // A queued message stays in its thread, so saving `/side` would send it to main.
-    if (parseSideChatCommand(text)) {
-      Dialog.alert(
-        m(msg("Queued message not updated")),
-        m(
-          msg`A queued message can't move to a side chat. Remove ${{ side: "/side" }} or ${{ btw: "/btw" }} to save it.`,
         ),
       );
       return;
@@ -686,8 +561,6 @@ export function useThreadComposerState(input: {
     }
     if (input.workspaceMissing) return null;
 
-    // Until a side chat start settles, its draft may be only partly back in the composer.
-    if (startingSideChatRef.current) return null;
     const threadKey = scopedThreadKey(selectedThreadShell.environmentId, selectedThreadShell.id);
     const draft = getComposerDraftSnapshot(threadKey);
     if (appAtomRegistry.get(composerContextImportsAtom)[threadKey]) return null;
@@ -735,98 +608,6 @@ export function useThreadComposerState(input: {
     const contextBlockReason = composerContextSendBlockReason(draft.context);
     if (contextBlockReason) {
       Dialog.alert(m(msg("Too much context")), contextBlockReason);
-      return null;
-    }
-
-    // A redirect's text answers its approval, so `/side` there is that text, not the command.
-    const sideChatCommand = beforeDispatch === undefined ? parseSideChatCommand(text) : null;
-    if (sideChatCommand) {
-      if (sideChatUnavailableReason !== null) {
-        Dialog.alert(m(msg("Side chat not started")), sideChatUnavailableReason);
-      } else if (
-        sideChatCommand.prompt.length === 0 &&
-        attachments.length === 0 &&
-        (draft.context?.records.length ?? 0) === 0
-      ) {
-        Dialog.alert(
-          m(msg("Ask a side question")),
-          m(msg`Type the question after ${{ command: "/side" }}, then send it.`),
-        );
-      } else if (modelUnavailable) {
-        alertModelUnavailable();
-      } else {
-        startingSideChatRef.current = true;
-        // Cleared at send, like a queued message, so nothing in it can vanish mid-start. The
-        // holds keep the local files until the side chat has them or the draft has them back.
-        const fileHolds = attachments
-          .filter(isFileBackedComposerAttachment)
-          .map(retainComposerAttachmentFileForPreview);
-        clearComposerDraftContent(threadKey, { deferAttachmentCleanup: true });
-        const started = await settlePromise(async () => {
-          const prepared = await Effect.runPromise(
-            prepareTurnAttachments({
-              environmentId: thread.environmentId,
-              attachments,
-              supportsImageUploads: true,
-              uploadAttachment: (attachment) =>
-                uploadComposerAttachmentShared(thread.environmentId, attachment),
-            }),
-          );
-          if (prepared.status !== "ready") return false;
-          return input.startSideChat(
-            { environmentId: thread.environmentId, threadId: thread.id },
-            {
-              ...serializeComposerMessageForServer(
-                restoreAttachmentOnlyBootstrapPrompt(
-                  sideChatCommand.prompt,
-                  prepared.attachments.length > 0,
-                ),
-                uploadedComposerContext(draft.context, attachments, prepared.attachments),
-              ),
-              attachments: prepared.attachments,
-              titleSeed: deriveThreadTitleSeed({ text: sideChatCommand.prompt, attachments }, m),
-            },
-            {
-              runtimeMode: draft.runtimeMode ?? thread.runtimeMode,
-              modelSelection,
-            },
-          );
-        });
-        if (AsyncResult.isSuccess(started) && started.value) {
-          scheduleUnusedComposerAttachmentCleanup(attachments);
-        } else {
-          // Restore with uncapped append; a capped merge could drop attachments added meanwhile.
-          // A failed disk write still leaves the merged draft in memory, and the append saves again.
-          await mergeComposerDraftContent(threadKey, {
-            text: draft.text,
-            context: draft.context,
-            attachments: [],
-          }).catch(() => undefined);
-          appendComposerDraftAttachments(threadKey, attachments, { restore: true });
-          if (AsyncResult.isFailure(started)) {
-            const error = squashAtomCommandFailure(started);
-            Dialog.alert(
-              m(msg("Side chat not started")),
-              error instanceof Error ? error.message : m(msg("Could not start a side chat.")),
-            );
-          }
-        }
-        startingSideChatRef.current = false;
-        for (const release of fileHolds) release();
-      }
-      return null;
-    }
-    // A redirect's text answers its approval, so /clear there is that text, not the command.
-    if (
-      beforeDispatch === undefined &&
-      selectedEnvironmentRuntime?.serverConfig?.environment.capabilities.freshContext === true &&
-      thread.latestRun != null &&
-      attachments.length === 0 &&
-      draft.context === undefined &&
-      isClearComposerCommand(text)
-    ) {
-      setFreshSessionPending(threadKey, true);
-      clearComposerDraftContent(threadKey);
       return null;
     }
 
@@ -926,17 +707,7 @@ export function useThreadComposerState(input: {
         ? null
         : followUpAction;
 
-    // A redirect belongs to the approval it answers; the armed session waits for the next message.
-    const freshContext = beforeDispatch === undefined && isFreshSessionPending(threadKey);
     const metadata = makeQueuedMessageMetadata();
-    // A fresh session drops the context a compaction would summarize. Only a send the notice
-    // announced compacts, since the notice's minute clock can trail the exact deadline.
-    const compactBeforeSend =
-      compactTokens !== null &&
-      !freshContext &&
-      followUpDispatchMode === null &&
-      appAtomRegistry.get(fullHistoryThreadKeysAtom)[threadKey] !== true &&
-      resumeCompactionTokens(modelSelection, text, metadata.createdAt) !== null;
     const messageId = MessageId.make(metadata.messageId);
     onWillEnqueue?.();
     clearThreadComposerError(threadKey);
@@ -951,19 +722,12 @@ export function useThreadComposerState(input: {
       modelSelection,
       runtimeMode: draft.runtimeMode ?? thread.runtimeMode,
       interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
-      ...(compactBeforeSend
-        ? { compactBeforeSend, dispatchMode: "queue" as const }
-        : followUpDispatchMode === null
-          ? {}
-          : { dispatchMode: followUpDispatchMode }),
-      ...(freshContext ? { freshContext: true } : {}),
+      ...(followUpDispatchMode === null ? {} : { dispatchMode: followUpDispatchMode }),
       createdAt: metadata.createdAt,
     });
     clearComposerDraftContent(threadKey, { deferAttachmentCleanup: true });
-    if (freshContext) setFreshSessionPending(threadKey, false);
     enqueuePromise.then(
       () => {
-        setKeepFullHistory(threadKey, false);
         scheduleUnusedComposerAttachmentCleanup(attachments);
       },
       (error: unknown) => {
@@ -974,7 +738,6 @@ export function useThreadComposerState(input: {
           attachments: [],
         });
         appendComposerDraftAttachments(threadKey, attachments, { restore: true });
-        if (freshContext) setFreshSessionPending(threadKey, true);
         setThreadComposerError(
           threadKey,
           errorDisplayMessage(error, m) ?? m(msg("Failed to save the queued message.")),
@@ -983,36 +746,6 @@ export function useThreadComposerState(input: {
     );
     return messageId;
   };
-
-  // Side chats do not nest or start from subagents, and need a server that forks them.
-  const sideChatUnavailableReason = (() => {
-    const serverConfig = selectedEnvironmentRuntime?.serverConfig;
-    if (selectedThreadShell?.lineage.sideChat === true)
-      return resolve(msg("Side chats cannot start side chats."));
-    if (selectedThreadShell?.lineage.relationshipToParent === "subagent") {
-      return resolve(msg("Subagent threads cannot start side chats."));
-    }
-    if (!selectedThreadShell || !serverConfig) {
-      return resolve(msg("Side chats are not ready yet. Try again in a moment."));
-    }
-    if (serverConfig.environment.capabilities.sideChats !== true) {
-      return resolve(
-        msg`Update this environment's ${{ product: "T3 Code" }} server to use side chats.`,
-      );
-    }
-    if (selectedThreadCreation !== null) {
-      return resolve(msg("Side chats start after the first message."));
-    }
-    if (
-      orchestrationV2WorktreePending(
-        selectedThreadShell.worktreePath ?? null,
-        selectedThreadProjection?.projection.runs ?? [],
-      )
-    ) {
-      return resolve(msg("Available once the thread's worktree is set up."));
-    }
-    return null;
-  })();
 
   /** Queues a standalone text command such as `/goal clear` and leaves the composer draft alone. */
   const onSendCommand = async (text: string) => {
@@ -1107,14 +840,6 @@ export function useThreadComposerState(input: {
     ),
     providerSubagentStatus,
     isCompacting,
-    compactBeforeSend:
-      compactTokens === null || selectedThreadKey === null
-        ? null
-        : {
-            tokens: compactTokens,
-            keepFullHistory,
-            toggleKeepFullHistory: () => setKeepFullHistory(selectedThreadKey, !keepFullHistory),
-          },
     composerDraftKey,
     followUpBehavior,
     canSteerActiveTurn,
@@ -1126,8 +851,6 @@ export function useThreadComposerState(input: {
     cancelQueuedRunEdit,
     onRemoveQueuedEditAttachment,
     modelSelection,
-    pendingHandoff,
-    canSwitchThreadProvider,
     runtimeMode,
     interactionMode,
     activeThreadBusy,
@@ -1147,6 +870,5 @@ export function useThreadComposerState(input: {
     onRemoveDraftImage,
     onSendMessage,
     onSendCommand,
-    sideChatUnavailableReason,
   };
 }

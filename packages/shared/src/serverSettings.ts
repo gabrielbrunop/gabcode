@@ -4,8 +4,6 @@ import {
   DEFAULT_TEXT_GENERATION_MODEL,
   DEFAULT_TEXT_GENERATION_MODEL_BY_PROVIDER,
   defaultInstanceIdForDriver,
-  globalIdleCompaction,
-  type IdleCompactionMode,
   isProviderAvailable,
   resolveProjectProviderInstanceEnabled,
   resolveTextGenerationSelectionEnabled,
@@ -22,7 +20,6 @@ import {
   type ServerProvider,
   ServerSettings,
   type ServerSettingsPatch,
-  withIdleCompaction,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -159,6 +156,19 @@ export function resolveSpeechPostProcessingModelSelection(
   providers?: ReadonlyArray<ServerProvider>,
 ): ModelSelection {
   const selection = settings.speechPostProcessingModelSelection;
+  return selection &&
+    isModelSelectionProviderEnabled(settings, selection) &&
+    isTextGenerationTargetUsable(settings, providers, selection.instanceId)
+    ? selection
+    : settings.textGenerationModelSelection;
+}
+
+/** Memory's compactor follows the text generation model unless its own usable model is set. */
+export function resolveMemoryModelSelection(
+  settings: ServerSettings,
+  providers?: ReadonlyArray<ServerProvider>,
+): ModelSelection {
+  const selection = settings.memoryModelSelection;
   return selection &&
     isModelSelectionProviderEnabled(settings, selection) &&
     isTextGenerationTargetUsable(settings, providers, selection.instanceId)
@@ -357,22 +367,6 @@ function translateLegacyProjectOverridePatch(
     ...rest,
     projectSettingsOverrides: Object.fromEntries(entries),
   } as ServerSettingsPatch;
-}
-
-/**
- * A client from before `idleCompaction` patches the old boolean switch. Turning
- * it off keeps "Never" rather than reverting to the default.
- */
-function patchedIdleCompaction(
-  current: ServerSettings,
-  patch: ServerSettingsPatch,
-): IdleCompactionMode {
-  if (patch.idleCompaction !== undefined) return patch.idleCompaction;
-  const legacy = patch.compactIdleThreads;
-  if (legacy === undefined) return globalIdleCompaction(current);
-  if (typeof legacy === "string") return legacy;
-  if (legacy) return "beforeCacheExpires";
-  return globalIdleCompaction(current) === "off" ? "off" : "onReturn";
 }
 
 /** `settings` with one server in a project's overrides set, or removed with `null`; the rest is kept. */
@@ -634,6 +628,9 @@ export function applyServerSettingsPatch(
     ...(patch.speechPostProcessingModelSelection !== undefined
       ? { speechPostProcessingModelSelection: patch.speechPostProcessingModelSelection }
       : {}),
+    ...(patch.memoryModelSelection !== undefined
+      ? { memoryModelSelection: patch.memoryModelSelection }
+      : {}),
     ...(patch.defaultProjectScripts !== undefined
       ? { defaultProjectScripts: patch.defaultProjectScripts }
       : {}),
@@ -702,7 +699,7 @@ export function applyServerSettingsPatch(
     normalizedBackgroundActivity,
   );
   const updated = {
-    ...withIdleCompaction(nextWithReplacementsBase, patchedIdleCompaction(current, patch)),
+    ...nextWithReplacementsBase,
     ...deriveLegacyProjectOverrides(nextWithReplacementsBase),
     backgroundActivity: normalizedBackgroundActivity,
     automaticGitFetchInterval: resolvedBackgroundActivity.automaticGitFetchInterval,

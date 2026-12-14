@@ -121,12 +121,6 @@ export type CursorWorkerRequest =
     }
   | {
       readonly id: number;
-      readonly type: "rewindAfterRun";
-      readonly sessionId: number;
-      readonly runId: string;
-    }
-  | {
-      readonly id: number;
       readonly type: "closeSession";
       readonly sessionId: number;
     }

@@ -179,6 +179,7 @@ import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as RepositoryIdentityResolver from "./project/RepositoryIdentityResolver.ts";
 import * as ResourceTelemetry from "./resourceTelemetry/ResourceTelemetry.ts";
 import * as ReviewService from "./review/ReviewService.ts";
+import * as Memory from "./gabcode/memory/Memory.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
@@ -1677,6 +1678,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(ResourceTelemetry.ResourceTelemetry)({}),
   Layer.mock(ReviewService.ReviewService)({}),
   Layer.mock(ScheduledTasks.ScheduledTaskService)({}),
+  Layer.mock(Memory.Memory)({}),
   Workflows.layerDisabled,
   Layer.mock(WorkflowRuntime.WorkflowDefinitions)({}),
   Layer.mock(SecretRequests.SecretRequests)({}),
@@ -3623,7 +3625,6 @@ it.effect("thread resume replays a deleted thread's deletion and nothing recorde
       worktreePath: null,
       activeProviderThreadId: null,
       lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-      forkedFrom: null,
       createdAt: now,
       updatedAt: now,
       archivedAt: null,
@@ -4213,7 +4214,6 @@ it.effect(
           worktreePath: null,
           activeProviderThreadId: null,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-          forkedFrom: null,
           createdBy: "user",
           creationSource: "web",
           createdAt: t0,
@@ -4235,7 +4235,6 @@ it.effect(
         plans: [],
         subagents: [],
         runtimeRequests: [],
-        contextHandoffs: [],
         contextTransfers: [],
         providerSessions: [],
         providerThreads: [],
@@ -4535,7 +4534,6 @@ const seedAcpThread = Effect.fn(function* (
     activeProviderThreadId: null,
     ...(state.imported ? { historyOrigin: "v1_import" as const } : {}),
     lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-    forkedFrom: null,
     createdAt: now,
     updatedAt: now,
     archivedAt: null,
@@ -4571,8 +4569,6 @@ const seedAcpThread = Effect.fn(function* (
         status: "idle",
         firstRunOrdinal: null,
         lastRunOrdinal: null,
-        handoffIds: [],
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         pendingBackgroundTasks: [],
@@ -4600,7 +4596,6 @@ const seedAcpThread = Effect.fn(function* (
         startedAt: now,
         completedAt: now,
         checkpointId: null,
-        contextHandoffId: null,
       },
     });
   }
@@ -5098,7 +5093,6 @@ const seedOmittableShellThread = Effect.fn("test.seedOmittableShellThread")(func
       relationshipToParent: parentThreadId === null ? null : "subagent",
       rootThreadId: input.rootThreadId ?? input.id,
     },
-    forkedFrom: null,
     createdAt: now,
     updatedAt: now,
     archivedAt: null,
@@ -5726,7 +5720,6 @@ it.effect(
         3,
       );
       assert.isDefined(decodedCompactBootstrap.config.sparseSettings);
-      assert.equal(decodedCompactBootstrap.config.sparseSettings?.idleCompaction, "onReturn");
       assert.isAtMost(Object.keys(decodedCompactBootstrap.config.sparseSettings ?? {}).length, 3);
 
       const expandedBootstrap = {
@@ -6238,7 +6231,6 @@ it.effect(
         worktreePath: null,
         activeProviderThreadId: null,
         lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         archivedAt: null,
@@ -6258,17 +6250,12 @@ it.effect(
           sessions: {
             supportsMultipleProviderThreadsPerSession: false,
             supportsModelSwitchInSession: false,
-            supportsProviderSwitchingViaHandoff: false,
             supportsRuntimeModeSwitchInSession: false,
             pendingRequestsSurviveRestart: false,
           },
           threads: {
             canCreateEmptyThread: false,
             canReadThreadSnapshot: false,
-            canRollbackThread: false,
-            canForkThread: false,
-            canForkFromTurn: false,
-            canForkFromSubagentThread: false,
             exposesNativeThreadId: false,
           },
           turns: {
@@ -6318,23 +6305,16 @@ it.effect(
             emitsSubagentLifecycle: false,
             canWaitForSubagents: false,
             canCloseSubagents: false,
-            canForkSubagentThread: false,
           },
           context: {
             acceptsSystemContext: false,
             acceptsDeveloperContext: false,
             acceptsSyntheticUserContext: false,
             canGenerateSummaries: false,
-            canConsumeHandoffSummaries: false,
-            supportsDeltaHandoff: false,
-            supportsFullThreadHandoff: false,
-            maxRecommendedHandoffChars: null,
           },
           checkpointing: {
             appCanCheckpointFilesystem: false,
             supportsNestedCheckpointScopes: false,
-            providerCanRollbackConversation: false,
-            providerRollbackReturnsSnapshot: false,
             providerCanReadConversationSnapshot: false,
           },
           identity: {
@@ -6479,7 +6459,6 @@ it.effect(
         turnItems: [userTurnItem, checkpointTurnItem],
         checkpointScopes: [scope],
         checkpoints: [checkpoint],
-        contextHandoffs: [],
         contextTransfers: [],
         visibleTurnItems: [
           {
@@ -6851,7 +6830,6 @@ it.effect(
                   relationshipToParent: null,
                   rootThreadId: threadId,
                 },
-                forkedFrom: null,
                 createdAt: now,
                 updatedAt: now,
                 archivedAt: null,

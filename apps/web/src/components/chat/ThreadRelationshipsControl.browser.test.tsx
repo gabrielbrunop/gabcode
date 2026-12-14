@@ -109,7 +109,6 @@ import { render } from "../../../test/render";
 import { isMacPlatform } from "../../lib/utils";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { makeThreadProjectionFixture } from "../../test-fixtures";
-import { ToastProvider } from "../ui/toast";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
 
 const environmentId = EnvironmentId.make("environment");
@@ -132,7 +131,6 @@ function setup() {
       title: "Fork",
       activeProviderThreadId: null,
       lineage: { parentThreadId: ThreadId.make("source"), relationshipToParent: "fork" },
-      forkedFrom: null,
     },
     runs: [{ id: "run", ordinal: 1, status: "completed" }],
     subagents: [],
@@ -142,83 +140,30 @@ function setup() {
   };
 }
 
-it.each([["merge", "Could not merge back"]])(
-  "clears the previous %s error after a successful retry",
-  async (action, title) => {
-    setup();
-    await using screen = await render(
-      <ToastProvider timeout={0}>
-        <ThreadRelationshipsPanel
-          environmentId={environmentId}
-          threadId={threadId}
-          showLineage
-          showSideChats
-        />
-      </ToastProvider>,
-      { router: "/environment/fork" },
-    );
-
-    const runAction = async () => {
-      if (action === "merge") {
-        await screen.getByRole("button", { name: "Merge back to source conversation" }).click();
-      } else {
-        await screen.getByRole("button", { name: "More thread actions" }).click();
-        await page.getByRole("menuitem", { name: "Disconnect agent session" }).click();
-      }
-    };
-
-    await runAction();
-    await expect.element(page.getByText(title, { exact: true })).toBeVisible();
-    expect(screen.router?.state.location.pathname).toBe("/environment/fork");
-
-    state.commandSucceeds = true;
-    await runAction();
-
-    await expect.element(page.getByText(title, { exact: true })).not.toBeInTheDocument();
-    await vi.waitFor(() => {
-      expect(screen.router?.state.location.pathname).toBe(
-        action === "merge" ? "/environment/source" : "/environment/fork",
-      );
-    });
-    if (action === "disconnect") {
-      await expect
-        .element(screen.getByRole("button", { name: "More thread actions" }))
-        .toBeEnabled();
-    }
-  },
-);
-
 it("waits for the title lookup before showing a transfer whose thread has no shell", async () => {
   setup();
-  const deletedSideChat = "deleted-side-chat";
+  const deletedThread = "deleted-thread";
   state.projection = {
     ...(state.projection as object),
     contextTransfers: [
       {
         sourceThreadId: threadId,
-        targetThreadId: ThreadId.make(deletedSideChat),
+        targetThreadId: ThreadId.make(deletedThread),
         status: "completed",
       },
     ],
   };
-  const panel = (
-    <ThreadRelationshipsPanel
-      environmentId={environmentId}
-      threadId={threadId}
-      showLineage
-      showSideChats
-    />
-  );
+  const panel = <ThreadRelationshipsPanel environmentId={environmentId} threadId={threadId} />;
 
   state.threadTitlesLookup = "pending";
   const pending = await render(panel);
   await expect.element(pending.getByText("source", { exact: true })).toBeVisible();
-  expect(pending.container.textContent).not.toContain(deletedSideChat);
+  expect(pending.container.textContent).not.toContain(deletedThread);
   await pending[Symbol.asyncDispose]();
 
   state.threadTitlesLookup = "failed";
   await using failed = await render(panel);
-  await expect.element(failed.getByText(deletedSideChat, { exact: true })).toBeVisible();
+  await expect.element(failed.getByText(deletedThread, { exact: true })).toBeVisible();
 });
 
 it("opens an idle child beside the thread, and in its place with the modifier", async () => {
@@ -253,12 +198,7 @@ it("opens an idle child beside the thread, and in its place with the modifier", 
     ],
   };
   await using screen = await render(
-    <ThreadRelationshipsPanel
-      environmentId={environmentId}
-      threadId={projection.thread.id}
-      showLineage
-      showSideChats
-    />,
+    <ThreadRelationshipsPanel environmentId={environmentId} threadId={projection.thread.id} />,
   );
   await screen.getByRole("button", { name: /Previous agents/ }).click();
   const child = screen.getByRole("button", { name: /Idle child/ });
@@ -286,12 +226,7 @@ it("lays a right-to-left parent thread title out right to left", async () => {
   const parentTitle = "مراجعة صفحة الإعدادات قبل إطلاق النسخة الجديدة";
   state.threadTitles = { source: parentTitle };
   await using screen = await render(
-    <ThreadRelationshipsPanel
-      environmentId={environmentId}
-      threadId={threadId}
-      showLineage
-      showSideChats
-    />,
+    <ThreadRelationshipsPanel environmentId={environmentId} threadId={threadId} />,
   );
   const title = screen.getByText(parentTitle, { exact: true });
   await expect.element(title).toBeVisible();
@@ -303,12 +238,7 @@ it("lays a right-to-left title out right to left in the Lineage row tooltip", as
   const parentTitle = "مراجعة صفحة الإعدادات قبل إطلاق النسخة الجديدة (v2)";
   state.threadTitles = { source: parentTitle };
   await using screen = await render(
-    <ThreadRelationshipsPanel
-      environmentId={environmentId}
-      threadId={threadId}
-      showLineage
-      showSideChats
-    />,
+    <ThreadRelationshipsPanel environmentId={environmentId} threadId={threadId} />,
   );
   await screen.getByText(parentTitle, { exact: true }).hover();
   const tooltipTitle = page.getByText(parentTitle, { exact: true }).last();

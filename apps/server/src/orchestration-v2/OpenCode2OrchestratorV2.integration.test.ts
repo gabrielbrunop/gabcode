@@ -135,12 +135,18 @@ const planRules = (name: string) => [
   ...mcpRules(name),
 ];
 
-const sessionInfo = (directory: string, permissions: ReadonlyArray<unknown>, title: string) => ({
+const sessionInfo = (
+  directory: string,
+  permissions: ReadonlyArray<unknown>,
+  title: string,
+  id: string = SESSION,
+  model: string = "big-pickle",
+) => ({
   data: {
-    id: SESSION,
+    id,
     title,
     projectID: "global",
-    model: { id: "big-pickle", providerID: "opencode", variant: "default" },
+    model: { id: model, providerID: "opencode", variant: "default" },
     cost: 0,
     tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
     time: { created: 1790656601394, updated: 1790656601394 },
@@ -149,17 +155,18 @@ const sessionInfo = (directory: string, permissions: ReadonlyArray<unknown>, tit
   },
 });
 
-const instructionsWritten: ReadonlyArray<ProviderReplayEntry> = [
-  out("session.instructions.entry.put", { sessionID: SESSION, key: "t3-code", value: "<any>" }),
+const instructionsFor = (sessionID: string): ReadonlyArray<ProviderReplayEntry> => [
+  out("session.instructions.entry.put", { sessionID, key: "t3-code", value: "<any>" }),
   reply("session.instructions.entry.put", null),
 ];
+const instructionsWritten = instructionsFor(SESSION);
 
-const answeredPrompt = (text: string): ReadonlyArray<ProviderReplayEntry> => [
-  out("session.prompt", { sessionID: SESSION, text: "<any>" }),
+const answeredPrompt = (text: string, sessionID = SESSION): ReadonlyArray<ProviderReplayEntry> => [
+  out("session.prompt", { sessionID, text: "<any>" }),
   reply("session.prompt", {
     data: {
       id: `msg_user_${text}`,
-      sessionID: SESSION,
+      sessionID,
       time: { created: 1790656601410 },
       type: "user",
       payload: { text: "<prompt>" },
@@ -167,12 +174,12 @@ const answeredPrompt = (text: string): ReadonlyArray<ProviderReplayEntry> => [
     },
   }),
   event("session.text.ended", {
-    sessionID: SESSION,
+    sessionID,
     assistantMessageID: `msg_assistant_${text}`,
     ordinal: 0,
     text,
   }),
-  event("session.execution.succeeded", { sessionID: SESSION }),
+  event("session.execution.succeeded", { sessionID }),
 ];
 
 /** A `/api/model` entry as 2.0.18 lists it; a known window means no re-read after a turn. */
@@ -215,17 +222,25 @@ const createdSession = (
   reply("session.create", sessionInfo(directory, permissions, name)),
 ];
 
-const withDirectory = <T>(value: T, directory: string): T => {
-  const replace = (entry: unknown): unknown =>
-    entry === "<work>"
-      ? directory
-      : Array.isArray(entry)
-        ? entry.map(replace)
-        : typeof entry === "object" && entry !== null
-          ? Object.fromEntries(Object.entries(entry).map(([key, inner]) => [key, replace(inner)]))
-          : entry;
-  return replace(value) as T;
-};
+/** A later run's own session: the process is up, so it only lists agents when the rules narrow. */
+const nextSession = (
+  directory: string,
+  name: string,
+  id: string,
+  permissions: ReadonlyArray<unknown>,
+  options: { readonly model?: string; readonly narrows?: boolean } = {},
+): ReadonlyArray<ProviderReplayEntry> => [
+  ...(options.narrows === true
+    ? [out("agent.list", "<any>"), reply("agent.list", agentList(directory))]
+    : []),
+  out("session.create", {
+    location: { directory },
+    model: options.model === undefined ? "<any>" : { id: options.model, providerID: "opencode" },
+    permissions,
+  }),
+  reply("session.create", sessionInfo(directory, permissions, name, id, options.model)),
+  ...instructionsFor(id),
+];
 
 const threadCommands = (input: {
   readonly name: string;
@@ -307,7 +322,7 @@ const runScenario = (input: {
 
 describe("OpenCode 2 through the orchestrator", () => {
   it.effect.each(["message", "thread settings"] as const)(
-    "switches the session's model before the next prompt when changed from the %s",
+    "opens the next run's session on the model changed from the %s",
     (via) =>
       Effect.gen(function* () {
         const name = `opencode2-model-switch-${via.replace(" ", "-")}`;
@@ -321,16 +336,10 @@ describe("OpenCode 2 through the orchestrator", () => {
             ...instructionsWritten,
             ...answeredPrompt("FIRST"),
 
-            out("session.get", { sessionID: SESSION }),
-            reply("session.get", sessionInfo(cwd, t3Rules(name), name)),
-            out("session.switchModel", {
-              sessionID: SESSION,
-              model: { providerID: "opencode", id: "mimo-v2.6-flash-free" },
+            ...nextSession(cwd, name, "ses_second", t3Rules(name), {
+              model: "mimo-v2.6-flash-free",
             }),
-            reply("session.switchModel", null),
-
-            ...instructionsWritten,
-            ...answeredPrompt("SECOND"),
+            ...answeredPrompt("SECOND", "ses_second"),
           ],
           commands: [
             thread.create,
@@ -356,11 +365,11 @@ describe("OpenCode 2 through the orchestrator", () => {
           ],
         );
 
-        assert.lengthOf(projection.providerThreads, 1);
+        assert.lengthOf(projection.providerThreads, 2);
       }),
   );
 
-  it.effect("rewrites the session's rules when the thread's mode changes between turns", () =>
+  it.effect("opens each run's session with the rules of the thread's mode at that run", () =>
     Effect.gen(function* () {
       const name = "opencode2-mode-change";
       const cwd = yield* checkpointWorkspace(name);
@@ -380,19 +389,11 @@ describe("OpenCode 2 through the orchestrator", () => {
           ...instructionsWritten,
           ...answeredPrompt("FIRST"),
 
-          out("session.get", { sessionID: SESSION }),
-          reply("session.get", sessionInfo(cwd, t3Rules(name), name)),
-          out("agent.list", "<any>"),
-          reply("agent.list", agentList(cwd)),
-          out("session.update", { sessionID: SESSION, permissions: autoEditRules(name) }),
-          reply("session.update", null),
-          ...answeredPrompt("SECOND"),
+          ...nextSession(cwd, name, "ses_second", autoEditRules(name), { narrows: true }),
+          ...answeredPrompt("SECOND", "ses_second"),
 
-          out("session.get", { sessionID: SESSION }),
-          reply("session.get", sessionInfo(cwd, autoEditRules(name), name)),
-          out("session.update", { sessionID: SESSION, permissions: t3Rules(name) }),
-          reply("session.update", null),
-          ...answeredPrompt("THIRD"),
+          ...nextSession(cwd, name, "ses_third", t3Rules(name)),
+          ...answeredPrompt("THIRD", "ses_third"),
         ],
         commands: [
           thread.create,
@@ -407,7 +408,7 @@ describe("OpenCode 2 through the orchestrator", () => {
         projection.runs.map((run) => run.status),
         ["completed", "completed", "completed"],
       );
-      assert.lengthOf(projection.providerThreads, 1);
+      assert.lengthOf(projection.providerThreads, 3);
     }),
   );
 
@@ -426,13 +427,9 @@ describe("OpenCode 2 through the orchestrator", () => {
           reply("session.switchAgent", null),
           ...instructionsWritten,
           ...answeredPrompt("PLANNED"),
-          out("session.get", { sessionID: SESSION }),
-          reply("session.get", sessionInfo(cwd, planRules(name), name)),
-          out("session.update", { sessionID: SESSION, permissions: t3Rules(name) }),
-          reply("session.update", null),
-          out("session.switchAgent", { sessionID: SESSION, agent: "build" }),
-          reply("session.switchAgent", null),
-          ...answeredPrompt("BUILT"),
+          // The next run's own session starts on the default agent with the default rules.
+          ...nextSession(cwd, name, "ses_second", t3Rules(name)),
+          ...answeredPrompt("BUILT", "ses_second"),
         ],
         commands: [
           thread.create,
@@ -451,122 +448,6 @@ describe("OpenCode 2 through the orchestrator", () => {
         ["completed", "completed"],
       );
     }),
-  );
-
-  it.effect.each(["prompt"])("forks before the next %s", (nextTurn) =>
-    Effect.gen(function* () {
-      const name = "opencode2-fork";
-      const cwd = yield* checkpointWorkspace(name);
-      const recorded = yield* readProviderReplayTranscript(
-        new URL("./testkit/fixtures/opencode2_fork/opencode_transcript.ndjson", import.meta.url),
-      );
-
-      const sessionID = String(recorded.metadata?.["nativeSessionId"]);
-      const entries = recorded.entries.flatMap((entry): ReadonlyArray<ProviderReplayEntry> => {
-        if (nextTurn === "prompt" || entry.type === "runtime_exit") return [entry];
-        if (entry.label === "session.prompt.2") {
-          return [
-            out("command.list", "<any>"),
-            reply("command.list", { location: { directory: cwd }, data: [{ name: "hello" }] }),
-            out("message.list", { sessionID, order: "desc", limit: "1" }),
-            reply("message.list", {
-              data: [
-                { id: "msg_idle_one", type: "idle", time: { created: 1 }, outcome: "succeeded" },
-              ],
-              cursor: { previous: "after-turn-one" },
-            }),
-            out("session.command", { sessionID, name: "hello", text: "TWO" }),
-            reply("session.command", null),
-            out("session.active"),
-            reply("session.active", { data: { [sessionID]: { type: "running" } } }),
-          ];
-        }
-        if (entry.label === "session.message.get") {
-          return [
-            out("message.list", { sessionID, cursor: "after-turn-one", limit: "1" }),
-            reply("message.list", {
-              data: [
-                {
-                  id: "msg_0eb7b1f9f001g95Bduh3bi8syS",
-                  type: "user",
-                  time: { created: 2 },
-                  text: "Reply exactly TWO.",
-                },
-              ],
-              cursor: {},
-            }),
-          ];
-        }
-        return entry.label === "session.prompt.response.2" ||
-          entry.label === "session.message.get.response"
-          ? []
-          : [entry];
-      });
-      const transcript = yield* OpenCode2OrchestratorReplayHarness.decodeTranscript(
-        withDirectory({ ...recorded, entries }, cwd),
-      );
-      const source = threadCommands({ name, worktreePath: cwd });
-      const target = ThreadId.make(`thread:${name}:target`);
-      const commands: ReadonlyArray<OrchestrationV2Command> = [
-        source.create,
-        source.message("one"),
-        source.message("two", bigPickle, nextTurn === "slash command" ? "/hello TWO" : undefined),
-        {
-          type: "thread.fork",
-          createdBy: "user",
-          creationSource: "web",
-          commandId: source.command("fork"),
-          sourceThreadId: source.threadId,
-          targetThreadId: target,
-          sourcePoint: {
-            type: "run",
-            runId: (yield* IdAllocator.IdAllocatorV2).derive.run({
-              threadId: source.threadId,
-              ordinal: 1,
-            }),
-          },
-        },
-        {
-          ...source.message("repeat"),
-          threadId: target,
-          messageId: MessageId.make(`message:${name}:repeat`),
-        },
-      ];
-      const steps: Array<OrchestratorV2ScenarioStep> = commands.flatMap((command) => [
-        { type: "dispatch" as const, command },
-        { type: "advance_clock" as const, duration: "1 millis" as const },
-        ...(command.type === "message.dispatch"
-          ? [{ type: "await_thread_idle" as const, threadId: command.threadId }]
-          : []),
-      ]);
-      const result = yield* runOrchestratorV2ProviderReplayScenario(
-        { name, transcript, commands, steps, projectionThreadIds: [source.threadId, target] },
-        OpenCode2OrchestratorReplayHarness,
-      ).pipe(provideDeterministicTestRuntime);
-      const forked = result.projections.get(target);
-      assert.isDefined(forked);
-      assert.equal(forked.contextTransfers[0]?.resolution?.strategy, "native_fork");
-      assert.equal(
-        forked.providerThreads[0]?.nativeThreadRef?.nativeId,
-        recorded.metadata?.["forkedNativeSessionId"],
-      );
-
-      assert.deepEqual(
-        forked.runs.map((run) => run.status),
-        ["completed"],
-      );
-      const visible = forked.visibleTurnItems.flatMap((row) =>
-        row.item.type === "assistant_message" ? [row.item.text] : [],
-      );
-      assert.deepEqual(visible, ["ONE", "ONE"]);
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(
-        IdAllocator.layer.pipe(
-          Layer.provideMerge(Layer.merge(NodeServices.layer, NodePlatformCrypto.layerSecureRandom)),
-        ),
-      ),
-    ),
   );
 
   it.effect("never sends OpenCode a queued message that was cancelled", () =>
@@ -608,7 +489,8 @@ describe("OpenCode 2 through the orchestrator", () => {
             },
           }),
 
-          ...answeredPrompt("THIRD"),
+          ...nextSession(cwd, name, "ses_third", t3Rules(name)),
+          ...answeredPrompt("THIRD", "ses_third"),
         ],
       });
       const steps: Array<OrchestratorV2ScenarioStep> = [
@@ -630,12 +512,13 @@ describe("OpenCode 2 through the orchestrator", () => {
           transcript: {
             ...transcript,
             entries: [
-              ...transcript.entries.slice(0, -4),
+              // The third run's session and prompt follow the first turn's end.
+              ...transcript.entries.slice(0, -8),
               labelled(
                 event("session.execution.succeeded", { sessionID: SESSION }),
                 FIRST_TURN_END,
               ),
-              ...transcript.entries.slice(-4),
+              ...transcript.entries.slice(-8),
             ],
           },
           commands: [thread.create, first, second, third, cancel],
@@ -663,7 +546,7 @@ describe("OpenCode 2 through the orchestrator", () => {
     readonly name: string;
     readonly cut: string;
     readonly hold?: string;
-    readonly reconnect: (parent: string) => ReadonlyArray<ProviderReplayEntry>;
+    readonly reconnect: (parent: string, cwd: string) => ReadonlyArray<ProviderReplayEntry>;
     readonly steps: (
       thread: ReturnType<typeof threadCommands>,
       run: (ordinal: number) => OrchestrationV2Run["id"],
@@ -696,7 +579,7 @@ describe("OpenCode 2 through the orchestrator", () => {
       entries: [
         ...kept,
         { type: "runtime_exit", status: "success" },
-        ...input.reconnect(BACKGROUND_PARENT),
+        ...input.reconnect(BACKGROUND_PARENT, cwd),
       ],
     });
     const thread = threadCommands({ name: input.name, worktreePath: cwd });
@@ -724,7 +607,7 @@ describe("OpenCode 2 through the orchestrator", () => {
           name: "opencode2-background-lost",
 
           cut: "session.step.started.3",
-          reconnect: (parent) => [
+          reconnect: (_parent, cwd) => [
             out("event.subscribe"),
 
             out("session.active"),
@@ -757,25 +640,32 @@ describe("OpenCode 2 through the orchestrator", () => {
               ],
               cursor: {},
             }),
-            out("session.prompt", { sessionID: parent, id: "<any>", text: "<any>" }),
+            // The next run opens its own session.
+            ...nextSession(
+              cwd,
+              "opencode2-background-lost",
+              "ses_next",
+              t3Rules("opencode2-background-lost"),
+            ),
+            out("session.prompt", { sessionID: "ses_next", id: "<any>", text: "<any>" }),
             reply("session.prompt", {
               data: {
                 id: "msg_next",
-                sessionID: parent,
+                sessionID: "ses_next",
                 time: { created: 9 },
                 type: "user",
                 payload: { text: "<prompt>" },
                 delivery: "steer",
               },
             }),
-            event("session.execution.started", { sessionID: parent }),
+            event("session.execution.started", { sessionID: "ses_next" }),
             event("session.text.ended", {
-              sessionID: parent,
+              sessionID: "ses_next",
               assistantMessageID: "msg_next_reply",
               ordinal: 0,
               text: "NEXT",
             }),
-            event("session.execution.succeeded", { sessionID: parent }),
+            event("session.execution.succeeded", { sessionID: "ses_next" }),
           ],
           commands: (thread) => [
             thread.create,

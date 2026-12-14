@@ -26,7 +26,6 @@ import {
 import {
   formatItemFullDetail,
   isContextCompactionActivityGroup,
-  isContextHandoffActivityGroup,
   type ThreadFeedActivity,
   type ThreadFeedEntry,
   type WorkRowCopyRequest,
@@ -91,7 +90,6 @@ import {
   openAssistantCitationSheet,
   openQuoteAssistantMessageSheet,
 } from "./AssistantCitationSheet.tsx";
-import { ForkButton } from "./ForkButton.tsx";
 import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle.tsx";
 import { MessageMarkdown, useThreadLinkPress } from "./MessageMarkdown.tsx";
 import { useLinkedThreadReach } from "./ThreadAgentsScreen.tsx";
@@ -103,10 +101,9 @@ import { useMcpSignIn } from "./McpSignInSheet.tsx";
 import { ThreadGuestPendingMessage } from "./ThreadGuestShareBar.tsx";
 import {
   ContextDividerLabel,
-  ThreadHandoffRow,
   ThreadModelSwitchDivider,
   ThreadMovedDivider,
-} from "./ThreadHandoffRow.tsx";
+} from "./ThreadDividers.tsx";
 import { ViewedImages } from "./ViewedImages.tsx";
 import {
   AttachmentFileCard,
@@ -661,9 +658,6 @@ const AssistantMessage = memo(function AssistantMessage(props: {
             >
               <Icon name="text.bubble" size={13} color={theme.iconSubtle} />
             </Pressable>
-          ) : null}
-          {message.projectedItem ? (
-            <ForkButton threadRef={threadRef} projectedItem={message.projectedItem} />
           ) : null}
           <Text fontSize={12} fontWeight="medium" color={theme.secondary}>
             {formatMessageTime(message.updatedAt)}
@@ -1575,14 +1569,6 @@ const ActivityGroup = memo(function ActivityGroup(props: {
   if (first === undefined) return null;
   const expanded = new Set(props.row.expandedRowIds);
   const item = first.projectedItem.item;
-  if (isContextHandoffActivityGroup(entry)) {
-    return (
-      <ThreadHandoffRow
-        environmentId={threadRef.environmentId}
-        projectedItem={first.projectedItem}
-      />
-    );
-  }
   if (isAgentRequestActivityGroup(entry)) {
     return (
       <AgentRequestCard

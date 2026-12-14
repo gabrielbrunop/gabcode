@@ -72,7 +72,6 @@ function fullShell(
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { rootThreadId: threadId, parentThreadId: null, relationshipToParent: null },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "web",
     latestRunId: RunId.make(`run-${id}`),
@@ -119,7 +118,6 @@ function detail(id: string, status: Status, overrides: Partial<EnvironmentThread
               startedAt: null,
               completedAt: null,
               checkpointId: null,
-              contextHandoffId: null,
             },
           ],
   };

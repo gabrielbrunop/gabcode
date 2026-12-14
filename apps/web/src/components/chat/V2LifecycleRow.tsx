@@ -20,12 +20,7 @@ import { sliceThoughtPreviewSource } from "./TimelineWorkEntryRow.logic";
 import * as DateTime from "effect/DateTime";
 import { TimelineRowCtx } from "./timelineRowContext";
 import { WorkLogButton, WorkLogRow } from "./WorkLog";
-import {
-  resolveHandoffEndpoints,
-  type HandoffEndpoints,
-  type HandoffTimelineRun,
-  resolveModelSwitchChange,
-} from "@t3tools/client-runtime/handoff";
+import { resolveModelSwitchChange } from "@t3tools/client-runtime/model-switch";
 import {
   formatSubagentDisplayTitle,
   subagentCardDetail,
@@ -46,45 +41,28 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
-import {
-  BotIcon,
-  CheckIcon,
-  XIcon,
-  CircleStopIcon,
-  ArrowRightLeftIcon,
-  ArrowRightIcon,
-  EraserIcon,
-  GitForkIcon,
-  MessageSquareIcon,
-} from "lucide-react";
+import { BotIcon, CheckIcon, XIcon, CircleStopIcon, MessageSquareIcon } from "lucide-react";
 
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipTrigger } from "../ui/tooltip";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
-  applyProviderInstanceSettings,
   brandProviderInstanceEntries,
   deriveProviderInstanceEntries,
   hasInstanceBadge,
   shouldShowInstanceBadge,
-  type ProviderInstanceEntry,
 } from "../../providerInstances";
 import { formatShortTimestamp } from "../../timestampFormat";
 import { getTriggerDisplayModelName } from "./providerIconUtils";
-import { ProviderInstanceIcon, providerTextColor } from "./ProviderInstanceIcon";
+import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { cn } from "~/lib/utils";
-import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { subagentResumedSince } from "./V2LifecycleRow.logic";
 import { Button, InlineButton } from "../ui/button";
 import { T3Wordmark } from "../T3Wordmark";
-
-export type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
 
 export function V2LifecycleRow(props: {
   readonly item: OrchestrationV2TurnItem;
   readonly environmentId: EnvironmentId;
   readonly resourceSummary?: boolean | undefined;
-  readonly runs: ReadonlyArray<HandoffTimelineRun>;
   readonly onRetryWorkspacePreparation?: (() => void) | undefined;
   readonly onOpenThread: (
     threadId: ThreadId,
@@ -118,26 +96,6 @@ export function V2LifecycleRow(props: {
             </Button>
           ) : null
         }
-      />
-    );
-  }
-  if (item.type === "handoff") {
-    return (
-      <EnvironmentHandoffRow
-        environmentId={props.environmentId}
-        endpoints={resolveHandoffEndpoints(item, props.runs)}
-        failed={item.status === "failed"}
-      />
-    );
-  }
-  if (item.type === "fork") {
-    const relatedThreadId = item.source.type === "run" ? item.source.threadId : item.targetThreadId;
-    return (
-      <TimelineSystemDivider
-        label={item.source.type === "run" ? gt`Forked from conversation` : gt`Conversation fork`}
-        icon={GitForkIcon}
-        actionLabel={item.source.type === "run" ? gt`Open source conversation` : gt`Open fork`}
-        onAction={() => props.onOpenThread(relatedThreadId)}
       />
     );
   }
@@ -662,25 +620,6 @@ function SubagentTimelineTooltip(
   );
 }
 
-function EnvironmentHandoffRow({
-  environmentId,
-  ...props
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly endpoints: HandoffEndpoints;
-  readonly failed: boolean;
-}) {
-  const providers =
-    useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
-  return <HandoffRow {...props} environmentId={environmentId} providers={providers} />;
-}
-
-/** Marks where `/clear` or an automation started a new provider session in this thread. */
-export function FreshSessionRow() {
-  const gt = useGT();
-  return <TimelineSystemDivider label={gt`New session`} icon={EraserIcon} />;
-}
-
 const noSwitchProviders = Atom.make(EMPTY_SERVER_PROVIDERS);
 
 /** A same-harness model or effort change. Shows only what changed. */
@@ -705,107 +644,5 @@ export function useModelSwitchNote(
   const label = `${describe(from, change.effort?.from)} → ${describe(to, change.effort?.to)}`;
   return (
     <span className="min-w-0 text-end text-xs text-muted-foreground wrap-break-word">{label}</span>
-  );
-}
-
-export function HandoffRow(props: {
-  readonly environmentId: EnvironmentId;
-  readonly endpoints: HandoffEndpoints;
-  readonly providers: ReadonlyArray<ServerProvider>;
-  readonly pending?: boolean;
-  readonly failed?: boolean;
-}) {
-  const gt = useGT();
-  const { from: fromEndpoints, to } = props.endpoints;
-  const settings = useAtomValue(serverEnvironment.settingsValueAtom(props.environmentId));
-  const derived = deriveProviderInstanceEntries(props.providers);
-  const entries = settings ? applyProviderInstanceSettings(derived, settings, null) : derived;
-  return (
-    <TimelineSystemDivider
-      label={props.pending ? gt`Context handoff pending` : gt`Context handoff`}
-      icon={ArrowRightLeftIcon}
-      tone={props.failed ? "danger" : "neutral"}
-      detail={
-        <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
-          {fromEndpoints.map((endpoint, index) => (
-            <span
-              key={`${endpoint.instanceId}:${endpoint.model ?? ""}`}
-              className="inline-flex min-w-0 items-center"
-            >
-              <HandoffEndpoint
-                entries={entries}
-                instanceId={endpoint.instanceId}
-                model={endpoint.model}
-              />
-              {index < fromEndpoints.length - 1 ? (
-                <span aria-hidden="true" className="ml-0.5">
-                  ,
-                </span>
-              ) : null}
-            </span>
-          ))}
-          {fromEndpoints.length > 0 ? (
-            <ArrowRightIcon aria-hidden="true" className="size-3 shrink-0" />
-          ) : null}
-          <HandoffEndpoint entries={entries} instanceId={to.instanceId} model={to.model} />
-        </span>
-      }
-    />
-  );
-}
-
-function HandoffEndpoint(props: {
-  readonly entries: ReadonlyArray<ProviderInstanceEntry>;
-  readonly instanceId: ProviderInstanceId;
-  readonly model?: string | undefined;
-}) {
-  const entry = props.entries.find((candidate) => candidate.instanceId === props.instanceId);
-  const showBadge = entry !== undefined && shouldShowInstanceBadge(entry, props.entries);
-  const model = props.model?.trim();
-  const providerModel =
-    model === undefined || model.length === 0
-      ? undefined
-      : entry?.models.find((candidate) => candidate.slug === model);
-  const label =
-    providerModel !== undefined
-      ? getTriggerDisplayModelName(providerModel, entry?.driverKind)
-      : model !== undefined && model.length > 0
-        ? model
-        : (entry?.displayName ?? props.instanceId);
-  const labelColor = providerTextColor(
-    entry?.driverKind ?? ProviderDriverKind.make(props.instanceId),
-  );
-  return (
-    <SharedTooltipTrigger
-      render={
-        <span
-          tabIndex={0}
-          className="inline-flex min-w-0 items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-        >
-          <ProviderInstanceIcon
-            driverKind={entry?.driverKind ?? ProviderDriverKind.make(props.instanceId)}
-            displayName={entry?.displayName ?? props.instanceId}
-            accentColor={entry?.accentColor}
-            acpRegistryAgentId={entry?.acpRegistryAgentId}
-            acpRegistryIconUrl={entry?.acpRegistryIconUrl}
-            showBadge={showBadge}
-            size="compact"
-            iconClassName={cn(showBadge && "opacity-60")}
-            indicatorBackground="var(--background)"
-          />
-          <span
-            className={cn("truncate font-medium", labelColor.className)}
-            style={labelColor.style}
-          >
-            {label}
-          </span>
-        </span>
-      }
-      label={
-        <>
-          {entry?.displayName ?? props.instanceId} · {label}
-        </>
-      }
-    />
   );
 }

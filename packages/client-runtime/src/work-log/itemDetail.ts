@@ -659,8 +659,6 @@ export function turnItemHasDetail(item: OrchestrationV2TurnItem): boolean {
       );
     case "file_change":
     case "checkpoint":
-    case "fork":
-    case "handoff":
       return true;
     case "file_search":
       return (item.results?.length ?? 0) > 0 || Boolean(item.pattern?.trim());

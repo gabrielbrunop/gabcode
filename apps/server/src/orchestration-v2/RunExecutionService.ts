@@ -9,7 +9,6 @@ import {
   type NodeId,
   type OrchestrationV2AppThread,
   type OrchestrationV2CheckpointScope,
-  type OrchestrationV2ContextHandoff,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ExecutionNode,
   type OrchestrationV2ProviderFailure,
@@ -719,11 +718,6 @@ export interface RunExecutionServiceV2StartRootRunInput {
   readonly hasUnpairedRunInterruptRequest?: () => Effect.Effect<boolean, never>;
   readonly loadRunInterruptReason?: () => Effect.Effect<string | undefined, never>;
   readonly hasWorkspaceMoved?: () => Effect.Effect<boolean, never>;
-  /** Restores inline context handoffs if the provider drops this turn's prompt before persisting it. */
-  readonly loadDroppedInlineHandoffs?: () => Effect.Effect<
-    ReadonlyArray<OrchestrationV2ContextHandoff>,
-    never
-  >;
   /**
    * Stored rows of a thread's unsettled work. Work a dead runtime left is ended from these, since
    * Stop may have settled it after the snapshots this run holds.
@@ -813,7 +807,6 @@ export const layer: Layer.Layer<
         readonly abandonedProviderTurn?: OrchestrationV2ProviderTurn;
         // Stored root tool calls still open when the provider runtime was lost; nothing else ends them.
         readonly lostToolCalls?: ReadonlyArray<OrchestrationV2TurnItem>;
-        readonly restoredHandoffs?: ReadonlyArray<OrchestrationV2ContextHandoff>;
         readonly terminal: ProviderTerminalEvent;
         readonly completedAt?: DateTime.Utc;
         readonly failureItemPersisted: boolean;
@@ -831,26 +824,9 @@ export const layer: Layer.Layer<
           completedAt,
         };
         const allocateEventId = () => idAllocator.allocate.event({ threadId: input.run.threadId });
-        const buildRestoredHandoffEvents = () =>
-          input.terminal.promptDropped === true &&
-          input.restoredHandoffs !== undefined &&
-          input.restoredHandoffs.length > 0
-            ? Effect.forEach(input.restoredHandoffs, (handoff) =>
-                Effect.map(allocateEventId(), (id) => ({
-                  id,
-                  type: "context-handoff.updated" as const,
-                  threadId: input.run.threadId,
-                  runId: input.run.id,
-                  providerInstanceId: input.run.providerInstanceId,
-                  occurredAt: completedAt,
-                  payload: { ...handoff, updatedAt: completedAt },
-                })),
-              )
-            : Effect.succeed([]);
         const shouldFinalizeRun =
           input.shouldFinalizeRun === undefined ? true : yield* input.shouldFinalizeRun();
         if (!shouldFinalizeRun) {
-          const restoredHandoffEvents = yield* buildRestoredHandoffEvents();
           const unpairedInterruptEvents =
             input.terminal.status === "interrupted" &&
             (input.hasUnpairedRunInterruptRequest === undefined
@@ -879,11 +855,10 @@ export const layer: Layer.Layer<
                   },
                 ]
               : [];
-          const earlyEvents = [...unpairedInterruptEvents, ...restoredHandoffEvents];
-          if (earlyEvents.length > 0) {
+          if (unpairedInterruptEvents.length > 0) {
             yield* eventSink.writeWithEffects({
               effects: [],
-              events: earlyEvents,
+              events: unpairedInterruptEvents,
             });
             yield* input.refreshAfterTurn;
           }
@@ -935,7 +910,6 @@ export const layer: Layer.Layer<
           status: finalProviderThreadStatus(input.terminal.threadDisposition),
           updatedAt: completedAt,
         };
-        const restoredHandoffEvents = yield* buildRestoredHandoffEvents();
         const runEventId = yield* allocateEventId();
         const nodeEventId = yield* allocateEventId();
         const providerThreadEventId = yield* allocateEventId();
@@ -1103,7 +1077,6 @@ export const layer: Layer.Layer<
               occurredAt: completedAt,
               payload: finalizedProviderThread,
             },
-            ...restoredHandoffEvents,
           ],
         } satisfies Parameters<typeof eventSink.writeWithEffects>[0];
         if (input.writeIfRunCurrent !== undefined) {
@@ -1139,16 +1112,7 @@ export const layer: Layer.Layer<
               : {}),
             keepStoredContextUsage: true,
           });
-          if (!result.committed) {
-            if (restoredHandoffEvents.length > 0) {
-              yield* eventSink.writeWithEffects({
-                effects: [],
-                events: restoredHandoffEvents,
-              });
-              yield* input.refreshAfterTurn;
-            }
-            return false;
-          }
+          if (!result.committed) return false;
         } else {
           yield* eventSink.writeWithEffects(finalization);
         }
@@ -1166,8 +1130,6 @@ export const layer: Layer.Layer<
     const captureRunBaseline = Effect.fn("RunExecutionService.captureBaseline")(function* (
       input: RunBaselineInput,
     ) {
-      // Side chats share the parent's worktree; a snapshot would capture the parent's edits.
-      if (input.appThread.lineage.sideChat === true) return;
       yield* checkpointService
         .captureBaseline({
           scope: input.checkpointScope,
@@ -1403,11 +1365,6 @@ export const layer: Layer.Layer<
           const openSubagents = yield* Ref.get(openRunOwnedSubagents);
           const writeTerminal = Effect.fnUntraced(
             function* (settledTerminal: ProviderTerminalEvent) {
-              const restoredHandoffs =
-                settledTerminal.promptDropped === true &&
-                input.loadDroppedInlineHandoffs !== undefined
-                  ? yield* input.loadDroppedInlineHandoffs()
-                  : undefined;
               return yield* writeFinalRunEvents({
                 run: input.run,
                 rootNode: input.rootNode,
@@ -1437,7 +1394,6 @@ export const layer: Layer.Layer<
                 openRunOwnedSubagents: openSubagents,
                 openRunOwnedSubagentsTerminal: terminal,
                 ...(abandonedProviderTurn === undefined ? {} : { abandonedProviderTurn }),
-                ...(restoredHandoffs === undefined ? {} : { restoredHandoffs }),
                 terminal: settledTerminal,
                 failureItemPersisted: settledTerminal.status === "failed",
                 refreshAfterTurn,
@@ -2280,10 +2236,6 @@ export const layer: Layer.Layer<
                   const droppedPrompt =
                     (yield* Ref.get(terminalEvent))?.promptDropped === true ||
                     rootProviderTurn?.promptDropped === true;
-                  const recoveredHandoffs =
-                    droppedPrompt && input.loadDroppedInlineHandoffs !== undefined
-                      ? yield* input.loadDroppedInlineHandoffs()
-                      : undefined;
                   const lostToolCalls = runtimeLost
                     ? yield* loadLostRootToolCalls.pipe(
                         Effect.catchCauseIf(
@@ -2310,9 +2262,6 @@ export const layer: Layer.Layer<
                       },
                       openRunOwnedSubagents: openSubagents,
                       ...(snapshot === null ? {} : { abandonedProviderTurn: snapshot }),
-                      ...(recoveredHandoffs === undefined
-                        ? {}
-                        : { restoredHandoffs: recoveredHandoffs }),
                       lostToolCalls,
                       completedAt,
                       terminal: {
@@ -2432,9 +2381,6 @@ export const layer: Layer.Layer<
           return;
         }
 
-        const compact =
-          input.message.attachments.length === 0 &&
-          input.message.text.trim().toLowerCase() === "/compact";
         const { message: _message, ...resumeInput } = turnInput;
         const startTurn =
           input.resume === true
@@ -2451,37 +2397,23 @@ export const layer: Layer.Layer<
                   }),
                 }),
               ))
-            : compact
-              ? (input.session.compactThread?.(turnInput) ??
-                Effect.fail(
-                  new ProviderAdapter.ProviderAdapterTurnStartError({
-                    driver: input.session.driver,
-                    threadId: input.run.threadId,
-                    providerThreadId: input.providerThread.id,
-                    runId: input.run.id,
-                    cause: new ProviderAdapter.ProviderCompactionUnsupportedError({
-                      driver: input.session.driver,
-                      providerThreadId: input.providerThread.id,
-                    }),
-                  }),
-                ))
-              : input.session
-                  .startTurn(turnInput)
-                  .pipe(
-                    Effect.catch((error) =>
-                      input.recoverLostNativeSession === undefined
-                        ? Effect.fail(error)
-                        : input
-                            .recoverLostNativeSession(turnInput, error)
-                            .pipe(
-                              Effect.flatMap((recovered) =>
-                                recovered === undefined
-                                  ? Effect.fail(error)
-                                  : Ref.set(latestProviderThread, recovered),
-                              ),
+            : input.session
+                .startTurn(turnInput)
+                .pipe(
+                  Effect.catch((error) =>
+                    input.recoverLostNativeSession === undefined
+                      ? Effect.fail(error)
+                      : input
+                          .recoverLostNativeSession(turnInput, error)
+                          .pipe(
+                            Effect.flatMap((recovered) =>
+                              recovered === undefined
+                                ? Effect.fail(error)
+                                : Ref.set(latestProviderThread, recovered),
                             ),
-                    ),
-                  );
+                          ),
+                  ),
+                );
         yield* Effect.andThen(shouldStart, startTurn).pipe(
           // Wait for acceptance so abandoned startup cannot leave a refresher
           // on the already-detached ingestion fiber.

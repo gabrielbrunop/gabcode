@@ -98,7 +98,7 @@ export const restartStopRequested = Effect.fn("RestartContinuation.restartStopRe
       fields: ReadonlyArray<K>,
       filter: ProjectionRecordFilter,
     ) => Effect.Effect<ProjectionRecords<K>, E>,
-    thread: Pick<ProjectionRuntimeRecoveryState["thread"], "id" | "lineage" | "forkedFrom">,
+    thread: Pick<ProjectionRuntimeRecoveryState["thread"], "id" | "lineage">,
     source: Pick<OrchestrationV2Run, "id" | "delegatedTaskId">,
   ) {
     const { turnItems } = yield* getThreadRecords(thread.id, ["turnItems"], {
@@ -108,9 +108,8 @@ export const restartStopRequested = Effect.fn("RestartContinuation.restartStopRe
     });
     if (turnItems.some((item) => item.runId === source.id && item.type === "run_interrupt_request"))
       return true;
-    const { lineage, forkedFrom } = thread;
-    const taskId =
-      source.delegatedTaskId ?? (forkedFrom?.type === "node" ? forkedFrom.nodeId : undefined);
+    const { lineage } = thread;
+    const taskId = source.delegatedTaskId ?? lineage.parentNodeId;
     if (
       lineage.relationshipToParent !== "subagent" ||
       lineage.parentThreadId === null ||

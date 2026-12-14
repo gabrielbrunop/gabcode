@@ -94,7 +94,6 @@ const thread = Schema.decodeSync(OrchestrationV2AppThread)({
   worktreePath: null,
   activeProviderThreadId: null,
   lineage: { rootThreadId: "source-thread", parentThreadId: null, relationshipToParent: null },
-  forkedFrom: null,
   createdBy: "user",
   creationSource: "web",
   createdAt: now,
@@ -142,7 +141,6 @@ const rolledBackRun = Schema.decodeSync(OrchestrationV2Run)({
   startedAt: now,
   completedAt: now,
   checkpointId: null,
-  contextHandoffId: null,
 });
 
 // Serves the orchestration HTTP routes over real stores; `allowed` gates the read scope.
@@ -918,7 +916,6 @@ it.effect(
         startedAt: earlier,
         completedAt: earlier,
         checkpointId: null,
-        contextHandoffId: null,
       });
       const runningRun = yield* decodeRun({
         id: runId,
@@ -935,7 +932,6 @@ it.effect(
         startedAt: now,
         completedAt: null,
         checkpointId: null,
-        contextHandoffId: null,
       });
       const activeProviderThread = yield* decodeProviderThread({
         id: ProviderThreadId.make("pt-active"),
@@ -949,8 +945,6 @@ it.effect(
         status: "active",
         firstRunOrdinal: 1,
         lastRunOrdinal: 2,
-        handoffIds: [],
-        forkedFrom: null,
         pendingBackgroundTasks: [
           {
             kind: "command",
@@ -1370,7 +1364,6 @@ it.effect(
             startedAt: now,
             completedAt: now,
             checkpointId: null,
-            contextHandoffId: null,
           },
         },
         {
@@ -1723,7 +1716,6 @@ it.effect(
               startedAt: now,
               completedAt: now,
               checkpointId: null,
-              contextHandoffId: null,
             },
           },
           {

@@ -119,7 +119,6 @@ export function pendingThreadCreationShell(
     linkedPullRequest: null,
     branchPullRequest: null,
     lineage: { rootThreadId: input.threadId, parentThreadId: null, relationshipToParent: null },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "mobile",
     activeProviderThreadId: null,

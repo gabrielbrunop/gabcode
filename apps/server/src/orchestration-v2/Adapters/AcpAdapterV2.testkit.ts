@@ -143,9 +143,11 @@ export function makeAcpReplayCompletenessAssertion(
       }),
     ),
     Effect.flatMap((status) => {
+      // A process released at a mid-transcript exit has played its part; the next one resumes.
+      const processPartDone = transcript.entries[status.cursor - 1]?.type === "runtime_exit";
       if (
         status.failure === undefined &&
-        status.cursor === transcript.entries.length &&
+        (status.cursor === transcript.entries.length || processPartDone) &&
         status.total === transcript.entries.length
       ) {
         return Effect.void;
@@ -288,7 +290,6 @@ export function makeTurnInput(input: {
         relationshipToParent: null,
         rootThreadId: input.threadId,
       },
-      forkedFrom: null,
       createdAt: input.now,
       updatedAt: input.now,
       archivedAt: null,

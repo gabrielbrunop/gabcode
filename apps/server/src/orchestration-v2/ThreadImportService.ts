@@ -161,7 +161,6 @@ const make = Effect.gen(function* () {
               : {}),
             ...(input.linkOrigin === undefined ? {} : { linkOrigin: input.linkOrigin }),
             lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-            forkedFrom: null,
             createdAt: now,
             updatedAt: now,
             archivedAt: null,

@@ -5,7 +5,6 @@ import * as DateTime from "effect/DateTime";
 import {
   deriveThreadRelationshipGraph,
   immediateThreadRelationships,
-  resolveMergeBackTargetThreadId,
   selectLatestSubagentsByChildThread,
   threadRelationshipRowStatus,
 } from "./threadRelationships.ts";
@@ -27,7 +26,7 @@ describe("thread relationships", () => {
           {
             id: child,
             activityRunStatus: childStatus,
-            lineage: { parentThreadId: parent, relationshipToParent: "fork" },
+            lineage: { parentThreadId: parent, relationshipToParent: "subagent" },
           },
         ] as never,
         projection: null,
@@ -41,7 +40,7 @@ describe("thread relationships", () => {
     },
   );
 
-  it.each(["fork", "subagent"] as const)(
+  it.each(["subagent"] as const)(
     "keeps the parent edge of an opened %s omitted from the shell",
     (relationshipToParent) => {
       const parent = ThreadId.make("parent");
@@ -49,10 +48,6 @@ describe("thread relationships", () => {
       const projection = {
         thread: {
           id: child,
-          forkedFrom:
-            relationshipToParent === "fork"
-              ? { type: "run", threadId: parent, runId: "source-run" }
-              : null,
           lineage: { rootThreadId: parent, parentThreadId: parent, relationshipToParent },
         },
         subagents: [],
@@ -69,9 +64,6 @@ describe("thread relationships", () => {
           }),
         }),
       ]);
-      expect(resolveMergeBackTargetThreadId(projection)).toBe(
-        relationshipToParent === "fork" ? parent : null,
-      );
     },
   );
 
@@ -86,7 +78,6 @@ describe("thread relationships", () => {
           title: "Parent",
           status: "completed",
           archivedAt: null,
-          forkedFrom: null,
           lineage: { rootThreadId: parent, parentThreadId: null, relationshipToParent: null },
         },
         {
@@ -94,7 +85,6 @@ describe("thread relationships", () => {
           title: "Subagent",
           status: "completed",
           archivedAt: "2026-06-24T00:00:00.000Z",
-          forkedFrom: null,
           lineage: {
             rootThreadId: parent,
             parentThreadId: parent,
@@ -131,52 +121,6 @@ describe("thread relationships", () => {
         }),
       ]),
     );
-  });
-
-  it("resolves merge-back only for forks and prefers the recorded fork source", () => {
-    const source = ThreadId.make("thread-source");
-    const fallbackParent = ThreadId.make("thread-parent");
-    const fork = ThreadId.make("thread-fork");
-
-    expect(
-      resolveMergeBackTargetThreadId({
-        thread: {
-          id: fork,
-          forkedFrom: { type: "run", threadId: source, runId: "run-source" },
-          lineage: {
-            rootThreadId: source,
-            parentThreadId: fallbackParent,
-            relationshipToParent: "fork",
-          },
-        },
-      } as never),
-    ).toBe(source);
-    expect(
-      resolveMergeBackTargetThreadId({
-        thread: {
-          id: fork,
-          forkedFrom: null,
-          lineage: {
-            rootThreadId: source,
-            parentThreadId: fallbackParent,
-            relationshipToParent: "fork",
-          },
-        },
-      } as never),
-    ).toBe(fallbackParent);
-    expect(
-      resolveMergeBackTargetThreadId({
-        thread: {
-          id: fork,
-          forkedFrom: null,
-          lineage: {
-            rootThreadId: source,
-            parentThreadId: fallbackParent,
-            relationshipToParent: "subagent",
-          },
-        },
-      } as never),
-    ).toBeNull();
   });
 });
 
@@ -228,7 +172,6 @@ describe("web thread lineage ordering", () => {
       projection: {
         thread: {
           id: current,
-          forkedFrom: null,
           lineage: { rootThreadId: current, parentThreadId: null, relationshipToParent: null },
         },
         subagents: [

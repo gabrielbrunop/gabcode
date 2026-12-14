@@ -24,8 +24,6 @@ import {
   MESSAGE_STEERING_STEER_PROMPT,
   MULTI_TURN_FIRST_PROMPT,
   MULTI_TURN_SECOND_PROMPT,
-  PROVIDER_THREAD_RESUME_FIRST_PROMPT,
-  PROVIDER_THREAD_RESUME_SECOND_PROMPT,
   PROPOSED_PLAN_PROMPT,
   READ_ONLY_NEVER_POLICY,
   SIMPLE_PROMPT,
@@ -56,12 +54,6 @@ const RECORDINGS = {
     prompts: [MESSAGE_STEERING_INITIAL_PROMPT, MESSAGE_STEERING_STEER_PROMPT],
     output: "../src/orchestration-v2/testkit/fixtures/message_steering/cursor_transcript.ndjson",
     steerAfterRunStartPromptIndex: 0,
-  },
-  provider_thread_resume: {
-    prompts: [PROVIDER_THREAD_RESUME_FIRST_PROMPT, PROVIDER_THREAD_RESUME_SECOND_PROMPT],
-    output:
-      "../src/orchestration-v2/testkit/fixtures/provider_thread_resume/cursor_transcript.ndjson",
-    restartBeforePromptIndex: 1,
   },
   queued_turn: {
     prompts: [MULTI_TURN_FIRST_PROMPT, MULTI_TURN_SECOND_PROMPT],
@@ -185,9 +177,6 @@ const recordScenario = Effect.fn("recordScenario")(function* (
       : {}),
     ...("steerAfterRunStartPromptIndex" in recording
       ? { steerAfterRunStartPromptIndex: recording.steerAfterRunStartPromptIndex }
-      : {}),
-    ...("restartBeforePromptIndex" in recording
-      ? { restartBeforePromptIndex: recording.restartBeforePromptIndex }
       : {}),
   });
 

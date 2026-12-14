@@ -64,7 +64,7 @@ interface RightPanelActionsInput {
   readonly pullRequestPanelTarget: ReturnType<typeof threadPullRequestPanelTarget> | null;
   readonly threadPanelPresentation: ThreadPanelPresentation;
   readonly isServerThread: boolean;
-  /** A side chat pane; the main view already answers preview bus actions. */
+  /** A side thread pane; the main view already answers preview bus actions. */
   readonly embedded: boolean;
   /** The thread has a diff to show: a Git folder, or turns that changed tracked repositories. */
   readonly diffAvailable: boolean;
@@ -272,7 +272,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
         kind !== null && sideThreadComposer(kind) === "composer"
           ? {
               area: "panel",
-              selector: `[data-side-chat-pane="${CSS.escape(surface.threadId)}"] [data-workspace-area="composer"] [contenteditable="true"]`,
+              selector: `[data-side-thread-pane="${CSS.escape(surface.threadId)}"] [data-workspace-area="composer"] [contenteditable="true"]`,
             }
           : { area: "panel" },
       );

@@ -111,10 +111,6 @@ export interface ThreadCommandInput extends CommandMetadata {
   readonly threadId: ThreadId;
 }
 
-export interface DeleteThreadInput extends ThreadCommandInput {
-  /** The server deletes only a thread with no runs and no messages. */
-  readonly onlyIfUnused?: boolean;
-}
 export type ArchiveThreadInput = ThreadCommandInput;
 export type UnarchiveThreadInput = ThreadCommandInput;
 export type SettleThreadInput = ThreadCommandInput;
@@ -225,7 +221,6 @@ export interface StartThreadTurnInput extends ThreadCommandInput {
     readonly text: string;
     readonly attachments: ReadonlyArray<ChatAttachment | UploadChatAttachment>;
     readonly context?: import("@t3tools/contracts").OrchestrationMessageContext;
-    readonly idleCompaction?: import("@t3tools/contracts").OrchestrationV2IdleCompaction;
   };
   readonly modelSelection?: ModelSelection;
   readonly titleSeed?: string;
@@ -234,8 +229,6 @@ export interface StartThreadTurnInput extends ThreadCommandInput {
   readonly bootstrap?: StartThreadBootstrap;
   readonly sourceProposedPlan?: { readonly threadId: ThreadId; readonly planId: PlanId };
   readonly dispatchMode?: "auto" | "queue" | "steer" | "restart" | "start";
-  /** Start a new provider session; needs the server's `freshContext` capability. */
-  readonly freshContext?: boolean;
   /** Defaults to true. Callers with their own retry queue opt out so a dead socket fails fast. */
   readonly resendAfterSocketLoss?: boolean;
   /**
@@ -275,25 +268,6 @@ export interface RevertThreadCheckpointInput extends ThreadCommandInput {
 }
 
 export type StopThreadSessionInput = ThreadCommandInput;
-
-export interface ForkThreadFromRunInput extends CommandMetadata {
-  readonly sourceThreadId: ThreadId;
-  readonly targetThreadId: ThreadId;
-  readonly runId: RunId;
-  readonly title?: string;
-}
-
-export interface ForkSideChatInput extends CommandMetadata {
-  readonly sourceThreadId: ThreadId;
-  readonly targetThreadId: ThreadId;
-  readonly title?: string;
-}
-
-export interface MergeThreadBackInput extends CommandMetadata {
-  readonly sourceThreadId: ThreadId;
-  readonly targetThreadId: ThreadId;
-  readonly runId: RunId;
-}
 
 export interface ResumeThreadQueueInput extends ThreadCommandInput {
   readonly runId?: RunId;
@@ -597,17 +571,6 @@ function simpleThreadCommand(
     Effect.flatMap((commandId) => dispatch({ type, commandId, threadId: input.threadId })),
   );
 }
-
-export const deleteThread = Effect.fn("EnvironmentCommands.deleteThread")(function* (
-  input: DeleteThreadInput,
-) {
-  return yield* dispatch({
-    type: "thread.delete",
-    commandId: yield* allocateCommandId(input),
-    threadId: input.threadId,
-    ...(input.onlyIfUnused === undefined ? {} : { onlyIfUnused: input.onlyIfUnused }),
-  });
-});
 
 export type CloseGuestShareInput = ThreadCommandInput;
 export const closeGuestShare = Effect.fn("EnvironmentCommands.closeGuestShare")(function* (
@@ -966,16 +929,12 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
             ? MANUAL_CONTINUATION_FALLBACK_TEXT
             : input.message.text,
         ...(context ? { context } : {}),
-        ...(input.message.idleCompaction === undefined
-          ? {}
-          : { idleCompaction: input.message.idleCompaction }),
         attachments,
         ...(input.titleSeed === undefined ? {} : { titleSeed: input.titleSeed }),
         ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
         ...(input.sourceProposedPlan === undefined
           ? {}
           : { sourcePlanRef: input.sourceProposedPlan }),
-        ...(input.freshContext ? { freshContext: true } : {}),
         dispatchMode: { type: "start_immediately" },
       },
       resend,
@@ -997,16 +956,12 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       messageId: input.message.messageId,
       text: input.message.text,
       ...(context ? { context } : {}),
-      ...(input.message.idleCompaction === undefined
-        ? {}
-        : { idleCompaction: input.message.idleCompaction }),
       attachments,
       ...(input.titleSeed === undefined ? {} : { titleSeed: input.titleSeed }),
       ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
       ...(input.sourceProposedPlan === undefined
         ? {}
         : { sourcePlanRef: input.sourceProposedPlan }),
-      ...(input.freshContext ? { freshContext: true } : {}),
       ...(requestedMode !== "queue" ? { deliveryIntent: requestedMode } : {}),
       dispatchMode,
     },
@@ -1216,57 +1171,6 @@ export const stopThreadSession = Effect.fn("EnvironmentCommands.stopThreadSessio
     });
   }
   return result;
-});
-
-export const forkThreadFromRun = Effect.fn("EnvironmentCommands.forkThreadFromRun")(function* (
-  input: ForkThreadFromRunInput,
-) {
-  return yield* dispatch({
-    type: "thread.fork",
-    commandId: yield* allocateCommandId(input),
-    createdBy: "user",
-    creationSource: input.creationSource ?? "web",
-    sourceThreadId: input.sourceThreadId,
-    targetThreadId: input.targetThreadId,
-    sourcePoint: { type: "run", runId: input.runId },
-    ...(input.title === undefined ? {} : { title: input.title }),
-  });
-});
-
-/**
- * Forks the thread's latest stable point into a hidden side chat; works while it runs. A fork
- * lost to the socket is resent, so a retry cannot leave the first, empty side chat behind.
- */
-export const forkSideChat = Effect.fn("EnvironmentCommands.forkSideChat")(function* (
-  input: ForkSideChatInput,
-) {
-  return yield* resendAfterSocketLoss(
-    dispatch({
-      type: "thread.fork",
-      commandId: yield* allocateCommandId(input),
-      createdBy: "user",
-      creationSource: input.creationSource ?? "web",
-      sourceThreadId: input.sourceThreadId,
-      targetThreadId: input.targetThreadId,
-      sourcePoint: { type: "latest_stable" },
-      sideChat: true,
-      ...(input.title === undefined ? {} : { title: input.title }),
-    }),
-  );
-});
-
-export const mergeThreadBack = Effect.fn("EnvironmentCommands.mergeThreadBack")(function* (
-  input: MergeThreadBackInput,
-) {
-  return yield* dispatch({
-    type: "thread.merge_back",
-    commandId: yield* allocateCommandId(input),
-    createdBy: "user",
-    creationSource: input.creationSource ?? "web",
-    sourceThreadId: input.sourceThreadId,
-    targetThreadId: input.targetThreadId,
-    sourcePoint: { type: "run", runId: input.runId },
-  });
 });
 
 export const resumeThreadQueue = Effect.fn("EnvironmentCommands.resumeThreadQueue")(function* (

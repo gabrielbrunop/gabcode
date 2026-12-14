@@ -46,7 +46,6 @@ const run = {
   startedAt: now,
   completedAt: now,
   checkpointId: null,
-  contextHandoffId: null,
 } satisfies OrchestrationV2Run;
 
 function commandItem(id: string, output = "done", ordinal = 1): OrchestrationV2TurnItem {
@@ -84,7 +83,6 @@ const emptyProjection = {
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { rootThreadId: threadId, parentThreadId: null, relationshipToParent: null },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "web",
     createdAt: now,
@@ -108,7 +106,6 @@ const emptyProjection = {
   turnItems: [],
   checkpointScopes: [],
   checkpoints: [],
-  contextHandoffs: [],
   contextTransfers: [],
   visibleTurnItems: [],
   updatedAt: now,
@@ -769,8 +766,6 @@ describe("provider-thread.updated", () => {
       status: "active",
       firstRunOrdinal: 1,
       lastRunOrdinal: 1,
-      handoffIds: [],
-      forkedFrom: null,
       createdAt: now,
       updatedAt: now,
       ...overrides,
@@ -1180,8 +1175,6 @@ describe("applyOrchestrationV2ThreadTextDelta", () => {
           status: "active",
           firstRunOrdinal: 1,
           lastRunOrdinal: 2,
-          handoffIds: [],
-          forkedFrom: null,
           pendingBackgroundTasks: [{ kind: "command", taskId: "bg_task_1", runId: bgRunId }],
           contextUsage: null,
           nativeMetadata: null,

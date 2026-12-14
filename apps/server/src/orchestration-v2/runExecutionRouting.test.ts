@@ -127,7 +127,6 @@ const childCreated = (child: ThreadId, parent: ThreadId, root: ThreadId): Event 
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { parentThreadId: parent, relationshipToParent: "subagent", rootThreadId: root },
-    forkedFrom: null,
     createdAt: at,
     updatedAt: at,
     archivedAt: null,
@@ -591,7 +590,6 @@ describe("RunExecutionService provider event routing", () => {
       startedAt: at,
       completedAt: null,
       checkpointId: null,
-      contextHandoffId: null,
     });
     const interrupted = run("interrupted", 1, "interrupted");
     const failed = run("failed", 2, "failed");

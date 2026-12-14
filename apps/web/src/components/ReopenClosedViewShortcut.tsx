@@ -173,7 +173,7 @@ export function ReopenClosedViewShortcut() {
           ownerExists: readWorkflowEnvironmentIds().includes(id),
           // History retention removes runs, and the page could only say this one is not here.
           // A run list that failed to load leaves the run unverified, so it is skipped but kept.
-          sideChatExists: workflowRunIds.has(id)
+          sideThreadExists: workflowRunIds.has(id)
             ? (workflowRunIds.get(id)?.has(entry.surface.runId) ?? false)
             : true,
           shellLive: appAtomRegistry.get(environmentShell.stateValueAtom(id)).status === "live",
@@ -185,7 +185,7 @@ export function ReopenClosedViewShortcut() {
           environmentKnown: true,
           catalogReady: true,
           ownerExists: true,
-          sideChatExists: true,
+          sideThreadExists: true,
           shellLive: true,
           panel,
         };
@@ -203,7 +203,7 @@ export function ReopenClosedViewShortcut() {
           (ownerFamilies.has(scopedThreadKey(ref))
             ? familyRow(ownerFamilies, ref) !== null
             : shellLive),
-        sideChatExists:
+        sideThreadExists:
           entry.kind !== "panel-tab" ||
           entry.surface.kind !== "thread" ||
           readThreadShell(scopeThreadRef(ref.environmentId, entry.surface.threadId)) !== null ||

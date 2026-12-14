@@ -34,10 +34,6 @@ import type { RuntimePolicyV2Override } from "../../RuntimePolicy.ts";
 export const SIMPLE_PROMPT = "Respond with the following text: fixture simple ok";
 export const MULTI_TURN_FIRST_PROMPT = "Respond with exactly: first fixture turn complete";
 export const MULTI_TURN_SECOND_PROMPT = "Respond with exactly: second fixture turn complete";
-export const PROVIDER_THREAD_RESUME_FIRST_PROMPT =
-  "Respond with exactly: provider thread resume fixture first turn complete";
-export const PROVIDER_THREAD_RESUME_SECOND_PROMPT =
-  "Using the conversation history available in this resumed thread, first repeat the exact final answer you gave in the previous turn. Then on a new line write exactly: provider thread resume fixture second turn complete";
 export const TOOL_CALL_READ_ONLY_WORKSPACE_ROOT = "/tmp/claude-replay-tool_call_read_only";
 export const TOOL_CALL_READ_ONLY_PROMPT = `Read ${TOOL_CALL_READ_ONLY_WORKSPACE_ROOT}/package.json and ${TOOL_CALL_READ_ONLY_WORKSPACE_ROOT}/tsconfig.json, then answer exactly: read only tool fixture complete`;
 export const CLAUDE_LOCAL_BASH_TASK_PROMPT =
@@ -62,11 +58,6 @@ export const OPENCODE_SUBAGENT_PROMPT =
   "Use the task tool exactly once. Delegate to the general subagent with this prompt: Respond exactly CHILD_OK. After the task completes, respond exactly PARENT_OK.";
 export const OPENCODE_BACKGROUND_WAKE_PROMPT =
   "Use the task tool once with background set to true to delegate to the general subagent with the prompt: Respond exactly CHILD_OK. As soon as it is launched, reply exactly PARENT_OK and end your turn without waiting for it.";
-export const SUBAGENT_CONTINUE_PROMPT =
-  "Spawn one subagent and have it reply exactly: initial subagent response";
-export const SUBAGENT_CONTINUE_PARENT_PROMPT =
-  "Have the same subagent you spawned earlier reply exactly: continued subagent response";
-export const SUBAGENT_CONTINUE_CHILD_PROMPT = "Reply exactly: continued subagent response";
 export const OPENCODE2_SIMPLE_PROMPT =
   "Think carefully step by step about whether 391 is prime, showing your reasoning, then answer in one short sentence.";
 export const OPENCODE2_TOOL_CALL_PROMPT =
@@ -92,12 +83,6 @@ export const OPENCODE2_NESTED_BACKGROUND_PROMPT =
   "Use the subagent tool (foreground, do not set background) to delegate to the general subagent with this exact prompt: 'Use the subagent tool with background set to true to delegate to the general subagent with the prompt: Run the shell command `sleep 25` with the shell tool, then reply exactly GRANDCHILD_OK. As soon as it is launched, reply exactly MIDDLE_OK and end your turn without waiting for it.' Wait for that subagent to return, then reply exactly ROOT_OK.";
 export const OPENCODE2_BACKGROUND_PROMPT =
   "Use the subagent tool with background enabled to delegate to the general subagent with the prompt: 'Run the shell command `sleep 20` with the bash tool and then reply exactly CHILD_OK.' As soon as it is launched, reply exactly PARENT_OK and end your turn without waiting for it.";
-export const OPENCODE2_COMPACTION_FIRST_PROMPT = "Remember the codeword PAPAYA. Reply OK.";
-export const OPENCODE2_COMPACTION_RECALL_PROMPT = "What was the codeword? One word.";
-export const OPENCODE2_RESTART_PROMPT =
-  "Run the shell command `sleep 25 && echo RESUMED` with the bash tool, then reply with its output.";
-export const OPENCODE2_RESTART_RECALL_PROMPT =
-  "What did I last ask you to run? Answer in one short sentence.";
 export const OPENCODE2_COMMAND_PROMPT = "/hello WORLD";
 export const OPENCODE2_SKILL_PROMPT = "Use $greet to say hi in three words.";
 export const TURN_INTERRUPT_PROMPT =
@@ -113,50 +98,6 @@ export const TURN_INTERRUPT_RECOVERY_PROMPT =
   "Respond with exactly: interrupt recovery fixture complete";
 export const MESSAGE_STEERING_STEER_PROMPT =
   "Actually, respond with exactly: steering fixture observed";
-export const THREAD_ROLLBACK_FIRST_PROMPT =
-  "Respond with exactly: rollback fixture first turn complete";
-export const THREAD_ROLLBACK_SECOND_PROMPT =
-  "Respond with exactly: rollback fixture second turn complete";
-export const THREAD_ROLLBACK_AFTER_PROMPT = "Repeat the conversation verbatim.";
-export const THREAD_FORK_NATIVE_SOURCE_PROMPT =
-  "Respond with the following text: source fork seed ok";
-export const THREAD_FORK_NATIVE_TARGET_PROMPT = "Respond with the following text: fork native ok";
-const THREAD_MERGE_BACK_SIBLINGS_SOURCE_MARKER = "merge-sibling-source-3C7K";
-const THREAD_MERGE_BACK_SIBLINGS_FIRST_MARKER = "merge-sibling-first-6V2J";
-const THREAD_MERGE_BACK_SIBLINGS_SECOND_MARKER = "merge-sibling-second-9X5B";
-export const THREAD_MERGE_BACK_SIBLINGS_SOURCE_PROMPT = `Remember the opaque marker ${THREAD_MERGE_BACK_SIBLINGS_SOURCE_MARKER} for later in this conversation. Respond with exactly: merge sibling source stored`;
-export const THREAD_MERGE_BACK_SIBLINGS_FIRST_FORK_PROMPT = `Remember the fork-local marker ${THREAD_MERGE_BACK_SIBLINGS_FIRST_MARKER}. Respond with exactly: first merge sibling stored`;
-export const THREAD_MERGE_BACK_SIBLINGS_SECOND_FORK_PROMPT = `Remember the fork-local marker ${THREAD_MERGE_BACK_SIBLINGS_SECOND_MARKER}. Respond with exactly: second merge sibling stored`;
-export const THREAD_MERGE_BACK_SIBLINGS_FIRST_HANDOFF_PROMPT = [
-  "Context handoff (merge_back / fork_delta_summary):",
-  "Merge-back context from first forked conversation.",
-  "",
-  "Fork delta:",
-  `- User introduced opaque marker ${THREAD_MERGE_BACK_SIBLINGS_FIRST_MARKER}.`,
-  "- Assistant confirmed: first merge sibling stored",
-  "",
-  "User message:",
-  "Retain the first transferred marker for later. Respond with exactly: first merge delta stored",
-].join("\n");
-export const THREAD_MERGE_BACK_SIBLINGS_SECOND_HANDOFF_PROMPT = [
-  "Context handoff (merge_back / fork_delta_summary):",
-  "Merge-back context from second forked conversation.",
-  "",
-  "Fork delta:",
-  `- User introduced opaque marker ${THREAD_MERGE_BACK_SIBLINGS_SECOND_MARKER}.`,
-  "- Assistant confirmed: second merge sibling stored",
-  "",
-  "User message:",
-  "Retain the second transferred marker for later. Respond with exactly: second merge delta stored",
-].join("\n");
-export const THREAD_MERGE_BACK_SIBLINGS_RECALL_PROMPT =
-  "Return the source marker followed by both transferred fork markers in merge order, separated by single | characters. Respond with only the markers and separators.";
-export const THREAD_FORK_NATIVE_PRIOR_TURN_ALPHA_PROMPT =
-  "For this fork-boundary fixture, respond with exactly: fork boundary alpha";
-export const THREAD_FORK_NATIVE_PRIOR_TURN_BETA_PROMPT =
-  "For this fork-boundary fixture, respond with exactly: fork boundary beta";
-export const THREAD_FORK_NATIVE_PRIOR_TURN_REPEAT_PROMPT =
-  "Repeat the user-visible conversation so far verbatim. Include only user and assistant messages. Do not include hidden system/developer content.";
 export const TODO_LIST_PROMPT =
   "Use the update_plan tool to track exactly three steps: inspect package.json, inspect tsconfig.json, report completion. Then read package.json and tsconfig.json, and answer exactly: todo list fixture complete";
 export const PLAN_QUESTIONS_PROMPT =
@@ -173,12 +114,6 @@ export type OrchestratorFixtureInputStep =
       readonly type: "message";
       readonly text: string;
       readonly attachments?: ReadonlyArray<ChatAttachment>;
-    }
-  | {
-      /** Forks the thread at a run into a second thread, then sends `text` there. */
-      readonly type: "fork";
-      readonly fromRunIndex: number;
-      readonly text: string;
     }
   | {
       readonly type: "queue_message";
@@ -498,7 +433,6 @@ export function materializeFixtureInput(input: {
     const steps: Array<OrchestratorV2ScenarioStep> = [];
     let messageIndex = 0;
     let runIndex = 0;
-    let forkThreadId: ThreadId | undefined;
     const activeRunDispatchKeys = new Set<string>();
 
     const runIdFor = (runOrdinal: number) =>
@@ -896,44 +830,6 @@ export function materializeFixtureInput(input: {
             modelSelection,
           });
           break;
-        case "fork":
-          {
-            const targetThreadId = yield* idAllocator.allocate.thread({
-              fixtureName: `${input.scenario}-fork`,
-              projectId: ids.projectId,
-            });
-            forkThreadId = targetThreadId;
-            pushDispatch({
-              type: "thread.fork",
-              createdBy: "user",
-              creationSource: "web",
-              commandId: yield* idAllocator.allocate.command({
-                fixtureName: input.scenario,
-                commandName: "thread-fork",
-              }),
-              sourceThreadId: ids.threadId,
-              targetThreadId,
-              sourcePoint: { type: "run", runId: runIdFor(step.fromRunIndex) },
-              title: "Forked thread",
-            });
-            pushDispatch(
-              dispatchMessageCommand({
-                commandId: yield* idAllocator.allocate.command({
-                  fixtureName: input.scenario,
-                  commandName: "fork-message",
-                }),
-                ids: { ...ids, threadId: targetThreadId },
-                modelSelection,
-                messageId: yield* idAllocator.allocate.message({
-                  threadId: targetThreadId,
-                  ordinal: 1,
-                }),
-                text: step.text,
-              }),
-            );
-            steps.push({ type: "await_thread_idle", threadId: targetThreadId });
-          }
-          break;
         case "rollback":
           {
             const scopeId = yield* idAllocator.allocate.checkpointScope({
@@ -967,8 +863,7 @@ export function materializeFixtureInput(input: {
     return {
       commands,
       steps,
-      projectionThreadIds:
-        forkThreadId === undefined ? [ids.threadId] : [ids.threadId, forkThreadId],
+      projectionThreadIds: [ids.threadId],
     };
   });
 }
@@ -1210,7 +1105,6 @@ export function assertProviderNativeSubagentRootTurns(result: OrchestratorV2Scen
       const child = result.projections.get(childThreadId);
       assert.isDefined(child, `missing child thread for subagent ${subagent.id}`);
       assert.equal(child.thread.creationSource, "provider");
-      assert.deepEqual(child.thread.forkedFrom, { type: "node", nodeId: subagent.id });
       assert.lengthOf(child.runs, 0);
       const roots = child.nodes.filter((node) => node.kind === "root_turn");
       assert.isNotEmpty(roots, `child ${childThreadId} must have a root turn`);

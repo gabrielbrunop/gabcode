@@ -107,7 +107,6 @@ const createThread = Effect.gen(function* () {
           activeOrderKey: null,
           activeProviderThreadId: null,
           lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
           archivedAt: null,

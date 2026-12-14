@@ -3,18 +3,13 @@ import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { msg, plural, part } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
-import {
-  findProviderHandoffAtRewindBoundary,
-  type OrchestrationV2ProviderTurn,
-  type RunAttemptId,
-} from "@t3tools/contracts";
+import { type OrchestrationV2ProviderTurn, type RunAttemptId } from "@t3tools/contracts";
 import {
   deriveLatestThreadRun,
   deriveThreadRuntime,
 } from "@t3tools/client-runtime/state/thread-execution";
 import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { turnChanges } from "@t3tools/client-runtime/state/thread-repositories";
-import { COMPACT_COMMAND_PATTERN } from "@t3tools/client-runtime/state/context-window";
 import { derivePendingBackgroundWork } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import {
   latestUnheldRun,
@@ -527,7 +522,6 @@ export function buildLocalDraftThread(
     worktreePath: draftThread.worktreePath,
     activeProviderThreadId: null,
     lineage: { rootThreadId: threadId, parentThreadId: null, relationshipToParent: null },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "web",
     latestRunId: null,
@@ -969,37 +963,6 @@ export function deriveLockedProvider(input: {
   return narrowedThreadProvider ?? narrowedSelectedProvider ?? null;
 }
 
-export function getStartedThreadModelChangeBlockReason(
-  input: {
-    hasStartedSession: boolean;
-    supportsProviderSwitchingViaHandoff?: boolean;
-    currentModelSelection: ModelSelection;
-    currentProviderInstanceId?: ModelSelection["instanceId"] | null | undefined;
-    nextModelSelection: ModelSelection;
-  },
-  resolve: MessageResolver = m,
-): { title: string; description: string } | null {
-  if (!input.hasStartedSession) {
-    return null;
-  }
-  const currentModelSelection = {
-    ...input.currentModelSelection,
-    instanceId: input.currentProviderInstanceId ?? input.currentModelSelection.instanceId,
-  };
-  if (
-    currentModelSelection.instanceId === input.nextModelSelection.instanceId ||
-    input.supportsProviderSwitchingViaHandoff === true
-  ) {
-    return null;
-  }
-  return {
-    title: resolve(msg("Start a new chat to switch providers")),
-    description: resolve(
-      msg("This thread does not support switching providers after it has started."),
-    ),
-  };
-}
-
 export async function waitForRevertedMessage(
   threadRef: ScopedThreadRef,
   turnCount: number,
@@ -1136,25 +1099,6 @@ export function deriveCommittedServerUserMessageIds(
     visibleTurnItems.flatMap((row) =>
       row.item.type === "user_message" ? [row.item.messageId] : [],
     ),
-  );
-}
-
-/**
- * The server checks the full history, but the first page of an
- * agent-started thread or a long turn can hold no user message.
- */
-export function hasCompactableConversation(input: {
-  readonly visibleTurnItems: ReadonlyArray<ThreadStructureRow>;
-  readonly hasMoreHistory: boolean;
-  readonly latestUserMessageAt: string | null;
-}): boolean {
-  return (
-    input.visibleTurnItems.some(
-      ({ item }) =>
-        item.type === "user_message" &&
-        (item.text.trim().toLowerCase() !== "/compact" || item.attachments.length > 0),
-    ) ||
-    (input.hasMoreHistory && input.latestUserMessageAt !== null)
   );
 }
 
@@ -1301,11 +1245,6 @@ export function formatOutgoingPrompt(params: {
   return applyClaudePromptEffortPrefix(params.text, promptEffort);
 }
 
-export function isCompactCommandMessage(message: ChatMessage): boolean {
-  const text = message.text.trim().toLowerCase();
-  return message.role === "user" && text === "/compact" && !message.attachments?.length;
-}
-
 // Errors surface through two maps (draft-keyed and thread-keyed) whose entries
 // can race around promotion, so each write carries its time to let the latest
 // one win when they collide.
@@ -1420,26 +1359,6 @@ export function makeThreadErrorSetter(input: {
   };
 }
 
-/** Why the model picker should disable a model, or null when it can be chosen. */
-export function makeModelDisabledReason(
-  context: Omit<
-    Parameters<typeof getStartedThreadModelChangeBlockReason>[0],
-    "nextModelSelection"
-  > | null,
-  resolve: MessageResolver = m,
-) {
-  return (instanceId: ProviderInstanceId, model: string): string | null => {
-    if (!context) return null;
-    const reason = getStartedThreadModelChangeBlockReason(
-      { ...context, nextModelSelection: { instanceId, model } },
-      resolve,
-    );
-    return reason
-      ? resolve(msg`${{ reason: reason.description }} Start a new thread to use this model.`)
-      : null;
-  };
-}
-
 /** What the composer held when the user pressed send, after a direct annotation merged in. */
 export interface ComposerSendContents {
   readonly prompt: string;
@@ -1511,7 +1430,6 @@ export function deriveTimelineWorking(input: {
 
 /** How a composer send dispatches: where it runs and whether it waits behind other work. */
 export function planComposerTurn(input: {
-  readonly messageText: string;
   readonly sendQueuesBehindSetup: boolean;
   readonly isServerThread: boolean;
   readonly activeMessageCount: number;
@@ -1523,29 +1441,14 @@ export function planComposerTurn(input: {
   readonly plainProjectBaseBranch?: string | undefined;
   /** The server launches a No project worktree request at its root, so it needs no base. */
   readonly isScratchProject: boolean;
-  readonly resumeCompactionTokens: number | null;
-  readonly keepFullHistory: boolean;
   readonly phase: SessionPhase;
   readonly dispatchMode: ComposerDispatchMode;
-  /** The turn starts a new provider session, so it neither compacts first nor steers. */
-  readonly freshContext: boolean;
 }) {
   const isFirstMessage =
     !input.sendQueuesBehindSetup && (!input.isServerThread || input.activeMessageCount === 0);
   const shouldCreateWorktree =
     isFirstMessage && input.sendEnvMode === "worktree" && !input.worktreePath;
-  // A stale Claude session compacts before this message so the turn does not re-read the
-  // old history. The message queues behind the /compact run, since steering into it is
-  // rejected.
-  const compactBeforeSend =
-    !input.freshContext &&
-    input.resumeCompactionTokens !== null &&
-    !input.keepFullHistory &&
-    !COMPACT_COMMAND_PATTERN.test(input.messageText);
-  const dispatchMode =
-    input.freshContext && (input.dispatchMode === "steer" || input.dispatchMode === "restart")
-      ? "queue"
-      : input.dispatchMode;
+  const dispatchMode = input.dispatchMode;
   return {
     // In worktree mode, require an explicit base branch so we don't silently
     // fall back to local execution when branch selection is missing.
@@ -1561,13 +1464,9 @@ export function planComposerTurn(input: {
         ? input.plainProjectBaseBranch || "HEAD"
         : (input.activeThreadBranch ??
           (input.projectIsGitRepo === undefined && !input.isScratchProject ? undefined : null)),
-    compactBeforeSend,
     turnDispatchMode:
-      compactBeforeSend || (input.sendQueuesBehindSetup && dispatchMode !== "steer")
-        ? ("queue" as const)
-        : dispatchMode,
+      input.sendQueuesBehindSetup && dispatchMode !== "steer" ? ("queue" as const) : dispatchMode,
     shouldQueueBehindActiveRun:
-      compactBeforeSend ||
       input.sendQueuesBehindSetup ||
       ((input.phase === "running" || input.phase === "connecting") && dispatchMode === "queue"),
   };
@@ -1760,20 +1659,12 @@ export function hasThreadStartCheckpoint(
   projection: ThreadStructure | null,
   hasMoreHistory: boolean,
 ) {
-  if (!projection || !findRevertCheckpoint(projection, 0)) return false;
-  // The current fork's marker separates the paged parent prefix from all local runs.
   return (
-    !hasMoreHistory ||
-    projection.visibleTurnItems.some(
-      (row) =>
-        row.visibility === "synthetic" &&
-        row.item.type === "fork" &&
-        row.item.targetThreadId === projection.thread.id,
-    )
+    projection !== null && findRevertCheckpoint(projection, 0) !== undefined && !hasMoreHistory
   );
 }
 
-/** A visible predecessor pins a rewind through its provider turn or the first destination handoff. */
+/** A visible predecessor pins a rewind through its provider turn. */
 export function deriveAvailableRevertTurnCounts(projection: ThreadStructure | null) {
   const available = new Map<RunId | null, number>();
   const providerThread = projection?.providerThreads.find(
@@ -1809,14 +1700,6 @@ export function deriveAvailableRevertTurnCounts(projection: ThreadStructure | nu
     }
   }
   for (const run of projection.runs) {
-    if (
-      providerThread.firstRunOrdinal === run.ordinal + 1 &&
-      findProviderHandoffAtRewindBoundary(providerThread, run, projection.contextHandoffs)?.delivery
-        ?.status === "inline" &&
-      findRevertCheckpoint(projection, run.ordinal)?.conversationOnly
-    ) {
-      available.set(run.id, run.ordinal);
-    }
     if (run.activeAttemptId === null || !captured.has(run.id)) continue;
     const attempt = attemptsById.get(run.activeAttemptId);
     const providerTurn =

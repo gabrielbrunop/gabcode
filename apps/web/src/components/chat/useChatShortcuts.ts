@@ -32,13 +32,13 @@ export type ChatShortcutHandler = (context: {
 
 export type ChatShortcutCommands = Partial<Record<KeybindingCommand, ChatShortcutHandler>>;
 
-/** Window-level commands the main chat still runs while focus is in its side chat pane. */
+/** Window-level commands the main chat still runs while focus is in a side thread pane. */
 const SIDE_CHAT_PANE_COMMANDS: ReadonlySet<KeybindingCommand> = new Set([
   "rightPanel.toggle",
   "rightPanel.close",
   "rightPanel.toggleMaximized",
 ]);
-/** A side chat's own commands, run from anywhere in its pane: its find, copy, and queue. */
+/** A side thread's own commands, run from anywhere in its pane: its find, copy, and queue. */
 const SIDE_CHAT_OWN_COMMANDS: ReadonlySet<KeybindingCommand> = new Set([
   "chat.find",
   "thread.copyReference",
@@ -53,7 +53,7 @@ const PORTALLED_POPUP = `${OPEN_LAYER}:not([data-slot="sidebar"])`;
 
 const ESCAPE_LAYER = `${TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR},[data-composer-stash-drawer="true"],[data-mcp-app-fullscreen]`;
 
-// Popups portal out of the side chat pane, so DOM ancestry cannot name their chat;
+// Popups portal out of the side thread pane, so DOM ancestry cannot name their chat;
 // the embedded pane that last took focus or a pointer press owns them instead.
 const popupOwners = new WeakMap<Document, Element>();
 const embeddedPanes = new Set<Element>();
@@ -64,7 +64,7 @@ function isInsidePortalledPopup(target: Element): boolean {
 
 function trackPopupOwner(target: EventTarget | null) {
   if (!isElementOfAnyWindow(target) || target.hasAttribute("data-base-ui-focus-guard")) return;
-  const pane = target.closest("[data-side-chat-pane]");
+  const pane = target.closest("[data-side-thread-pane]");
   if (pane === null && isInsidePortalledPopup(target)) return;
   if (pane && embeddedPanes.has(pane)) popupOwners.set(target.ownerDocument, pane);
   else popupOwners.delete(target.ownerDocument);
@@ -72,25 +72,25 @@ function trackPopupOwner(target: EventTarget | null) {
 
 const onPopupOwnerEvent = (event: Event) => trackPopupOwner(event.target);
 
-/** Whether a key event belongs to a side chat: pressed in its pane or in a popup it opened. */
-export function isSideChatShortcutTarget(target: EventTarget | null): boolean {
-  return sideChatOwnerFor(target) !== null;
+/** Whether a key event belongs to a side thread: pressed in its pane or in a popup it opened. */
+export function isSideThreadShortcutTarget(target: EventTarget | null): boolean {
+  return sideThreadOwnerFor(target) !== null;
 }
 
 /**
- * Whether a side chat's key was pressed in its pane or a composer popup. Its other popups,
+ * Whether a side thread's key was pressed in its pane or a composer popup. Its other popups,
  * such as a message menu, keep their keys: neither chat acts on them.
  */
-export function isSideChatCommandTarget(target: EventTarget | null): boolean {
+export function isSideThreadCommandTarget(target: EventTarget | null): boolean {
   return (
     isElementOfAnyWindow(target) &&
-    (target.closest("[data-side-chat-pane]") !== null || isInsideComposerFloatingLayer(target))
+    (target.closest("[data-side-thread-pane]") !== null || isInsideComposerFloatingLayer(target))
   );
 }
 
-function sideChatOwnerFor(target: EventTarget | null): Element | null {
+function sideThreadOwnerFor(target: EventTarget | null): Element | null {
   if (!isElementOfAnyWindow(target)) return null;
-  const pane = target.closest("[data-side-chat-pane]");
+  const pane = target.closest("[data-side-thread-pane]");
   if (pane) return pane;
   const popupOwner = popupOwners.get(target.ownerDocument);
   return popupOwner?.isConnected &&
@@ -103,7 +103,7 @@ function sideChatOwnerFor(target: EventTarget | null): Element | null {
 interface ChatShortcutsInput {
   readonly enabled: boolean;
   /**
-   * A side chat inside another chat handles its pane's find and queue, composer chords, and
+   * A side thread inside another chat handles its pane's find and queue, composer chords, and
    * the popups it portals out via a capture listener on `window`, while keeping Escape find
    * dismissal on its pane and leaving non-composer window shortcuts to the outer chat.
    */
@@ -173,7 +173,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       return;
     }
     if (!input.enabled || isCommandPaletteOpen(view)) return;
-    const inSideChatPane = sideChatOwnerFor(event.target) !== null;
+    const inSideThreadPane = sideThreadOwnerFor(event.target) !== null;
     const terminalFocusOwner = getTerminalFocusOwner(doc);
     if (event.defaultPrevented && terminalFocusOwner === null) return;
     let cachedShortcutContext: ReturnType<ChatShortcutsInput["getShortcutContext"]> | undefined;
@@ -184,7 +184,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       return cachedShortcutContext;
     };
 
-    if (!inSideChatPane && shouldTypeToFocusComposer(event)) {
+    if (!inSideThreadPane && shouldTypeToFocusComposer(event)) {
       const shortcutContext = getShortcutContext();
       const claimsCiteSelection =
         (event.view?.document ?? document).querySelector(
@@ -206,14 +206,14 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
 
     const command = resolveChatShortcutCommand(event, keybindings, input.scriptKeybindings, {
       matchCommand: (candidate) =>
-        inSideChatPane
+        inSideThreadPane
           ? SIDE_CHAT_PANE_COMMANDS.has(candidate)
           : input.commands[candidate] !== undefined ||
             COMPOSER_SHORTCUT_COMMANDS.has(candidate) ||
             input.fallback(candidate) !== undefined,
       readContext: getShortcutContext,
     });
-    if (!command || (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command))) return;
+    if (!command || (inSideThreadPane && !SIDE_CHAT_PANE_COMMANDS.has(command))) return;
     if (isRightPanelShortcutBlockedByContextMenu(command)) return;
     const isBlockedByOpenLayer =
       command === "rightPanel.close" ||
@@ -227,7 +227,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       composerShortcutCommands(input.composerRef, input.branchToolbarRef)[command] ??
       input.fallback(command);
     if (!run) return;
-    if (!inSideChatPane) popupOwners.delete(doc);
+    if (!inSideThreadPane) popupOwners.delete(doc);
     const handled = run({ event, terminalFocusOwner });
     if (
       handled === false &&
@@ -246,7 +246,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       event.isComposing ||
       event.keyCode === 229 ||
       isCommandPaletteOpen(view) ||
-      (sideChatOwnerFor(event.target) !== null) !== embedded
+      (sideThreadOwnerFor(event.target) !== null) !== embedded
     )
       return;
     if (input.threadFindActive) {
@@ -267,9 +267,10 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     event.preventDefault();
     event.stopPropagation();
   });
-  const handleSideChatShortcut = useEffectEvent((event: KeyboardEvent, pane: HTMLElement) => {
+  const handleSideThreadShortcut = useEffectEvent((event: KeyboardEvent, pane: HTMLElement) => {
     if (event.defaultPrevented || isCommandPaletteOpen(view)) return;
-    if (sideChatOwnerFor(event.target) !== pane || !isSideChatCommandTarget(event.target)) return;
+    if (sideThreadOwnerFor(event.target) !== pane || !isSideThreadCommandTarget(event.target))
+      return;
     const command = resolveChatShortcutCommand(event, input.keybindings, input.scriptKeybindings, {
       matchCommand: (candidate) =>
         SIDE_CHAT_OWN_COMMANDS.has(candidate) || COMPOSER_SHORTCUT_COMMANDS.has(candidate),
@@ -291,7 +292,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- attaches window capture shortcut/popup-owner listeners and pane/window bubble find-dismissal listeners
   useEffect(() => {
     const pane = embedded
-      ? (composerElement?.closest<HTMLElement>("[data-side-chat-pane]") ?? null)
+      ? (composerElement?.closest<HTMLElement>("[data-side-thread-pane]") ?? null)
       : null;
     const target: Pick<HTMLElement, "addEventListener" | "removeEventListener"> | null = embedded
       ? pane
@@ -309,7 +310,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       trackPopupOwner(paneWindow.document.activeElement);
     }
     const onKeyDownCapture = (event: KeyboardEvent) =>
-      pane ? handleSideChatShortcut(event, pane) : handleShortcut(event);
+      pane ? handleSideThreadShortcut(event, pane) : handleShortcut(event);
     const onKeyDown = (event: KeyboardEvent) => handleEscape(event);
     paneWindow.addEventListener("keydown", onKeyDownCapture, true);
     target.addEventListener("keydown", onKeyDown);

@@ -1,7 +1,8 @@
 import type {
-  OrchestrationV2Command,
+  CommandId,
   OrchestrationV2DomainEvent,
   OrchestrationV2ThreadProjection,
+  ThreadId,
 } from "@t3tools/contracts";
 import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -14,8 +15,9 @@ export interface ThreadDeletionPlan {
   readonly effects: ReadonlyArray<PendingOrchestrationEffectV2>;
 }
 
+/** Threads are deleted only with their project; this plans one thread's share of that. */
 export const planThreadDeletion = Effect.fn("ThreadDeletion.planThreadDeletion")(function* (input: {
-  readonly command: Extract<OrchestrationV2Command, { readonly type: "thread.delete" }>;
+  readonly command: { readonly commandId: CommandId; readonly threadId: ThreadId };
   readonly projection: Pick<
     OrchestrationV2ThreadProjection,
     "thread" | "runs" | "attempts" | "nodes" | "runtimeRequests" | "subagents" | "providerSessions"

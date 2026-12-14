@@ -191,7 +191,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const threadListActions = useThreadListActions();
   const {
     archiveThread,
-    confirmDeleteThread,
     settleThread,
     snoozeThread,
     unsnoozeThread,
@@ -653,7 +652,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             fullSwipeWidth={props.width - 20}
             onSelectThread={handleSelectThread}
             onOpenThreadPullRequests={handleOpenThreadPullRequests}
-            onDeleteThread={confirmDeleteThread}
             onArchiveThread={archiveThread}
             onRenameThread={renameThread}
             onRegenerateThreadTitle={regenerateThreadTitle}

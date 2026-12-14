@@ -151,7 +151,7 @@ export function createWorkspaceFocusController(doc: Document) {
       !element.matches(":disabled") &&
       (!keepScroll || element === area || isInScrollView(element));
     const belongs = (element: HTMLElement) => workspaceArea(element) === area && usable(element);
-    // A side chat's message input sits in its own area inside the panel. Opening the
+    // A side thread's message input sits in its own area inside the panel. Opening the
     // panel focuses it, but F6 visits that area on its own, so it moves past it here.
     // A nested timeline stands in only for its own area, never ahead of that input.
     const preferred = Array.from(
@@ -272,7 +272,7 @@ export function createWorkspaceFocusController(doc: Document) {
     )
       return false;
     const order = (area: HTMLElement) => Number(area.dataset.workspaceOrder);
-    // Nested areas, like a side chat's in the panel, take their outer area's place in the cycle.
+    // Nested areas, like a side thread's in the panel, take their outer area's place in the cycle.
     const place = (area: HTMLElement): number => {
       const outer = area.parentElement?.closest<HTMLElement>(AREA_SELECTOR);
       return outer ? place(outer) : order(area);
@@ -283,7 +283,7 @@ export function createWorkspaceFocusController(doc: Document) {
     if (areas.length === 0) return false;
     const activeArea = doc.activeElement?.closest<HTMLElement>(AREA_SELECTOR);
     const currentId = fromArea ?? activeArea?.dataset.workspaceArea ?? lastArea;
-    // A side chat nests areas with the main chat's names, so prefer the focused element.
+    // A side thread nests areas with the main chat's names, so prefer the focused element.
     const activeIndex = fromArea || !activeArea ? -1 : areas.indexOf(activeArea);
     const current =
       activeIndex === -1
@@ -308,9 +308,9 @@ export function createWorkspaceFocusController(doc: Document) {
     const area = workspaceArea(lost);
     const areaName = area?.dataset.workspaceArea;
     const recoveryArea = areaName === "conversation" ? "composer" : areaName;
-    // A side chat reuses the main chat's area names and control labels, so focus stays in its chat.
-    const pane = lost.closest("[data-side-chat-pane]");
-    const inSameChat = (element: Element) => element.closest("[data-side-chat-pane]") === pane;
+    // A side thread reuses the main chat's area names and control labels, so focus stays in its chat.
+    const pane = lost.closest("[data-side-thread-pane]");
+    const inSameChat = (element: Element) => element.closest("[data-side-thread-pane]") === pane;
     const label = lost.getAttribute("aria-label");
     // Removal fires focusout while the row is still laid out, so its list and place are known.
     const list = scrollingAncestors(lost)[0];

@@ -19,12 +19,12 @@ vi.mock(import("../localApi"), async (original) => ({
   readLocalApi: () => ({ contextMenu: { show: showContextMenu } }) as never,
 }));
 
-const SIDE_CHAT_TITLE = "مراجعة صفحة الإعدادات قبل إطلاق النسخة الجديدة (v2)";
+const SUBAGENT_TITLE = "مراجعة صفحة الإعدادات قبل إطلاق النسخة الجديدة (v2)";
 vi.mock(import("../state/entities"), async (original) => ({
   ...(await original()),
   useQuietThreadShell: ((ref: { readonly threadId: string } | null) =>
-    ref?.threadId === "side-chat-1"
-      ? { title: SIDE_CHAT_TITLE, lineage: { sideChat: true }, runtime: null }
+    ref?.threadId === "subagent-1"
+      ? { title: SUBAGENT_TITLE, lineage: { relationshipToParent: "subagent" }, runtime: null }
       : null) as never,
 }));
 
@@ -242,19 +242,19 @@ describe("preview file tab context menu", () => {
   });
 });
 
-describe("side chat tab", () => {
+describe("subagent tab", () => {
   it("lays a right-to-left title out right to left in its tooltip", async () => {
-    const sideChat: RightPanelSurface = {
-      id: "thread:side-chat-1",
+    const subagent: RightPanelSurface = {
+      id: "thread:subagent-1",
       kind: "thread",
-      threadId: ThreadId.make("side-chat-1"),
+      threadId: ThreadId.make("subagent-1"),
     };
-    await using screen = await render(panel(sideChat, [sideChat, DIFF_SURFACE]));
-    await screen.getByText(SIDE_CHAT_TITLE, { exact: true }).hover();
+    await using screen = await render(panel(subagent, [subagent, DIFF_SURFACE]));
+    await screen.getByText(SUBAGENT_TITLE, { exact: true }).hover();
     await vi.waitFor(() => {
-      expect(page.getByText(SIDE_CHAT_TITLE, { exact: true }).all()).toHaveLength(2);
+      expect(page.getByText(SUBAGENT_TITLE, { exact: true }).all()).toHaveLength(2);
     });
-    const tooltipTitle = page.getByText(SIDE_CHAT_TITLE, { exact: true }).last();
+    const tooltipTitle = page.getByText(SUBAGENT_TITLE, { exact: true }).last();
     await expect.element(tooltipTitle).toBeVisible();
     expect(tooltipTitle.element().closest("button")).toBeNull();
     expect(tooltipTitle.element().getAttribute("dir")).toBe("rtl");

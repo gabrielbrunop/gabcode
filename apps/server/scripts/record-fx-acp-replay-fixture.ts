@@ -54,10 +54,10 @@ interface JsonRpcMessage {
   readonly error?: unknown;
 }
 
-interface WireMessage {
-  readonly direction: "incoming" | "outgoing";
-  readonly message: JsonRpcMessage;
-}
+type WireMessage =
+  | { readonly direction: "incoming" | "outgoing"; readonly message: JsonRpcMessage }
+  /** One ACP process ended and the adapter spawned the next: every run opens a fresh session. */
+  | { readonly direction: "respawn" };
 
 function readArgValues(name: string): ReadonlyArray<string> {
   const args = process.argv.slice(2);
@@ -88,17 +88,15 @@ const readUserSkillNames = Effect.fn("readFxUserSkillNames")(function* (home: st
     .toSorted((left, right) => right.length - left.length);
 });
 
-/** Tees raw ACP lines in wire order. Replay drives one process, so a restart is an error. */
+/** Tees raw ACP lines in wire order; a later process is marked as a respawn, which replay turns into a fresh replay agent. */
 function makeWireTee() {
   const wire: Array<WireMessage> = [];
   let runtimeCount = 0;
   const attachRuntime = () => {
     runtimeCount += 1;
-    if (runtimeCount > 1) {
-      throw new Error("The fx recording spawned a second ACP process; replay drives one.");
-    }
+    if (runtimeCount > 1) wire.push({ direction: "respawn" });
     let incomingBuffer = "";
-    const push = (direction: WireMessage["direction"], line: string) => {
+    const push = (direction: "incoming" | "outgoing", line: string) => {
       if (line.trim().length === 0) return;
       wire.push({ direction, message: decodeJson(line) as JsonRpcMessage });
     };
@@ -136,7 +134,15 @@ function wireToEntries(wire: ReadonlyArray<WireMessage>): {
   const t3Requests = new Map<string, string>();
   const agentRequests = new Map<string, string>();
   let droppedFrames = 0;
-  for (const { direction, message } of wire) {
+  for (const wireMessage of wire) {
+    if (wireMessage.direction === "respawn") {
+      // JSON-RPC ids restart with the process.
+      t3Requests.clear();
+      agentRequests.clear();
+      entries.push({ type: "runtime_exit", status: "success" });
+      continue;
+    }
+    const { direction, message } = wireMessage;
     const type = direction === "outgoing" ? "expect_outbound" : "emit_inbound";
     if (typeof message.method === "string") {
       const isRequest = message.id !== undefined && message.id !== null;

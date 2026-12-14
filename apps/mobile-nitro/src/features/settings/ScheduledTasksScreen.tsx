@@ -99,7 +99,6 @@ type Navigation = StackNavigationProp<SettingsRoutes>;
 const THREAD_MODE_LABELS: Record<ScheduledTaskThreadMode, string> = {
   new_thread: msg("New thread each run"),
   continue: msg("Continue one thread"),
-  fresh_session: msg("Fresh session in one thread"),
 };
 
 const tasksAtom = (environmentId: EnvironmentId) =>
@@ -909,7 +908,7 @@ function ScheduledTaskEditor(props: {
                       ...unbindDraftFromThread(current),
                       threadMode: id,
                     }));
-                  } else if (id === "continue" || id === "fresh_session") {
+                  } else if (id === "continue") {
                     updateDraft((current) => ({ ...current, threadMode: id }));
                   }
                 }}

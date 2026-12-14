@@ -105,14 +105,15 @@ const readDelegatedTaskStatusTranscript = Effect.fn("readDelegatedTaskStatusTran
   function* (followupResult: string) {
     const fs = yield* FileSystem.FileSystem;
     const text = yield* fs.readFileString(NodeURL.fileURLToPath(delegatedTaskStatusTranscriptFile));
-    // The recording names the parent, then the child, after the fixture's titles; this test's differ.
-    const threadNames = ["MCP replay parent", delegatedPrompt];
+    // The recording names the parent, then each of the child's runs, after the fixture's titles;
+    // this test's differ. Every child run opens its own provider thread under the child's title.
+    let named = 0;
     const transcript = yield* decodeProviderReplayNdjson(
       text
         .replaceAll(queuedFollowupResult, followupResult)
         .replace(
           /"name":"Replay fixture: delegated_task_status"/g,
-          () => `"name":${JSON.stringify(threadNames.shift())}`,
+          () => `"name":${JSON.stringify(named++ === 0 ? "MCP replay parent" : delegatedPrompt)}`,
         ),
     );
     // The recording ends when the recorder closes the app-server while the parent

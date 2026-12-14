@@ -20,19 +20,11 @@ import * as Schema from "effect/Schema";
 export const SteeringExecutionPolicyV2 = Schema.Literals(["active_steering", "interrupt_restart"]);
 export type SteeringExecutionPolicyV2 = typeof SteeringExecutionPolicyV2.Type;
 
-export const ForkExecutionPolicyV2 = Schema.Literals(["native_fork", "portable_context"]);
-export type ForkExecutionPolicyV2 = typeof ForkExecutionPolicyV2.Type;
-
 export const CommandPolicyCapability = Schema.Literals([
   "queued_messages",
   "active_steering",
   "interrupt",
   "interrupt_restart_steering",
-  "native_fork",
-  "fork_from_turn",
-  "rollback",
-  "rollback_snapshot",
-  "context_handoff",
   "strong_terminal_status",
 ]);
 export type CommandPolicyCapability = typeof CommandPolicyCapability.Type;
@@ -71,15 +63,13 @@ export function isProviderSignOutPrompt(message: {
   return message.attachments.length === 0 && message.text.trim().toLowerCase() === "/logout";
 }
 
+/** A message that maintains the provider session rather than asking the agent anything. */
 export function isNativeMaintenanceCommand(message: {
   readonly text: string;
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly context?: import("@t3tools/contracts").OrchestrationMessageContext | undefined;
 }): boolean {
-  return (
-    message.attachments.length === 0 &&
-    ["/compact", "/logout"].includes(message.text.trim().toLowerCase())
-  );
+  return isProviderSignOutPrompt(message);
 }
 
 /**
@@ -151,20 +141,6 @@ export function isActiveRun(run: OrchestrationV2Run): boolean {
     run.status === "starting" ||
     run.status === "running" ||
     run.status === "waiting"
-  );
-}
-
-/**
- * Providers that key forks on native turn ids can only fork a busy source from a turn with one;
- * a synthetic or missing boundary would fork the live conversation, including the running turn.
- */
-export function canForkBusySourceNatively(
-  capabilities: OrchestrationV2ProviderCapabilities,
-  hasNativeTurnBoundary: boolean,
-): boolean {
-  return (
-    capabilities.threads.canForkWhileSourceRunning === true &&
-    (hasNativeTurnBoundary || !capabilities.turns.exposesNativeTurnId)
   );
 }
 
@@ -262,30 +238,6 @@ export interface CommandPolicyV2Shape {
   readonly ensureInterrupt: (
     input: CapabilityCheckInput,
   ) => Effect.Effect<void, CommandPolicyV2Error>;
-  readonly ensureNativeFork: (
-    input: CapabilityCheckInput & {
-      readonly fromSpecificTurn: boolean;
-    },
-  ) => Effect.Effect<void, CommandPolicyV2Error>;
-  readonly decideForkExecution: (
-    input: CapabilityCheckInput & {
-      readonly sameProvider: boolean;
-      readonly hasStrongNativeSource: boolean;
-      readonly hasNativeTurnBoundary: boolean;
-      readonly sourceRunStatus: OrchestrationV2Run["status"];
-      readonly fromSpecificTurn: boolean;
-      /** Later source runs are still active. */
-      readonly sourceBusy: boolean;
-    },
-  ) => Effect.Effect<ForkExecutionPolicyV2, CommandPolicyV2Error>;
-  readonly ensureRollback: (
-    input: CapabilityCheckInput,
-  ) => Effect.Effect<void, CommandPolicyV2Error>;
-  readonly ensureContextHandoff: (
-    input: CapabilityCheckInput & {
-      readonly strategy: "fork_delta_context" | "delta_context" | "full_thread_summary";
-    },
-  ) => Effect.Effect<void, CommandPolicyV2Error>;
 }
 
 export class CommandPolicyV2 extends Context.Service<CommandPolicyV2, CommandPolicyV2Shape>()(
@@ -347,125 +299,8 @@ const ensureInterrupt: CommandPolicyV2Shape["ensureInterrupt"] = (input) =>
         unsupported(input, "interrupt", "providerInstanceId does not support turn interrupts"),
       );
 
-const ensureNativeFork: CommandPolicyV2Shape["ensureNativeFork"] = (input) => {
-  if (!input.capabilities.threads.canForkThread) {
-    return Effect.fail(
-      unsupported(input, "native_fork", "providerInstanceId does not support native thread forks"),
-    );
-  }
-  if (input.fromSpecificTurn && !input.capabilities.threads.canForkFromTurn) {
-    return Effect.fail(
-      unsupported(
-        input,
-        "fork_from_turn",
-        "providerInstanceId cannot fork from a specific completed turn",
-      ),
-    );
-  }
-  if (input.capabilities.identity.nativeThreadIds !== "strong") {
-    return Effect.fail(
-      unsupported(
-        input,
-        "native_fork",
-        "providerInstanceId does not expose strong native thread ids",
-      ),
-    );
-  }
-  return Effect.void;
-};
-
-const ensureRollback: CommandPolicyV2Shape["ensureRollback"] = (input) => {
-  // Without native truncation, the next turn replays the kept conversation as a handoff.
-  if (
-    !input.capabilities.threads.canRollbackThread ||
-    (!input.capabilities.checkpointing.providerCanRollbackConversation &&
-      !input.capabilities.context.canConsumeHandoffSummaries)
-  ) {
-    return Effect.fail(
-      unsupported(input, "rollback", "providerInstanceId conversation rollback is unavailable"),
-    );
-  }
-  if (!input.capabilities.checkpointing.providerRollbackReturnsSnapshot) {
-    return Effect.fail(
-      unsupported(
-        input,
-        "rollback_snapshot",
-        "rollback must return a providerInstanceId thread snapshot",
-      ),
-    );
-  }
-  return Effect.void;
-};
-
-const ensureContextHandoff: CommandPolicyV2Shape["ensureContextHandoff"] = (input) => {
-  if (!input.capabilities.context.canConsumeHandoffSummaries) {
-    return Effect.fail(
-      unsupported(input, "context_handoff", "providerInstanceId cannot consume handoff summaries"),
-    );
-  }
-  if (!input.capabilities.context.acceptsSyntheticUserContext) {
-    return Effect.fail(
-      unsupported(
-        input,
-        "context_handoff",
-        "providerInstanceId cannot receive synthetic user context",
-      ),
-    );
-  }
-  if (
-    (input.strategy === "fork_delta_context" || input.strategy === "delta_context") &&
-    !input.capabilities.context.supportsDeltaHandoff
-  ) {
-    return Effect.fail(
-      unsupported(input, "context_handoff", "providerInstanceId does not support delta handoff"),
-    );
-  }
-  if (
-    input.strategy === "full_thread_summary" &&
-    !input.capabilities.context.supportsFullThreadHandoff
-  ) {
-    return Effect.fail(
-      unsupported(
-        input,
-        "context_handoff",
-        "providerInstanceId does not support full-thread handoff",
-      ),
-    );
-  }
-  return Effect.void;
-};
-
-const decideForkExecution: CommandPolicyV2Shape["decideForkExecution"] = (input) => {
-  // Unsuccessful runs may lack native cursors; fork bounded transcripts to exclude later turns.
-  const canForkNatively =
-    (input.sourceRunStatus === "completed" || input.sourceRunStatus === "waiting") &&
-    input.sameProvider &&
-    input.hasStrongNativeSource &&
-    (!input.sourceBusy ||
-      canForkBusySourceNatively(input.capabilities, input.hasNativeTurnBoundary)) &&
-    input.capabilities.threads.canForkThread &&
-    (!input.fromSpecificTurn || input.capabilities.threads.canForkFromTurn) &&
-    input.capabilities.identity.nativeThreadIds === "strong";
-
-  if (canForkNatively) {
-    return Effect.succeed("native_fork");
-  }
-
-  return ensureContextHandoff({
-    commandId: input.commandId,
-    threadId: input.threadId,
-    providerInstanceId: input.providerInstanceId,
-    capabilities: input.capabilities,
-    strategy: "full_thread_summary",
-  }).pipe(Effect.as("portable_context"));
-};
-
 export const layer: Layer.Layer<CommandPolicyV2> = Layer.succeed(CommandPolicyV2, {
   ensureQueuedMessages,
   decideSteeringExecution,
   ensureInterrupt,
-  ensureNativeFork,
-  decideForkExecution,
-  ensureRollback,
-  ensureContextHandoff,
 });

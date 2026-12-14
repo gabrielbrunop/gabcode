@@ -119,7 +119,6 @@ export function HomeRouteScreen() {
   const threadListActions = useThreadListActions();
   const {
     archiveThread,
-    confirmDeleteThread,
     settleThread,
     snoozeThread,
     unsnoozeThread,
@@ -236,7 +235,6 @@ export function HomeRouteScreen() {
         environments={environments}
         onAddConnection={() => openSettings(navigation, "SettingsEnvironmentNew")}
         onArchiveThread={archiveThread}
-        onDeleteThread={confirmDeleteThread}
         onSettleThread={settleThread}
         onSnoozeThread={snoozeThread}
         onUnsnoozeThread={unsnoozeThread}

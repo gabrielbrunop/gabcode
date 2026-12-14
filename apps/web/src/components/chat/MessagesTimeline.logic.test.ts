@@ -1595,15 +1595,6 @@ describe("v2 run and attempt history", () => {
     };
     const timelineEntries = [
       {
-        id: "context-handoff-entry",
-        kind: "event" as const,
-        createdAt: "2026-01-01T00:00:00Z",
-        attempt: supersededAttempt,
-        projectedItem: {
-          item: { type: "handoff", runId },
-        } as never,
-      },
-      {
         id: "initial-user-entry",
         kind: "message" as const,
         createdAt: "2026-01-01T00:00:00Z",
@@ -1712,7 +1703,6 @@ describe("v2 run and attempt history", () => {
 
     const collapsedRows = deriveMessagesTimelineRows(common);
     expect(collapsedRows.map((row) => row.id)).toEqual([
-      "context-handoff-entry",
       "initial-user-entry",
       `attempt-fold:${supersededAttemptId}`,
       "superseded-thread-created-entry",
@@ -1732,7 +1722,6 @@ describe("v2 run and attempt history", () => {
       expandedAttemptIds: new Set([supersededAttemptId]),
     });
     expect(expandedRows.map((row) => row.id)).toEqual([
-      "context-handoff-entry",
       "initial-user-entry",
       `attempt-fold:${supersededAttemptId}`,
       "superseded-assistant-entry",
@@ -1761,30 +1750,27 @@ describe("v2 run and attempt history", () => {
     ).not.toContain("old-work-anchor");
     const deferredTailRows = deriveMessagesTimelineRows({
       ...common,
-      timelineEntries: [
-        timelineEntries[0]!,
-        timelineEntries[2]!,
-        timelineEntries[1]!,
-        ...timelineEntries.slice(3),
-      ].map((entry) => ({
-        ...entry,
-        attempt:
-          entry.attempt.id === supersededAttemptId
-            ? { ...entry.attempt, completedAt: DateTime.makeUnsafe("2026-01-01T00:00:08Z") }
-            : entry.attempt,
-        ...(entry.id === "superseded-assistant-entry"
-          ? {
-              projectedItem: {
-                item: {
-                  type: "assistant_message",
-                  ordinal: 2,
-                  status: "completed",
-                  completedAt: DateTime.makeUnsafe("2026-01-01T00:00:03Z"),
-                },
-              } as never,
-            }
-          : {}),
-      })),
+      timelineEntries: [timelineEntries[1]!, timelineEntries[0]!, ...timelineEntries.slice(2)].map(
+        (entry) => ({
+          ...entry,
+          attempt:
+            entry.attempt.id === supersededAttemptId
+              ? { ...entry.attempt, completedAt: DateTime.makeUnsafe("2026-01-01T00:00:08Z") }
+              : entry.attempt,
+          ...(entry.id === "superseded-assistant-entry"
+            ? {
+                projectedItem: {
+                  item: {
+                    type: "assistant_message",
+                    ordinal: 2,
+                    status: "completed",
+                    completedAt: DateTime.makeUnsafe("2026-01-01T00:00:03Z"),
+                  },
+                } as never,
+              }
+            : {}),
+        }),
+      ),
     });
     expect(deferredTailRows.some((row) => row.kind === "attempt-fold")).toBe(true);
   });

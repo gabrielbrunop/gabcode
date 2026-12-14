@@ -953,8 +953,6 @@ const seedParent = (
             status: "active",
             firstRunOrdinal: 1,
             lastRunOrdinal: 1,
-            handoffIds: [],
-            forkedFrom: null,
             createdAt: now,
             updatedAt: now,
           },
@@ -1009,7 +1007,6 @@ const seedParent = (
             startedAt: now,
             completedAt: null,
             checkpointId: null,
-            contextHandoffId: null,
           },
         },
       ],
@@ -1286,7 +1283,6 @@ it.effect.each(["no active parent run"] as const)(
                 startedAt: null,
                 completedAt: null,
                 checkpointId: null,
-                contextHandoffId: null,
               };
         yield* a.sink.write({
           commandId: CommandId.make("command:change-remote-result-observer"),

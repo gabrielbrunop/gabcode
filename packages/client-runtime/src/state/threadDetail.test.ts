@@ -418,7 +418,6 @@ describe("derived thread state through a streamed message", () => {
     startedAt: null,
     completedAt: null,
     checkpointId: null,
-    contextHandoffId: null,
   };
   const checkpoint = (ordinal: number): OrchestrationV2Checkpoint => ({
     id: CheckpointId.make(`checkpoint-${ordinal}`),

@@ -15,8 +15,8 @@ export interface ReopenOwnerState {
   environmentKnown: boolean;
   catalogReady: boolean;
   ownerExists: boolean;
-  /** False only for a side chat tab whose thread is gone, or a workflow run gone from its list. */
-  sideChatExists: boolean;
+  /** False only for a thread tab whose thread is gone, or a workflow run gone from its list. */
+  sideThreadExists: boolean;
   shellLive: boolean;
   panel: ThreadRightPanelState;
 }
@@ -33,7 +33,7 @@ export function planNextReopen(
       drop.push(entry);
       continue;
     }
-    if (!owner.ownerExists || !owner.sideChatExists) {
+    if (!owner.ownerExists || !owner.sideThreadExists) {
       if (owner.shellLive) continue;
       break;
     }

@@ -453,26 +453,6 @@ const runCursorSdkWorkerWithStdio = Effect.fn("CursorAgentSdkWorker.run")(functi
         return;
       }
 
-      case "rewindAfterRun": {
-        const session = sessions.get(req.sessionId);
-        if (session?.rewindAfterRun === undefined) {
-          writeMessage({ type: "response", id: req.id, ok: true, result: null });
-          return;
-        }
-        const exit = yield* Effect.exit(session.rewindAfterRun(req.runId));
-        if (Exit.isFailure(exit)) {
-          writeMessage({
-            type: "response",
-            id: req.id,
-            ok: false,
-            error: exitFailure("agent.rewind", exit),
-          });
-          return;
-        }
-        writeMessage({ type: "response", id: req.id, ok: true, result: null });
-        return;
-      }
-
       case "textGenerate": {
         const fiber = yield* Effect.forkIn(
           runCursorTextGenerationInProcess(req).pipe(

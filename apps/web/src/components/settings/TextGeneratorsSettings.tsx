@@ -269,6 +269,7 @@ const TASKS = [
     label: msg("Commit messages, pull requests, and branch names"),
   },
   { key: "speechPostProcessingModelSelection", label: msg("Voice transcript cleanup") },
+  { key: "memoryModelSelection", label: msg("Memory summaries") },
 ] as const;
 
 /**
@@ -568,7 +569,7 @@ function TextGeneratorWizard({
 }
 
 /** One text task's model, saved as it changes, with every text generation target to pick from. */
-function TextGenerationTaskPicker({
+export function TextGenerationTaskPicker({
   environmentId,
   providers,
   settingKey,

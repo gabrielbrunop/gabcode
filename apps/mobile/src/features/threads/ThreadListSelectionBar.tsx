@@ -3,10 +3,8 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import {
   areAllVisibleThreadsSelected,
-  beginThreadSelectionDelete,
   enterThreadSelection,
   exitThreadSelection,
-  finishThreadSelectionDelete,
   pruneThreadSelection,
   resolveBulkThreadActions,
   threadSelectionKey,
@@ -62,11 +60,6 @@ export interface BulkThreadListHandlers {
   ) => Promise<number>;
   readonly markThreadsUnread: (threads: ReadonlyArray<EnvironmentThreadShell>) => Promise<number>;
   readonly archiveThreads: (threads: ReadonlyArray<EnvironmentThreadShell>) => Promise<number>;
-  readonly confirmDeleteThreads: (
-    threads: ReadonlyArray<EnvironmentThreadShell>,
-    onDeleted?: (deletedKeys: ReadonlySet<string>) => void,
-    onSettled?: (deletedKeys: ReadonlySet<string>) => void,
-  ) => void;
 }
 
 export interface ThreadListSelectionEnvironments {
@@ -113,7 +106,6 @@ export function useThreadListSelection(input: {
       ? exitThreadSelection()
       : selection;
   const selectionMode = effectiveSelection.active;
-  const deleting = effectiveSelection.active && effectiveSelection.phase === "deleting";
   const selectedThreadKeys = effectiveSelection.active
     ? effectiveSelection.selectedKeys
     : EMPTY_KEY_SET;
@@ -147,11 +139,9 @@ export function useThreadListSelection(input: {
   });
 
   const cancelSelection = useStableCallback(() => {
-    if (deleting) return;
     input.onSelectionChange(exitThreadSelection());
   });
   const startSelection = useStableCallback((thread?: EnvironmentThreadShell) => {
-    if (deleting) return;
     input.onBeforeEnterSelection?.();
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     input.onSelectionChange(
@@ -159,7 +149,7 @@ export function useThreadListSelection(input: {
     );
   });
   const toggleSelection = useStableCallback((thread: EnvironmentThreadShell) => {
-    if (!selectionMode || deleting) return;
+    if (!selectionMode) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     input.onSelectionChange((current) =>
       toggleThreadSelection(
@@ -169,28 +159,23 @@ export function useThreadListSelection(input: {
     );
   });
   const toggleSelectAll = useStableCallback(() => {
-    if (!selectionMode || deleting) return;
+    if (!selectionMode) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     input.onSelectionChange((current) => toggleSelectAllThreads(current, visibleKeys));
   });
-  const finishDelete = useStableCallback((deletedKeys: ReadonlySet<string>) => {
-    input.onSelectionChange((current) =>
-      finishThreadSelectionDelete(current, deletedKeys, visibleKeySet),
-    );
-  });
 
   useSuppressAndroidHomeFab(selectionMode);
-  useHardwareBack(selectionMode && input.active && !deleting, () => {
+  useHardwareBack(selectionMode && input.active, () => {
     cancelSelection();
     return true;
   });
   const handleDismissSelectionCommand = useStableCallback(() => {
-    if (!selectionMode || !input.active || deleting) return false;
+    if (!selectionMode || !input.active) return false;
     cancelSelection();
     return true;
   });
   useHardwareKeyboardCommand(
-    selectionMode && input.active && !deleting ? SELECTION_DISMISS_COMMANDS : NO_HARDWARE_COMMANDS,
+    selectionMode && input.active ? SELECTION_DISMISS_COMMANDS : NO_HARDWARE_COMMANDS,
     handleDismissSelectionCommand,
   );
 
@@ -209,63 +194,56 @@ export function useThreadListSelection(input: {
         ));
 
   const handleSettle = () => {
-    if (deleting || plan.settle.length === 0) return;
+    if (plan.settle.length === 0) return;
     cancelSelection();
     void input.actions.settleThreads(plan.settle);
   };
   const handleUnsettle = () => {
-    if (deleting || plan.unsettle.length === 0) return;
+    if (plan.unsettle.length === 0) return;
     cancelSelection();
     void input.actions.unsettleThreads(plan.unsettle);
   };
   const handleSnooze = (snoozedUntil: string) => {
-    if (deleting || plan.snooze.length === 0) return;
+    if (plan.snooze.length === 0) return;
     cancelSelection();
     void input.actions.snoozeThreads(plan.snooze, snoozedUntil);
   };
   const handleUnsnooze = () => {
-    if (deleting || plan.unsnooze.length === 0) return;
+    if (plan.unsnooze.length === 0) return;
     cancelSelection();
     void input.actions.unsnoozeThreads(plan.unsnooze);
   };
   const handlePin = () => {
-    if (deleting || plan.pin.length === 0) return;
+    if (plan.pin.length === 0) return;
     cancelSelection();
     void input.actions.pinThreads(plan.pin);
   };
   const handleUnpin = () => {
-    if (deleting || plan.unpin.length === 0) return;
+    if (plan.unpin.length === 0) return;
     cancelSelection();
     void input.actions.unpinThreads(plan.unpin);
   };
   const handleRegenerateTitles = () => {
-    if (deleting || plan.regenerateTitle.length === 0) return;
+    if (plan.regenerateTitle.length === 0) return;
     cancelSelection();
     void input.actions.regenerateThreadTitles(plan.regenerateTitle);
   };
   const handleMarkUnread = () => {
-    if (deleting || plan.markUnread.length === 0) return;
+    if (plan.markUnread.length === 0) return;
     cancelSelection();
     void input.actions.markThreadsUnread(plan.markUnread);
   };
   const handleArchive = () => {
-    if (deleting || plan.archive.length === 0) return;
+    if (plan.archive.length === 0) return;
     cancelSelection();
     void input.actions.archiveThreads(plan.archive);
   };
-  const handleDelete = () => {
-    if (deleting || plan.delete.length === 0) return;
-    input.onSelectionChange((current) => beginThreadSelectionDelete(current));
-    input.actions.confirmDeleteThreads(plan.delete, undefined, finishDelete);
-  };
-
   const selectionBar = selectionMode ? (
     <ThreadListSelectionBar
       plan={plan}
       selectedCount={selectedThreads.length}
       visibleCount={input.visibleThreads.length}
       allVisibleSelected={allVisibleSelected}
-      busy={deleting}
       snoozePresets={snoozePresets}
       snoozePresetSettings={snoozePresetSettings}
       onCancel={cancelSelection}
@@ -279,7 +257,6 @@ export function useThreadListSelection(input: {
       onRegenerateTitles={handleRegenerateTitles}
       onMarkUnread={handleMarkUnread}
       onArchive={handleArchive}
-      onDelete={handleDelete}
     />
   ) : null;
 
@@ -307,7 +284,6 @@ function ThreadListSelectionBar(props: {
   readonly selectedCount: number;
   readonly visibleCount: number;
   readonly allVisibleSelected: boolean;
-  readonly busy: boolean;
   readonly snoozePresets: ReadonlyArray<SnoozePreset>;
   readonly snoozePresetSettings: ReadonlyArray<SnoozePresetSetting> | undefined;
   readonly onCancel: () => void;
@@ -321,12 +297,11 @@ function ThreadListSelectionBar(props: {
   readonly onRegenerateTitles: () => void;
   readonly onMarkUnread: () => void;
   readonly onArchive: () => void;
-  readonly onDelete: () => void;
 }) {
   const gt = useGT();
   const { colorScheme } = useControlTheme();
   const [customSnoozeOpen, setCustomSnoozeOpen] = useState(false);
-  const { plan, selectedCount, busy } = props;
+  const { plan, selectedCount } = props;
   const borderRadius = Platform.OS === "ios" ? 24 : MOBILE_SHAPE.toast;
 
   const isSubset = (targetCount: number) =>
@@ -389,9 +364,6 @@ function ThreadListSelectionBar(props: {
   const markUnreadLabel = isSubset(plan.markUnread.length)
     ? gt`Mark unread (${{ count: plan.markUnread.length }})`
     : gt`Mark unread`;
-  const deleteLabel = isSubset(plan.delete.length)
-    ? gt`Delete (${{ count: plan.delete.length }})`
-    : gt({ context: "verb, thread action" })`Delete`;
 
   const primaryMeta: {
     readonly label: string;
@@ -403,25 +375,25 @@ function ThreadListSelectionBar(props: {
       ? {
           label: unsettleLabel,
           icon: "arrow.uturn.backward",
-          disabled: busy || plan.unsettle.length === 0,
+          disabled: plan.unsettle.length === 0,
           onPress: props.onUnsettle,
         }
       : plan.primaryAction === "archive"
         ? {
             label: archiveLabel,
             icon: "archivebox",
-            disabled: busy || plan.archive.length === 0,
+            disabled: plan.archive.length === 0,
             onPress: props.onArchive,
           }
         : {
             label: settleLabel,
             icon: "checkmark",
-            disabled: busy || plan.settle.length === 0,
+            disabled: plan.settle.length === 0,
             onPress: props.onSettle,
           };
 
   const secondaryIsWake = plan.secondaryAction === "unsnooze";
-  const snoozeEnabled = !busy && plan.snooze.length > 0;
+  const snoozeEnabled = plan.snooze.length > 0;
   const secondaryLabel = secondaryIsWake ? wakeLabel : snoozeLabel;
 
   const moreMenuActions: MenuAction[] = [
@@ -452,16 +424,6 @@ function ThreadListSelectionBar(props: {
     ...(plan.primaryAction !== "archive" && plan.archive.length > 0
       ? [{ id: "archive", title: archiveLabel, image: "archivebox" }]
       : []),
-    ...(plan.delete.length > 0
-      ? [
-          {
-            id: "delete",
-            title: deleteLabel,
-            image: "trash",
-            attributes: { destructive: true },
-          },
-        ]
-      : []),
   ];
 
   const handleMoreAction = ({
@@ -477,7 +439,6 @@ function ThreadListSelectionBar(props: {
     else if (event === "regenerate-title") props.onRegenerateTitles();
     else if (event === "mark-unread") props.onMarkUnread();
     else if (event === "archive") props.onArchive();
-    else if (event === "delete") props.onDelete();
     else if (event.startsWith("snooze:")) handleSnoozeEvent(event);
   };
 
@@ -548,12 +509,9 @@ function ThreadListSelectionBar(props: {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={gt`Cancel selection`}
-            accessibilityState={{ disabled: busy }}
-            disabled={busy}
             hitSlop={4}
             onPress={props.onCancel}
             className="h-10 w-10 items-center justify-center rounded-full active:bg-subtle"
-            style={{ opacity: busy ? 0.45 : 1 }}
           >
             <SymbolView
               name="xmark"
@@ -575,12 +533,12 @@ function ThreadListSelectionBar(props: {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={props.allVisibleSelected ? gt`Deselect all` : gt`Select all`}
-            accessibilityState={{ disabled: busy || props.visibleCount === 0 }}
-            disabled={busy || props.visibleCount === 0}
+            accessibilityState={{ disabled: props.visibleCount === 0 }}
+            disabled={props.visibleCount === 0}
             hitSlop={4}
             onPress={props.onToggleSelectAll}
             className="min-h-10 items-center justify-center rounded-full px-2.5 active:bg-subtle"
-            style={{ opacity: busy || props.visibleCount === 0 ? 0.45 : 1 }}
+            style={{ opacity: props.visibleCount === 0 ? 0.45 : 1 }}
           >
             <AppText
               textRole="footnote"
@@ -629,12 +587,12 @@ function ThreadListSelectionBar(props: {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={secondaryLabel}
-              accessibilityState={{ disabled: busy || plan.unsnooze.length === 0 }}
-              disabled={busy || plan.unsnooze.length === 0}
+              accessibilityState={{ disabled: plan.unsnooze.length === 0 }}
+              disabled={plan.unsnooze.length === 0}
               onPress={props.onUnsnooze}
               className="flex-1 active:opacity-75"
             >
-              {secondaryButtonFace(!busy && plan.unsnooze.length > 0)}
+              {secondaryButtonFace(plan.unsnooze.length > 0)}
             </Pressable>
           ) : snoozeEnabled ? (
             <Menu
@@ -658,7 +616,7 @@ function ThreadListSelectionBar(props: {
             </Pressable>
           )}
 
-          {!busy && moreMenuActions.length > 0 ? (
+          {moreMenuActions.length > 0 ? (
             <Menu
               accessibilityLabel={gt`More actions`}
               actions={moreMenuActions}

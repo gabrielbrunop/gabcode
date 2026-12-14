@@ -13,7 +13,7 @@ export default Effect.gen(function* () {
     WHERE CASE WHEN json_valid(payload_json) THEN
       json_extract(payload_json, '$.lineage.relationshipToParent') = 'subagent'
       AND json_extract(payload_json, '$.lineage.parentThreadId') IS NOT NULL
-      AND json_extract(payload_json, '$.forkedFrom.type') = 'node'
+      AND json_extract(payload_json, '$.lineage.parentNodeId') IS NOT NULL
       ELSE 0 END
   `;
   yield* sql`

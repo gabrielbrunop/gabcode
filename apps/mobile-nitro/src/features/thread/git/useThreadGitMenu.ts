@@ -1,9 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { resolveMergeBackTargetThreadId } from "@t3tools/client-runtime/state/thread-relationships";
-import { resolveLatestMergeBackRun } from "@t3tools/client-runtime/state/thread-workflows";
 import { resolveQuickAction } from "@t3tools/client-runtime/state/vcs";
 import {
   linkedPullRequestMenuIcon,
@@ -16,22 +12,14 @@ import {
 import type { ScopedThreadRef, VcsStatusResult } from "@t3tools/contracts";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import { msg, plural, part, select } from "gt-i18n";
-import { useRef } from "react";
 import type { StackNavigationProp } from "nitro-ui-navigation";
 
-import { m as mNow, type MessageResolver, useMessages } from "../../../i18n/messages.ts";
+import { type MessageResolver, useMessages } from "../../../i18n/messages.ts";
 import type { DetailRoutes } from "../../../routes.ts";
-import { commandError } from "../../../state/forge.ts";
 import { useReconciledThreadPullRequests } from "../../../state/pullRequestObservations.ts";
-import { appAtomRegistry } from "../../../state/registry.ts";
 import { environmentServerConfigsAtom } from "../../../state/threadList.ts";
-import {
-  environmentThreadShells,
-  projectAtomOrNone,
-  threadEnvironment,
-} from "../../../state/threads.ts";
+import { projectAtomOrNone } from "../../../state/threads.ts";
 import type { MenuItem } from "../../../ui/NavigationBar.tsx";
-import { showAlert } from "../../../ui/uikit.ts";
 import {
   changeRequestTermKind,
   pullRequestStatus,
@@ -168,7 +156,6 @@ export function quickActionIcon(kind: string, action: string | undefined): strin
  */
 export function useThreadGitMenu(input: {
   readonly threadRef: ScopedThreadRef;
-  readonly projection: ThreadStructure | null;
   readonly navigation: StackNavigationProp<DetailRoutes>;
   readonly onOpenReview?: () => void;
   readonly onOpenGitOverview?: () => void;
@@ -181,7 +168,7 @@ export function useThreadGitMenu(input: {
     readonly hasOverflow: boolean;
   };
 } {
-  const { threadRef, projection, navigation } = input;
+  const { threadRef, navigation } = input;
   const m = useMessages();
   const git = useThreadGit(threadRef);
   const { status, target, shell } = git;
@@ -231,46 +218,6 @@ export function useThreadGitMenu(input: {
         { target, status, canWrite: git.canWrite, canChangeBranch: git.canChangeBranch },
         { action: quickAction.action },
       );
-  };
-
-  const mergeBackTarget = resolveMergeBackTargetThreadId(projection);
-  const mergeBackRun = projection === null ? null : resolveLatestMergeBackRun(projection);
-  const mergingBack = useRef(false);
-  const mergeBack = async () => {
-    if (mergingBack.current || mergeBackTarget === null || mergeBackRun === null) return;
-    mergingBack.current = true;
-    const result = await runAtomCommand(
-      appAtomRegistry,
-      threadEnvironment.mergeBack,
-      {
-        environmentId: threadRef.environmentId,
-        input: {
-          sourceThreadId: threadRef.threadId,
-          targetThreadId: mergeBackTarget,
-          runId: mergeBackRun.id,
-          creationSource: "mobile",
-        },
-      },
-      { reportFailure: false },
-    );
-    mergingBack.current = false;
-    const failure = commandError(result);
-    if (failure !== null) {
-      void showAlert(mNow(msg("Couldn't merge back")), failure);
-      return;
-    }
-    const targetShell = appAtomRegistry.get(
-      environmentThreadShells.threadShellAtom({
-        environmentId: threadRef.environmentId,
-        threadId: mergeBackTarget,
-      }),
-    );
-    navigation.replace("Thread", {
-      environmentId: threadRef.environmentId,
-      threadId: mergeBackTarget,
-      title: targetShell?.title ?? mNow(msg("Thread")),
-      subtitle: project?.title ?? "",
-    });
   };
 
   const branchLabel = status?.refName ?? shell?.branch ?? m(msg("Detached HEAD"));
@@ -386,17 +333,6 @@ export function useThreadGitMenu(input: {
       onPress: () =>
         input.onOpenReview ? input.onOpenReview() : navigation.push("ThreadReview", threadRef),
     },
-    ...(mergeBackTarget !== null && mergeBackRun !== null
-      ? [
-          {
-            id: "git-merge-back",
-            title: m(msg("Merge back to source")),
-            icon: "arrow.triangle.merge",
-            subtitle: m(msg("Bring this thread's latest turn into its source")),
-            onPress: () => void mergeBack(),
-          },
-        ]
-      : []),
     {
       id: "git-more",
       title: m(msg({ context: "menu item that opens more git actions" })`More`),

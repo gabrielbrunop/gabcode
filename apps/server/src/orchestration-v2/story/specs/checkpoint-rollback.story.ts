@@ -2,7 +2,9 @@ import { assert, describe, it } from "@effect/vitest";
 
 import { Provider, Story, Thread } from "../Story.ts";
 
-describe("Spec: Checkpoint Rollback & Conversation Rewind", () => {
+// A rewind marks runs rolled back and never touches the provider: the next run starts a fresh
+// provider session, so the stubbed provider fails the story if anything calls it.
+describe("Spec: Conversation Rewind", () => {
   const story = Story.make({ name: "checkpoint-rollback" });
 
   it.effect(
@@ -41,8 +43,6 @@ describe("Spec: Checkpoint Rollback & Conversation Rewind", () => {
 
         // Roll back to after turn 1 (ordinal 1) without touching workspace files.
         Story.when(Thread.rollback(t1, 1, { restoreFiles: false })),
-        Story.call(Provider.rollbackThread, { threadId: t1 }),
-        Story.succeed(Provider.rollbackThread),
 
         Story.runs(t1, ["completed", "rolled_back"]),
         Story.projection(t1, (p) => {
@@ -68,8 +68,6 @@ describe("Spec: Checkpoint Rollback & Conversation Rewind", () => {
 
       // Rewind to ordinal 0 (thread start) clears measured context usage.
       Story.when(Thread.rollback(t1, 0, { restoreFiles: false })),
-      Story.call(Provider.rollbackThread, { threadId: t1 }),
-      Story.succeed(Provider.rollbackThread),
 
       Story.runs(t1, ["rolled_back"]),
       Story.projection(t1, (p) => {
@@ -78,43 +76,28 @@ describe("Spec: Checkpoint Rollback & Conversation Rewind", () => {
     );
   });
 
-  it.effect(
-    "rewinds repeatedly across completed and interrupted runs without double-counting discarded turns",
-    () => {
-      const t1 = Thread.ref("rollback-repeated");
-      return story(
-        Story.runningTurn(t1, "turn 1"),
-        Story.emit(Provider.turnCompleted(t1)),
+  it.effect("rewinds repeatedly across completed and interrupted runs", () => {
+    const t1 = Thread.ref("rollback-repeated");
+    return story(
+      Story.runningTurn(t1, "turn 1"),
+      Story.emit(Provider.turnCompleted(t1)),
 
-        Story.when(Thread.send(t1, "turn 2")),
-        Story.turnStarts(t1, "turn 2"),
-        Story.emit(Provider.turnCompleted(t1)),
+      Story.when(Thread.send(t1, "turn 2")),
+      Story.turnStarts(t1, "turn 2"),
+      Story.emit(Provider.turnCompleted(t1)),
 
-        Story.when(Thread.send(t1, "turn 3 (stopped)")),
-        Story.turnStarts(t1, "turn 3 (stopped)"),
-        Story.when(Thread.stop(t1)),
-        Story.turnInterrupts(t1),
+      Story.when(Thread.send(t1, "turn 3 (stopped)")),
+      Story.turnStarts(t1, "turn 3 (stopped)"),
+      Story.when(Thread.stop(t1)),
+      Story.turnInterrupts(t1),
 
-        // First rewind: drop turn 3 -> rolls back to turn 2 out of 3 active provider turns.
-        Story.when(Thread.rollback(t1, 2, { restoreFiles: false })),
-        Story.call(Provider.rollbackThread, {
-          threadId: t1,
-          target: { type: "provider_turn", appRunOrdinal: 2 },
-          turnCount: 3,
-        }),
-        Story.succeed(Provider.rollbackThread),
-        Story.runs(t1, ["completed", "completed", "rolled_back"]),
+      // First rewind: drop the stopped turn 3.
+      Story.when(Thread.rollback(t1, 2, { restoreFiles: false })),
+      Story.runs(t1, ["completed", "completed", "rolled_back"]),
 
-        // Second rewind to ordinal 0: only 2 active turns remain (discarded turn 3 is not counted again).
-        Story.when(Thread.rollback(t1, 0, { restoreFiles: false })),
-        Story.call(Provider.rollbackThread, {
-          threadId: t1,
-          target: { type: "thread_start", appRunOrdinal: 0 },
-          turnCount: 2,
-        }),
-        Story.succeed(Provider.rollbackThread),
-        Story.runs(t1, ["rolled_back", "rolled_back", "rolled_back"]),
-      );
-    },
-  );
+      // Second rewind to the thread start drops the two runs still in the conversation.
+      Story.when(Thread.rollback(t1, 0, { restoreFiles: false })),
+      Story.runs(t1, ["rolled_back", "rolled_back", "rolled_back"]),
+    );
+  });
 });

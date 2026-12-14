@@ -356,7 +356,6 @@ function runUpdated(
       startedAt: at,
       completedAt: at,
       checkpointId: null,
-      contextHandoffId: null,
     },
   };
 }
@@ -738,7 +737,6 @@ describe("PullRequestSyncReactor", () => {
             worktreePath: null,
             activeProviderThreadId: null,
             lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-            forkedFrom: null,
             createdAt: at,
             updatedAt: at,
             archivedAt: null,

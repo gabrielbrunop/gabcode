@@ -4,9 +4,6 @@ import {
   CommandId,
   type ChatAttachment,
   type MessageId,
-  type OrchestrationV2AppThread,
-  type OrchestrationV2ConversationMessage,
-  type RunId,
   type ServerSettingsError,
   TextGenerationError,
   type ThreadId,
@@ -14,7 +11,6 @@ import {
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import type * as DateTime from "effect/DateTime";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -25,7 +21,6 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import type { OrchestratorV2Error } from "./Orchestrator.ts";
 import * as ProjectStore from "./ProjectStore.ts";
-import { forkInheritedRunOrdinals, ProjectionStoreThreadNotFoundError } from "./ProjectionStore.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 
 import { formatThreadTitleContext } from "@t3tools/provider-core/server/threadTitleContext";
@@ -56,7 +51,6 @@ type Outcome =
 
 const MAX_FAILURE_MESSAGE_LENGTH = 300;
 const isTextGenerationError = Schema.is(TextGenerationError);
-const isProjectionStoreThreadNotFoundError = Schema.is(ProjectionStoreThreadNotFoundError);
 // An auth, permission or quota refusal fails the same way on every attempt.
 const PROVIDER_REFUSAL = /\b(?:40[13]|forbidden|unauthori[sz]ed|quota|usage limit)\b/iu;
 
@@ -111,50 +105,6 @@ const make = Effect.gen(function* () {
       })
       .pipe(Effect.asVoid);
 
-  const messagesThroughRun = Effect.fn("ThreadTitleRegenerationService.messagesThroughRun")(
-    function* (threadId: ThreadId, runId: RunId, forkCreatedAt: DateTime.Utc) {
-      const source = yield* threads.getThreadRecords(threadId, ["messages", "runs"], {
-        messageRoles: ["user", "assistant"],
-      });
-      const ordinals = forkInheritedRunOrdinals(source.runs, forkCreatedAt);
-      const forkOrdinal = ordinals.get(runId);
-      if (forkOrdinal === undefined) return undefined;
-      const messages = source.messages.filter((message) => {
-        if (message.streaming) return false;
-        if (message.runId === null) return source.thread.historyOrigin === "v1_import";
-        return (ordinals.get(message.runId) ?? Infinity) <= forkOrdinal;
-      });
-      return { thread: source.thread, messages };
-    },
-  );
-
-  // A fork starts with no messages of its own, so its subject lives in the history it inherited.
-  const forkSource = Effect.fn("ThreadTitleRegenerationService.forkSource")(function* (
-    thread: OrchestrationV2AppThread,
-  ) {
-    let title: string | undefined;
-    const history: Array<ReadonlyArray<OrchestrationV2ConversationMessage>> = [];
-    const seen = new Set([thread.id]);
-    let current = thread;
-    while (
-      current.forkedFrom?.type === "run" &&
-      current.lineage.sideChat !== true &&
-      !seen.has(current.forkedFrom.threadId)
-    ) {
-      const { threadId, runId } = current.forkedFrom;
-      seen.add(threadId);
-      const source = yield* messagesThroughRun(threadId, runId, current.createdAt);
-      if (source === undefined) break;
-      history.push(source.messages);
-      title ??= source.thread.title;
-      current = source.thread;
-    }
-    const context = formatThreadTitleContext(history.reverse().flat());
-    return title === undefined || context.message.length === 0
-      ? undefined
-      : { title, history: context.message };
-  });
-
   const execute: ThreadTitleRegenerationService["Service"]["execute"] = Effect.fn(
     "ThreadTitleRegenerationService.execute",
   )(function* (input) {
@@ -196,20 +146,7 @@ const make = Effect.gen(function* () {
           projection.messages.filter((message) => !message.streaming),
         );
       }
-      // A deleted source should not cost the fork its title.
-      const inherited = yield* forkSource(projection.thread).pipe(
-        Effect.catchTags({
-          OrchestratorProjectionError: (error) =>
-            isProjectionStoreThreadNotFoundError(error.cause)
-              ? Effect.undefined
-              : Effect.fail(error),
-        }),
-      );
-      if (
-        context.message.length === 0 &&
-        context.attachments.length === 0 &&
-        inherited === undefined
-      ) {
+      if (context.message.length === 0 && context.attachments.length === 0) {
         return {
           status: "failed" as const,
           message: "This thread has no messages to title yet.",
@@ -230,7 +167,6 @@ const make = Effect.gen(function* () {
         projectTitle: project.value.title,
         attachments: context.attachments,
         ...(input.kind.type === "regenerate" ? { previousTitle: projection.thread.title } : {}),
-        ...(inherited === undefined ? {} : { forkSource: inherited }),
         instructions: settings.threadTitleInstructions,
         modelSelection: settings.textGenerationModelSelection,
         projectId: projection.thread.projectId,

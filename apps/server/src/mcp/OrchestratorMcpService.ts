@@ -2,7 +2,6 @@ import {
   CommandId,
   ProviderDriverKind,
   type RunId,
-  idleCompactionOf,
   isProviderAvailable,
   MessageId,
   type ModelSelection,
@@ -334,7 +333,6 @@ function scheduledTaskSummary(task: ScheduledTask, mayRun: boolean): Orchestrato
     enabled: task.enabled,
     projectId: task.projectId,
     boundThreadId: task.threadId,
-    freshSession: scheduledTaskThreadMode(task) === "fresh_session",
     schedule: task.schedule,
     nextRunAt: task.nextRunAt,
     lastRunStatus: task.lastRunStatus,
@@ -754,7 +752,7 @@ function directChildTaskIds(
   returnedRunIds: ReadonlySet<RunId | null>,
 ): ReadonlyArray<NodeId> {
   const ids = new Set<NodeId>();
-  if (target.thread.forkedFrom?.type === "node") ids.add(target.thread.forkedFrom.nodeId);
+  if (target.thread.lineage.parentNodeId !== undefined) ids.add(target.thread.lineage.parentNodeId);
   for (const run of target.runs) {
     if (returnedRunIds.has(run.id) && run.delegatedTaskId !== undefined) {
       ids.add(run.delegatedTaskId);
@@ -778,8 +776,7 @@ function directAppOwnedChildTasks(
     (task) =>
       task.origin === "app_owned" &&
       task.threadId === parent.thread.id &&
-      task.id ===
-        (target.thread.forkedFrom?.type === "node" ? target.thread.forkedFrom.nodeId : undefined) &&
+      task.id === target.thread.lineage.parentNodeId &&
       task.childThreadId === target.thread.id,
   );
   const taskIds = new Set(
@@ -1358,10 +1355,6 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
       return item.failure.message;
     case "compaction":
       return item.summary ?? null;
-    case "handoff":
-      return item.summary ?? `${item.strategy} handoff to ${item.toProviderInstanceId}`;
-    case "fork":
-      return `Forked to thread ${item.targetThreadId}.`;
     case "thread_created":
       return `Created thread ${item.targetThreadId} with ${item.targetProviderInstanceId} (${item.targetModel}).`;
     case "secret_request":
@@ -1434,8 +1427,7 @@ function timelineItem(input: {
     ...(input.row.item.type === "subagent" ? { subagentId: input.row.item.subagentId } : {}),
     runId: input.row.item.runId,
     messageId,
-    createdBy:
-      message === undefined ? null : idleCompactionOf(message) ? "system" : message.createdBy,
+    createdBy: message?.createdBy ?? null,
     creationSource: message?.creationSource ?? null,
     ...(message?.senderThreadId === undefined ? {} : { senderThreadId: message.senderThreadId }),
     type: input.row.item.type,
@@ -2724,11 +2716,7 @@ const make = Effect.gen(function* () {
         schedule: input.schedule,
         projectId,
         threadId: bindToCurrentThread && parent !== undefined ? parent.thread.id : null,
-        threadMode: input.freshSession
-          ? "fresh_session"
-          : bindToCurrentThread
-            ? "continue"
-            : "new_thread",
+        threadMode: bindToCurrentThread ? "continue" : "new_thread",
         workspaceStrategy: yield* scheduledTaskWorkspaceStrategy(bindToCurrentThread, projectId),
         modelSelection,
         runtimeMode: limits.runtimeMode,
@@ -2803,18 +2791,6 @@ const make = Effect.gen(function* () {
               : "bindToCurrentThread binds to this thread, which belongs to a different project.",
           );
         }
-        // A save keeps a bound thread unless the task goes back to new threads, so this pair
-        // would leave runs in the old thread.
-        if (
-          input.bindToCurrentThread === false &&
-          input.freshSession === true &&
-          existing.threadId !== null
-        ) {
-          return yield* failure(
-            "invalid_request",
-            "To move this task to a new thread with fresh sessions, first unbind it with bindToCurrentThread: false, then set freshSession: true in a second call.",
-          );
-        }
         const threadId =
           input.bindToCurrentThread === undefined
             ? existing.threadId
@@ -2836,17 +2812,11 @@ const make = Effect.gen(function* () {
           projectId: existing.projectId,
           threadId,
           threadMode:
-            input.freshSession === undefined && input.bindToCurrentThread === undefined
+            input.bindToCurrentThread === undefined
               ? scheduledTaskThreadMode(existing)
-              : (input.freshSession ??
-                  (input.bindToCurrentThread !== false &&
-                    scheduledTaskThreadMode(existing) === "fresh_session"))
-                ? "fresh_session"
-                : threadId === null &&
-                    (input.bindToCurrentThread === false ||
-                      scheduledTaskThreadMode(existing) === "new_thread")
-                  ? "new_thread"
-                  : "continue",
+              : threadId === null
+                ? "new_thread"
+                : "continue",
           workspaceStrategy,
           modelSelection: existing.modelSelection,
           runtimeMode: existing.runtimeMode,
@@ -4176,7 +4146,6 @@ const make = Effect.gen(function* () {
           text: input.message,
           attachments: [],
           mode,
-          ...(input.freshContext ? { freshContext: true } : {}),
           ...(input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema }),
           createdBy: "agent",
           creationSource: "mcp",
@@ -4225,9 +4194,7 @@ const make = Effect.gen(function* () {
       const status = result.run === null ? "idle" : runOutcome(result.run);
       // A task's first run carries no task id; the child's untagged runs continue that task
       // until it has a result.
-      const taskId =
-        result.run?.delegatedTaskId ??
-        (target.thread.forkedFrom?.type === "node" ? target.thread.forkedFrom.nodeId : undefined);
+      const taskId = result.run?.delegatedTaskId ?? target.thread.lineage.parentNodeId;
       const ownedTask =
         result.timedOut &&
         status !== "waiting" &&

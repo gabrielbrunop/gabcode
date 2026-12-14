@@ -122,7 +122,6 @@
   "src/orchestration-v2/testkit/KiroReplayFixtures.integration.test.ts": 21.5,
   "src/orchestration-v2/testkit/MuseReplayFixtures.integration.test.ts": 10.1,
   "src/orchestration-v2/testkit/OpenCodeReplayFixtures.integration.test.ts": 30.9,
-  "src/orchestration-v2/testkit/OrchestratorReplayRecovery.integration.test.ts": 8,
   "src/orchestration-v2/testkit/OrchestratorReplayRestartBackgroundNote.integration.test.ts": 3.3,
   "src/orchestration-v2/testkit/PiReplayFixtures.integration.test.ts": 14.3,
   "src/orchestration-v2/threadSnapshotBody.test.ts": 0.7,

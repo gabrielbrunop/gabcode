@@ -8,55 +8,6 @@ const environmentId = EnvironmentId.make("laptop");
 const projectId = ProjectId.make("project");
 
 describe("settingInheritanceLayers", () => {
-  it("labels idle compaction modes and resolves the default layer", () => {
-    const cases = [
-      [
-        { ...DEFAULT_SERVER_SETTINGS, idleCompaction: "onReturn" as const },
-        [
-          ["environment", "Inherits", false],
-          ["built-in", "When you return", true],
-        ],
-      ],
-      [
-        { ...DEFAULT_SERVER_SETTINGS, idleCompaction: "beforeCacheExpires" as const },
-        [
-          ["environment", "Before the cache expires (beta)", true],
-          ["built-in", "When you return", false],
-        ],
-      ],
-      [
-        { ...DEFAULT_SERVER_SETTINGS, idleCompaction: "off" as const },
-        [
-          ["environment", "Never", true],
-          ["built-in", "When you return", false],
-        ],
-      ],
-      [
-        { ...DEFAULT_SERVER_SETTINGS, compactIdleThreads: true },
-        [
-          ["environment", "Before the cache expires (beta)", true],
-          ["built-in", "When you return", false],
-        ],
-      ],
-    ] as const;
-
-    for (const [settings, expected] of cases) {
-      const layers = settingInheritanceLayers(
-        {
-          environmentId,
-          label: "Laptop",
-          projectId: null,
-          ...resolveProjectSettings(settings, projectId),
-        },
-        settings,
-        "idleCompaction",
-      );
-      expect(layers.map((layer) => [layer.key, layer.value, layer.effective])).toEqual(expected);
-      expect(isEnvironmentSettingCustomized(settings, "idleCompaction")).toBe(expected[0][2]);
-      expect(isEnvironmentSettingCustomized(settings, "compactIdleThreads")).toBe(expected[0][2]);
-    }
-  });
-
   it("shows the pull request templates value, not the writing mode, on the templates row", () => {
     const settings = {
       ...DEFAULT_SERVER_SETTINGS,

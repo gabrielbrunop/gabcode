@@ -348,52 +348,6 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
-    case "thread-fork": {
-      const count = selected.length;
-      label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Requested ${{ count }} thread fork`,
-                other: part`Requested ${{ count }} thread forks`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to request ${{ count }} thread fork`,
-                other: part`Tried to request ${{ count }} thread forks`,
-              },
-            )}`,
-          );
-      break;
-    }
-    case "thread-merge": {
-      const count = selected.length;
-      label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Requested ${{ count }} context merge`,
-                other: part`Requested ${{ count }} context merges`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to request ${{ count }} context merge`,
-                other: part`Tried to request ${{ count }} context merges`,
-              },
-            )}`,
-          );
-      break;
-    }
     case "thread-update": {
       const count = countEntities(threadIds);
       label = done
@@ -1315,29 +1269,6 @@ export function summarizeT3ToolCalls(
               {
                 one: part`Tried to search threads ${{ count }} time`,
                 other: part`Tried to search threads ${{ count }} times`,
-              },
-            )}`,
-          );
-      break;
-    }
-    case "thread-transfers": {
-      const count = selected.length;
-      label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Checked thread transfers ${{ count }} time`,
-                other: part`Checked thread transfers ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to check thread transfers ${{ count }} time`,
-                other: part`Tried to check thread transfers ${{ count }} times`,
               },
             )}`,
           );

@@ -4,17 +4,14 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
-  ContextTransferId,
   EnvironmentId,
   EventId,
   MessageId,
   NodeId,
-  type OrchestrationV2Run,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
   ProviderSessionId,
-  RunId,
   RuntimeRequestId,
   ThreadId,
   type ThreadGroup,
@@ -37,7 +34,6 @@ import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import { makeSubagentChildThread } from "@t3tools/provider-core/server/subagentProjection";
-import * as ThreadForkService from "../orchestration-v2/ThreadForkService.ts";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
@@ -349,23 +345,6 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       });
       assert.deepEqual(child.linkOrigin, shell?.linkOrigin);
       assert.isUndefined(child.handoff);
-      const fork = yield* ThreadForkService.ThreadForkServiceV2.pipe(
-        Effect.flatMap((forks) =>
-          forks.plan({
-            sourceProjection: { thread },
-            sourceRun: { id: RunId.make("run:source"), status: "completed" } as OrchestrationV2Run,
-            sourceProviderThread: undefined,
-            canonicalSourcePoint: { threadId: launched },
-            transferId: ContextTransferId.make("transfer:fork"),
-            targetThreadId: ThreadId.make("thread:fork"),
-            createdBy: "agent",
-            creationSource: "mcp",
-            createdAt: thread.createdAt,
-          }),
-        ),
-        Effect.provide(ThreadForkService.layer),
-      );
-      assert.deepEqual(fork.targetThread.linkOrigin, shell?.linkOrigin);
 
       // An ordinary outside agent's launch is not a link's.
       const plain = yield* launch(claudeCode, "Started by Claude Code");

@@ -156,10 +156,10 @@ describe("openPreviewSession", () => {
 
 describe("openUrlInPreview from a link", () => {
   it.each(["link"] as const)(
-    "opens a side chat's %s in the parent's browser panel after the pane unmounts",
+    "opens a side thread's %s in the parent's browser panel after the pane unmounts",
     async (entryPoint) => {
-      const sideChatRef = { ...threadRef, threadId: "side-chat" as ScopedThreadRef["threadId"] };
-      const unhost = hostRightPanel(sideChatRef, threadRef);
+      const sideThreadRef = { ...threadRef, threadId: "side-chat" as ScopedThreadRef["threadId"] };
+      const unhost = hostRightPanel(sideThreadRef, threadRef);
       const openPreview = vi.fn(async () => AsyncResult.success(snapshot));
       vi.spyOn(previewRuntime, "isPreviewAvailableFor").mockReturnValue(true);
       vi.spyOn(browserDefaults, "resolveBrowserDefaults").mockImplementation(async () => {
@@ -168,10 +168,10 @@ describe("openUrlInPreview from a link", () => {
       });
 
       if (entryPoint === "link") {
-        await openUrlInPreview({ openPreview, threadRef: sideChatRef, url: "https://t3.chat/" });
+        await openUrlInPreview({ openPreview, threadRef: sideThreadRef, url: "https://t3.chat/" });
       } else {
         await openFileInPreview({
-          threadRef: sideChatRef,
+          threadRef: sideThreadRef,
           filePath: "/repo/index.html",
           workspaceRoot: "/repo",
           httpBaseUrl: "http://localhost:3000",
@@ -189,7 +189,7 @@ describe("openUrlInPreview from a link", () => {
         }),
       );
       expect(readThreadPreviewState(threadRef).activeTabId).toBe(snapshot.tabId);
-      expect(readThreadPreviewState(sideChatRef).sessions).toEqual({});
+      expect(readThreadPreviewState(sideThreadRef).sessions).toEqual({});
       expect(
         selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, threadRef)?.kind,
       ).toBe("preview");

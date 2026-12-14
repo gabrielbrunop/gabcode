@@ -1,6 +1,3 @@
-import { deriveRevertTurnCountByUserMessageId } from "../session-logic";
-import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
-import { rewindFileRestore } from "@t3tools/client-runtime/state/thread-repositories";
 import { rewindToMessage } from "./chat/chatViewSend";
 import * as session from "../state/session";
 import {
@@ -32,7 +29,6 @@ import { ensureInlineContextReferences } from "../lib/composerContextReferences"
 import {
   CheckpointId,
   CheckpointScopeId,
-  ContextHandoffId,
   CommandId,
   EnvironmentId,
   MessageId,
@@ -408,8 +404,6 @@ describe("waitForRevertedMessage", () => {
           status: "idle",
           firstRunOrdinal: 1,
           lastRunOrdinal: 4,
-          handoffIds: [],
-          forkedFrom: null,
           createdAt: base.updatedAt,
           updatedAt: base.updatedAt,
         },
@@ -429,7 +423,6 @@ describe("waitForRevertedMessage", () => {
         startedAt: base.updatedAt,
         completedAt: base.updatedAt,
         checkpointId: null,
-        contextHandoffId: null,
       })),
       messages: [
         {
@@ -700,24 +693,6 @@ describe("planComposerTurn", () => {
     });
   });
 
-  it("queues behind a compaction of a stale session, except for /compact itself", () => {
-    const stale = { ...base, resumeCompactionTokens: 120_000 };
-    for (const messageText of ["hello", "/compactfoo"]) {
-      expect(planComposerTurn({ ...stale, messageText })).toMatchObject({
-        compactBeforeSend: true,
-        turnDispatchMode: "queue",
-        shouldQueueBehindActiveRun: true,
-      });
-    }
-    for (const messageText of ["/COMPACT", "/compact keep the API notes", "/compact\n  tests"]) {
-      expect(planComposerTurn({ ...stale, messageText })).toMatchObject({
-        compactBeforeSend: false,
-        turnDispatchMode: "auto",
-        shouldQueueBehindActiveRun: false,
-      });
-    }
-  });
-
   it("queues behind a running turn only when asked to", () => {
     const running = {
       ...base,
@@ -742,31 +717,12 @@ describe("planComposerTurn", () => {
       turnDispatchMode: "steer",
       shouldQueueBehindActiveRun: true,
     });
-    // A fresh session cannot join the running turn, and a stale one is not compacted first.
-    expect(
-      planComposerTurn({
-        ...running,
-        dispatchMode: "steer",
-        freshContext: true,
-        resumeCompactionTokens: 120_000,
-      }),
-    ).toMatchObject({
-      compactBeforeSend: false,
-      turnDispatchMode: "queue",
-      shouldQueueBehindActiveRun: true,
-    });
   });
 });
 
 describe("hasThreadStartCheckpoint", () => {
-  function projection(forkTargetThreadId: ThreadId | null) {
+  function projection() {
     const base = makeThreadProjectionFixture();
-    const marker = (targetThreadId: ThreadId) => ({
-      visibility: "synthetic",
-      sourceThreadId: ThreadId.make("parent"),
-      sourceItemId: TurnItemId.make(`turn-item:fork:${targetThreadId}`),
-      item: { type: "fork", targetThreadId },
-    });
     return {
       ...base,
       checkpoints: [
@@ -779,20 +735,14 @@ describe("hasThreadStartCheckpoint", () => {
           status: "ready",
         },
       ],
-      visibleTurnItems: forkTargetThreadId === null ? [] : [marker(forkTargetThreadId)],
     } as unknown as ReturnType<typeof makeThreadProjectionFixture>;
   }
 
-  it("treats the first local run as the thread start once this thread's fork marker is loaded", () => {
-    const threadId = makeThreadProjectionFixture().thread.id;
-    expect(hasThreadStartCheckpoint(projection(null), false)).toBe(true);
-    expect(hasThreadStartCheckpoint(projection(threadId), true)).toBe(true);
-    // Without our marker, or with only a parent's inherited marker, older local runs may be paged out.
-    expect(hasThreadStartCheckpoint(projection(null), true)).toBe(false);
-    expect(hasThreadStartCheckpoint(projection(ThreadId.make("parent")), true)).toBe(false);
-    expect(hasThreadStartCheckpoint({ ...projection(threadId), checkpoints: [] }, true)).toBe(
-      false,
-    );
+  it("treats the first run as the thread start only once all history is loaded", () => {
+    expect(hasThreadStartCheckpoint(projection(), false)).toBe(true);
+    // Older runs may be paged out.
+    expect(hasThreadStartCheckpoint(projection(), true)).toBe(false);
+    expect(hasThreadStartCheckpoint({ ...projection(), checkpoints: [] }, false)).toBe(false);
   });
 });
 
@@ -840,106 +790,6 @@ describe("deriveAvailableRevertTurnCounts", () => {
       ],
     } as unknown as ReturnType<typeof makeThreadProjectionFixture>;
   }
-
-  it.each([
-    [false, "inline"],
-    [true, "inline"],
-    [true, "injected"],
-  ] as const)(
-    "offers conversation-only edit after the failed source run (delivered=%s, handoff=%s)",
-    (delivered, handoffDelivery) => {
-      const base = projection({ providerSessionId: ProviderSessionId.make("session") });
-      const [a, b, c] = [base.runs[0]!, base.runs[1]!, base.runs[2]!];
-      const handoffId = ContextHandoffId.make("handoff");
-      const state: typeof base = {
-        ...base,
-        providerThreads: base.providerThreads.map((pt) => ({ ...pt, firstRunOrdinal: 2 })),
-        runs: [
-          { ...a, status: "failed", checkpointId: null, providerThreadId: otherProviderThreadId },
-          { ...b, status: "completed", contextHandoffId: handoffId },
-          { ...c, status: "completed" },
-        ],
-        providerTurns: base.providerTurns
-          .filter(
-            (turn) =>
-              turn.runAttemptId !== b.activeAttemptId || turn.providerThreadId === providerThreadId,
-          )
-          .flatMap((turn) =>
-            turn.runAttemptId === a.activeAttemptId
-              ? delivered
-                ? [{ ...turn, providerThreadId: otherProviderThreadId }]
-                : []
-              : [turn],
-          ),
-        checkpoints: [
-          {
-            ...base.checkpoints[0]!,
-            id: CheckpointId.make("before-b"),
-            scopeId: CheckpointScopeId.make("root"),
-            runId: null,
-            ordinalWithinScope: 1,
-            appRunOrdinal: null,
-            status: "ready",
-            conversationOnly: true,
-          },
-          ...base.checkpoints.slice(1),
-        ],
-        contextHandoffs: [
-          {
-            id: handoffId,
-            threadId: base.thread.id,
-            createdAt: base.updatedAt,
-            updatedAt: base.updatedAt,
-            createdByProviderInstanceId: null,
-            summaryMessageId: null,
-            summaryText: "",
-            targetRunId: b.id,
-            toProviderThreadId: providerThreadId,
-            fromProviderThreadIds: [otherProviderThreadId],
-            coveredRunOrdinals: { from: 1, to: 1 },
-            strategy: "full_thread_summary",
-            status: "ready",
-            delivery: { nativeThreadId: "native", status: handoffDelivery, itemIds: [] },
-          },
-        ],
-      };
-      const targets = deriveRevertTurnCountByUserMessageId({
-        timelineEntries: state.runs.map((run) => {
-          const id = MessageId.make(run.id);
-          return {
-            kind: "message",
-            id,
-            createdAt: now,
-            message: {
-              id,
-              role: "user",
-              runId: run.id,
-              inputIntent: "turn_start",
-              text: run.id,
-              streaming: false,
-              createdAt: now,
-              updatedAt: now,
-            },
-          };
-        }),
-        checkpoints: [],
-        availableRevertTurnCounts: deriveAvailableRevertTurnCounts(state),
-        threadStartCheckpointAvailable: true,
-      });
-      // Only an inline handoff can be resent after the server rewinds the provider conversation.
-      expect(targets.get(MessageId.make(b.id))).toBe(handoffDelivery === "inline" ? 1 : undefined);
-      expect(targets.get(MessageId.make(c.id))).toBe(2);
-      const checkpoint = findRevertCheckpoint(state, 1);
-      expect(checkpoint?.id).toBe("before-b");
-      expect(
-        rewindFileRestore({
-          projection: state,
-          checkpoint,
-          taskFolder: { projectIsWorktree: false },
-        }),
-      ).toBeNull();
-    },
-  );
 
   it("offers the thread start and runs whose latest turn is on the active provider thread", () => {
     const available = deriveAvailableRevertTurnCounts(

@@ -41,9 +41,9 @@ export const turnItemCanChangeUserWait = (item: { readonly type: string }) =>
   item.type === "secret_request" || item.type === "link_request" || item.type === "user_message";
 
 /**
- * What a T3 subagent or side chat waits on the user for, keyed so each wait alerts once. The
- * coordinator answers child questions, but not user-only cards. A wait only the user can end
- * has no card and outlives the run, so it skips the live-run gate; it is all a side chat sends.
+ * What a T3 subagent waits on the user for, keyed so each wait alerts once. The coordinator
+ * answers child questions, but not user-only cards. A wait only the user can end has no card
+ * and outlives the run, so it skips the live-run gate.
  */
 export function subagentUserWait(
   thread: Pick<
@@ -55,12 +55,14 @@ export function subagentUserWait(
     | "pendingRuntimeRequest"
   >,
 ): { readonly id: string; readonly waitsForInput: boolean } | null {
-  const subagent =
-    thread.lineage.relationshipToParent === "subagent" && !isProviderNativeSubagentThread(thread);
-  if (!subagent && thread.lineage.sideChat !== true) return null;
+  if (
+    thread.lineage.relationshipToParent !== "subagent" ||
+    isProviderNativeSubagentThread(thread)
+  ) {
+    return null;
+  }
   const request = thread.pendingRuntimeRequest;
   if (
-    subagent &&
     request !== null &&
     request.kind !== "auth_refresh" &&
     (request.kind !== "user_input" || request.userOnly === true) &&

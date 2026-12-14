@@ -802,8 +802,6 @@ function summaryActionPriority(action: ToolGroupAction | T3McpToolSummaryAction)
     case "schedule-delete":
     case "schedule-run":
     case "thread-configure":
-    case "thread-fork":
-    case "thread-merge":
     case "thread-organize":
     case "thread-update":
     case "queue-edit":

@@ -22,8 +22,6 @@ export class CaseFailure extends Schema.TaggedError<CaseFailure>()("CaseFailure"
 export interface Fixtures {
   readonly short: { readonly id: ThreadId; readonly title: string };
   readonly long: { readonly id: ThreadId; readonly title: string };
-  /** A side chat of the short thread. */
-  readonly sideChat: { readonly id: ThreadId; readonly title: string };
 }
 
 export interface CaseContext {
@@ -422,25 +420,6 @@ export const CASES = {
       ctx.device.press(review),
     );
     yield* ctx.device.back.pipe(Effect.ignore);
-    return [step];
-  }),
-
-  /** From the short thread, its side chat's chip: tap to the side chat's rows. */
-  "side-chat": Effect.fn("metrics.sideChat")(function* (ctx: CaseContext) {
-    yield* openThread(ctx, ctx.fixtures.short);
-    const chat = ctx.fixtures.sideChat;
-    const visit = ctx.visited.has(chat.id) ? "revisit" : "first";
-    ctx.visited.add(chat.id);
-    const step = yield* measure(
-      ctx,
-      { case: "side-chat", step: "open", visit },
-      ctx.device.press(
-        yield* findNode(ctx, "side chat chip", (label) =>
-          label.startsWith(`Open side chat ${chat.title}`),
-        ),
-      ),
-      { thread: chat.id },
-    );
     return [step];
   }),
 

@@ -1,6 +1,6 @@
 import { readHtmlRenderContentHeight } from "@t3tools/shared/htmlRender";
 
-import { isInSideChatPane } from "../../lib/sideChatPane";
+import { isInSideThreadPane } from "../../lib/sideThreadPane";
 import { registerCommands } from "../../shortcuts/dispatcher";
 import {
   eventPathContainsSelector,
@@ -136,7 +136,7 @@ export function attachTimelineViewport(
   };
   // Clicking message text can leave DOM focus on body, and keyboard scrolling
   // bypasses wheel and pointer events, so scroll keys are heard app-wide.
-  // Body keys belong to the main timeline; a side chat's hears only its own.
+  // Body keys belong to the main timeline; a side thread's hears only its own.
   const handleKeyDown = (event: KeyboardEvent, consumed: boolean) => {
     const shiftSpace = event.key === " " && event.shiftKey;
     const direction =
@@ -147,7 +147,7 @@ export function attachTimelineViewport(
       !(event.target instanceof Node) ||
       (!scrollNode.contains(event.target) &&
         ((event.target !== doc.body && event.target !== doc.documentElement) ||
-          isInSideChatPane(scrollNode))) ||
+          isInSideThreadPane(scrollNode))) ||
       event.isComposing ||
       event.altKey ||
       event.ctrlKey ||

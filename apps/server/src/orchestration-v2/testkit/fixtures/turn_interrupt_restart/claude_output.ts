@@ -108,7 +108,9 @@ export function assertTurnInterruptRestartClaudeOutput(
     projection.providerTurns.map((turn) => turn.status),
     ["interrupted", "completed"],
   );
-  assert.equal(projection.providerThreads[0]?.status, "idle");
+  assert.isTrue(
+    projection.providerThreads.every((providerThread) => providerThread.status === "idle"),
+  );
   const commandItem = projection.turnItems.find((item) => item.type === "command_execution");
   assert.isDefined(commandItem);
   assert.equal(commandItem.status, "interrupted");
@@ -123,7 +125,8 @@ export function assertTurnInterruptRestartClaudeOutput(
   const interruptFrames = outboundFrames.filter((frame) =>
     isReplayFrameWithType(frame, "query.interrupt"),
   );
+  // The recovery run opens a fresh session rather than resuming the interrupted one.
   assert.lengthOf(queryOpenFrames, 2);
-  assert.isString(queryOpenFrames[1]?.options?.resume);
+  assert.isUndefined(queryOpenFrames[1]?.options?.resume);
   assert.lengthOf(interruptFrames, 1);
 }

@@ -17,7 +17,6 @@ const child = {
   id: childThreadId,
   title: "Child",
   lineage: { rootThreadId: childThreadId, parentThreadId: null, relationshipToParent: null },
-  forkedFrom: null,
   delegatedFrom: {
     environmentId: parentEnvironmentId,
     threadId: ThreadId.make("parent-thread"),
@@ -72,12 +71,7 @@ function renderChild(...replies: ReadonlyArray<unknown>) {
   for (const reply of replies) read.mockImplementationOnce(async () => reply);
   toast.mockReset();
   return render(
-    <ThreadRelationshipsPanel
-      environmentId={childEnvironmentId}
-      threadId={childThreadId}
-      showLineage
-      showSideChats={false}
-    />,
+    <ThreadRelationshipsPanel environmentId={childEnvironmentId} threadId={childThreadId} />,
     { router: childPath },
   );
 }

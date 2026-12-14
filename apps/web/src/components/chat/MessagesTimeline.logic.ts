@@ -17,12 +17,6 @@ import {
 } from "@t3tools/client-runtime/state/subagentRuntime";
 import * as Equal from "effect/Equal";
 import { shallow } from "zustand/vanilla/shallow";
-import { claudeResumeCompactionAge } from "@t3tools/shared/claudeCompaction";
-import {
-  IDLE_COMPACTING_LABELS,
-  IDLE_COMPACTION_TITLES,
-} from "@t3tools/client-runtime/user-message";
-import type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
 import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";
 import {
   commandDisplayText,
@@ -59,11 +53,8 @@ import {
 } from "../../session-logic";
 import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
 import {
-  idleCompactionOf,
-  isCompactionCommandMessage,
   isOrchestrationV2WorkActive,
   type MessageId,
-  type OrchestrationV2IdleCompaction,
   type WorktreeSetupSnapshot,
   type OrchestrationV2ProjectedTurnItem,
   type RunAttemptId,
@@ -611,8 +602,6 @@ type MessagesTimelineRowContent =
       agents?: TurnAgents & { groupId: string; expanded: boolean };
       id: string;
       createdAt: string | null;
-      /** A running compaction owns the working row, so its divider appears only once it ends. */
-      compacting?: true;
     }
   | {
       kind: "thinking";
@@ -921,7 +910,6 @@ function deriveSupersededAttemptFolds(
       retainedAttemptIds.has(entry.attempt.id) ||
       unfoldedRunIds.has(entry.attempt.runId) ||
       (entry.kind === "message" && entry.message.role === "user") ||
-      (entry.kind === "event" && entry.projectedItem.item.type === "handoff") ||
       entry.kind === "html-render" ||
       entry.kind === "mcp-app" ||
       entry.kind === "sent-message" ||
@@ -2181,104 +2169,30 @@ export function deriveMessagesTimelineRows(
   const activeWorkEntryIds = new Set(
     activeWorkRow !== null || latestToolFailed ? activeToolEntries.map((entry) => entry.id) : [],
   );
-  // A bare `/compact` turn is the compaction itself: one compaction row stands in for its prompt
-  // and working indicator, from the moment the turn starts. Likewise an answered "compact before
-  // continuing?" question folds into the compaction it asked for.
-  const compactionRuns = new Map<RunId, OrchestrationV2IdleCompaction | undefined>();
-  const compactedRunIds = new Set<RunId>();
-  const pendingResumeCompactionAgeByRunId = new Map<RunId, string>();
-  const resumeCompactionAgeByEntryId = new Map<string, string>();
-  for (const entry of timelineEntries) {
-    if (
-      entry.kind === "message" &&
-      entry.message.runId !== null &&
-      isCompactionCommandMessage(entry.message)
-    ) {
-      compactionRuns.set(entry.message.runId, idleCompactionOf(entry.message));
-    } else if (entry.kind === "work" && entry.entry.runId) {
-      if (timelineEntryIsCompaction(entry)) {
-        compactedRunIds.add(entry.entry.runId);
-        const age = pendingResumeCompactionAgeByRunId.get(entry.entry.runId);
-        if (age !== undefined) {
-          resumeCompactionAgeByEntryId.set(entry.id, age);
-          pendingResumeCompactionAgeByRunId.delete(entry.entry.runId);
-        }
-      }
-      const age = entry.entry.questionAnswer
-        ? claudeResumeCompactionAge(entry.entry.questionAnswer)
-        : null;
-      if (age !== null) pendingResumeCompactionAgeByRunId.set(entry.entry.runId, age);
-    }
-  }
-  const compactionTitle = (runId: RunId | null | undefined, entryId: string) => {
-    if (runId == null) return undefined;
-    const reason = compactionRuns.get(runId);
-    if (reason !== undefined) return resolve(IDLE_COMPACTION_TITLES[reason]);
-    const age = resumeCompactionAgeByEntryId.get(entryId);
-    return age ? resolve(msg`Context compacted after ${{ age }} idle`) : undefined;
-  };
   const activeCompactionEntry = timelineEntries.find(
     (entry): entry is Extract<TimelineEntry, { kind: "work" }> =>
       timelineEntryIsCompaction(entry) &&
       entry.kind === "work" &&
       workEntryIsInActiveRun(entry.entry),
   );
-  const activeRunIsCompaction =
-    input.isWorking && unsettledRunId !== null && compactionRuns.has(unsettledRunId);
-  // The item can finish before its run settles; only other work should keep activity visible.
-  const compactionRunFinished =
-    activeRunIsCompaction &&
-    compactedRunIds.has(unsettledRunId) &&
-    activeCompactionEntry === undefined;
-  const compactionOnlyRunFinished =
-    compactionRunFinished &&
-    !timelineEntries.some(
-      (entry) =>
-        timelineEntryRunId(entry) === unsettledRunId &&
-        !timelineEntryIsCompaction(entry) &&
-        !(entry.kind === "message" && isCompactionCommandMessage(entry.message)),
-    );
-  const runningCompactionRunId =
-    activeRunIsCompaction && !compactionRunFinished ? unsettledRunId : null;
-  // Compacting on return holds back the message the user just sent, so the working row says why
-  // it is waiting. Any other compaction shows only its live divider, never both.
-  const compactsOnReturn =
-    runningCompactionRunId !== null && compactionRuns.get(runningCompactionRunId) === "onReturn";
-  // The question is answered mid-turn, so the row times this compaction, not the turn.
-  const resumeCompactionEntry =
-    activeCompactionEntry?.entry.runId != null &&
-    resumeCompactionAgeByEntryId.has(activeCompactionEntry.id)
-      ? activeCompactionEntry
-      : undefined;
-  const activeCompactionRunId = compactsOnReturn
-    ? runningCompactionRunId
-    : (resumeCompactionEntry?.entry.runId ?? null);
   const endedRunId = input.latestRun?.turnEnded === true ? input.latestRun.runId : null;
   const zenAnswerLanded =
     input.toolCallVisibility === "zen" &&
     endedRunId !== null &&
     timelineEntries.findLastIndex((entry) => timelineEntryRunId(entry) === endedRunId) >=
       activeTurnHeaderIndex;
-  const workingRowSuppressed =
-    compactionOnlyRunFinished ||
-    zenAnswerLanded ||
-    (runningCompactionRunId !== null && activeCompactionRunId === null);
+  const workingRowSuppressed = zenAnswerLanded;
   const appendWorkingRow = () => {
     if (workingRowSuppressed) return;
     nextRows.push({
       kind: "working",
       id: "working-indicator-row",
       ...(workingAgents ? { agents: workingAgents } : {}),
-      createdAt:
-        (compactsOnReturn ? undefined : resumeCompactionEntry?.entry.createdAt) ??
-        input.activeTurnStartedAt ??
-        null,
-      ...(activeCompactionRunId !== null ? { compacting: true as const } : {}),
+      createdAt: input.activeTurnStartedAt ?? null,
     });
   };
   let hasActivityRow = false;
-  const hasActiveCompaction =
-    activeCompactionEntry !== undefined || (activeRunIsCompaction && !compactionRunFinished);
+  const hasActiveCompaction = activeCompactionEntry !== undefined;
   const appendActiveWorkRows = () => {
     if (activeWorkRow === null) return;
     nextRows.push(activeWorkRow);
@@ -2343,14 +2257,9 @@ export function deriveMessagesTimelineRows(
       });
     }
 
-    // A stopped compaction's own divider already says it stopped.
     if (
       timelineEntry.kind === "event" &&
-      (timelineEntry.projectedItem.item.type === "run_interrupt_request" ||
-        (timelineEntry.projectedItem.item.type === "run_interrupt_result" &&
-          timelineEntry.projectedItem.item.runId !== null &&
-          compactionRuns.has(timelineEntry.projectedItem.item.runId) &&
-          compactedRunIds.has(timelineEntry.projectedItem.item.runId)))
+      timelineEntry.projectedItem.item.type === "run_interrupt_request"
     ) {
       continue;
     }
@@ -2396,20 +2305,10 @@ export function deriveMessagesTimelineRows(
       timelineEntry.entry.sourceActivityKind === "context-compaction"
     ) {
       const active = workEntryIsInActiveRun(timelineEntry.entry);
-      if (
-        active &&
-        activeCompactionRunId !== null &&
-        timelineEntry.entry.runId === activeCompactionRunId
-      )
-        continue;
       const compaction = timelineEntry.entry.structuredPayload;
-      const compactionRunId = timelineEntry.entry.runId;
-      const title = compactionTitle(compactionRunId, timelineEntry.id);
-      const reason = compactionRunId == null ? undefined : compactionRuns.get(compactionRunId);
       const failed = compaction?.type === "compaction" && compaction.status === "failed";
       const failure = failed ? compaction.summary?.trim() || undefined : undefined;
       const compacted =
-        !(active && reason) &&
         compaction?.type === "compaction" &&
         compaction.status !== "failed" &&
         compaction.status !== "cancelled" &&
@@ -2419,27 +2318,15 @@ export function deriveMessagesTimelineRows(
         kind: "context-compaction",
         id: timelineEntry.id,
         historyEndOrdinal: timelineEntryHistoryOrdinal(timelineEntry),
-        ...(title ? { title } : {}),
         ...(compacted ? { compacted: true } : {}),
         ...(failed ? { failed: true } : {}),
         ...(failure ? { failure } : {}),
         createdAt: timelineEntry.createdAt,
-        label:
-          active && reason ? resolve(IDLE_COMPACTING_LABELS[reason]) : timelineEntry.entry.label,
+        label: timelineEntry.entry.label,
         tokenCounts:
           compaction?.type === "compaction" ? contextCompactionTokenCounts(compaction) : null,
         active,
       });
-      continue;
-    }
-
-    if (
-      timelineEntry.kind === "work" &&
-      timelineEntry.entry.runId != null &&
-      compactedRunIds.has(timelineEntry.entry.runId) &&
-      timelineEntry.entry.questionAnswer !== undefined &&
-      claudeResumeCompactionAge(timelineEntry.entry.questionAnswer) !== null
-    ) {
       continue;
     }
 
@@ -2686,30 +2573,6 @@ export function deriveMessagesTimelineRows(
       continue;
     }
 
-    const compactionRunId = timelineEntry.message.runId;
-    const compactionRun =
-      compactionRunId !== null && isCompactionCommandMessage(timelineEntry.message);
-    if (compactionRun) {
-      if (!compactedRunIds.has(compactionRunId) && compactionRunId !== activeCompactionRunId) {
-        const pending = compactionRunId === runningCompactionRunId;
-        const reason = compactionRuns.get(compactionRunId);
-        nextRows.push({
-          kind: "context-compaction",
-          id: `compaction:${compactionRunId}`,
-          historyEndOrdinal: timelineEntryHistoryOrdinal(timelineEntry),
-          createdAt: timelineEntry.createdAt,
-          label: pending
-            ? reason
-              ? resolve(IDLE_COMPACTING_LABELS[reason])
-              : resolve(msg("Compacting context"))
-            : resolve(msg("Context compaction")),
-          tokenCounts: null,
-          active: pending,
-        });
-      }
-      continue;
-    }
-
     const assistantResponseStillInProgress =
       timelineEntry.message.role === "assistant" &&
       runIdIsActiveResponse(timelineEntry.message.runId);
@@ -2819,7 +2682,6 @@ export function deriveMessagesTimelineRows(
     !replyIsStreaming &&
     !setupOwnsWorkingSlot &&
     !hasActiveCompaction &&
-    !compactionOnlyRunFinished &&
     (latestToolFailed || (!hasActivityRow && !input.pendingApprovalRequestIds?.size))
   ) {
     const failedGroupAnchor = latestToolFailed ? activeWorkAnchor : undefined;
@@ -3211,11 +3073,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
 
   switch (a.kind) {
     case "working":
-      return (
-        a.createdAt === (b as typeof a).createdAt &&
-        a.compacting === (b as typeof a).compacting &&
-        shallow(a.agents, (b as typeof a).agents)
-      );
+      return a.createdAt === (b as typeof a).createdAt && shallow(a.agents, (b as typeof a).agents);
     case "thinking": {
       const bt = b as typeof a;
       return (
@@ -3365,15 +3223,6 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
       );
     }
   }
-}
-
-export function handoffRunsSignature(runs: ReadonlyArray<HandoffTimelineRun>): string {
-  return runs
-    .map(
-      (run) =>
-        `${run.id}\0${run.providerInstanceId}\0${run.ordinal}\0${run.modelSelection.instanceId}\0${run.modelSelection.model}`,
-    )
-    .join("\n");
 }
 
 // Expanded-id sets can be rebuilt during render without changing which rows are visible.

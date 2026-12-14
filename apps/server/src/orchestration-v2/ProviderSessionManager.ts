@@ -571,13 +571,6 @@ export const layerWithOptions = (
             Effect.map((settings) => settings.promptSuggestionsEnabled),
             Effect.orElseSucceed(() => false),
           );
-      // Labs flag, read live: Codex picks it up when a thread loads, the others at once.
-      const backgroundCompactionEnabled = Option.isNone(serverSettings)
-        ? Effect.succeed(false)
-        : serverSettings.value.getSettings.pipe(
-            Effect.map((settings) => settings.backgroundCompactionEnabled),
-            Effect.orElseSucceed(() => false),
-          );
       // Read per turn, so the feedback instruction follows the setting without a restart.
       const agentFeedbackMode = Option.isNone(serverSettings)
         ? Effect.succeed("off" as const)
@@ -2437,9 +2430,7 @@ export const layerWithOptions = (
             includeLatestRun: true,
           });
           // Follow-up tasks name their run; the initial task is the node the child forked from.
-          const taskId =
-            runs.at(-1)?.delegatedTaskId ??
-            (thread.forkedFrom?.type === "node" ? thread.forkedFrom.nodeId : undefined);
+          const taskId = runs.at(-1)?.delegatedTaskId ?? thread.lineage.parentNodeId;
           const parentThreadId = thread.lineage.parentThreadId;
           if (parentThreadId === null || taskId === undefined) return undefined;
           const task = (yield* projectionStore.getThreadRecords(parentThreadId, ["subagents"], {
@@ -2777,7 +2768,7 @@ export const layerWithOptions = (
               modelFamily: normalizeModelMetricLabel(model),
             },
           });
-        // A start, continuation or compaction keeps the session busy until its turn.terminal.
+        // A start or continuation keeps the session busy until its turn.terminal.
         const busyTurn = <E>(
           input: Pick<
             ProviderAdapter.ProviderAdapterV2TurnInput,
@@ -2936,33 +2927,6 @@ export const layerWithOptions = (
               ),
             );
           },
-          forkThread: (input) =>
-            observeActivity(
-              providerSessionId,
-              ensureThreadAttached({
-                providerSessionId,
-                threadId: input.targetThreadId,
-                providerInstanceId: runtime.instanceId,
-              }),
-            ).pipe(
-              Effect.andThen(runtime.forkThread(input)),
-              Effect.tap((providerThread) =>
-                markProviderThreadLoaded({
-                  providerSessionId,
-                  threadId: input.targetThreadId,
-                  providerThreadKey: providerThreadLoadKey({
-                    runtime,
-                    providerThread,
-                    ...(input.modelSelection === undefined
-                      ? {}
-                      : { modelSelection: input.modelSelection }),
-                    ...(input.runtimePolicy === undefined
-                      ? {}
-                      : { runtimePolicy: input.runtimePolicy }),
-                  }),
-                }),
-              ),
-            ),
           startTurn: (input) =>
             busyTurn(input, () =>
               prepareRtfText(input.message.attachments).pipe(
@@ -2978,16 +2942,6 @@ export const layerWithOptions = (
                   busyTurn(input, () =>
                     runtime.resumeTurn!(input).pipe(
                       turnMetrics("resume", input.modelSelection.model),
-                    ),
-                  ),
-              }),
-          ...(runtime.compactThread === undefined
-            ? {}
-            : {
-                compactThread: (input: ProviderAdapter.ProviderAdapterV2TurnInput) =>
-                  busyTurn(input, () =>
-                    runtime.compactThread!(input).pipe(
-                      turnMetrics("compact", input.modelSelection.model),
                     ),
                   ),
               }),
@@ -3606,7 +3560,6 @@ export const layerWithOptions = (
                     modelSelection: input.modelSelection,
                     runtimePolicy: input.runtimePolicy,
                     promptSuggestions: promptSuggestionsEnabled,
-                    backgroundCompaction: backgroundCompactionEnabled,
                     ...(input.resumeFromSession === undefined
                       ? {}
                       : { resumeFromSession: input.resumeFromSession }),
@@ -3859,8 +3812,8 @@ export const layerWithOptions = (
             return yield* Effect.filter(
               [...entry.attachedThreadIds].filter((threadId) => threadId !== input.threadId),
               (threadId) =>
-                // Runs, not the shell's activeRunId: the shell omits silent runs such as idle
-                // compaction. Background work outlives its run and still needs the process.
+                // Runs, not the shell's activeRunId: the shell omits silent runs. Background work
+                // outlives its run and still needs the process.
                 Effect.zipWith(
                   projectionStore.getThreadRecords(threadId, ["runs"]),
                   projectionStore.getThreadShell(threadId),

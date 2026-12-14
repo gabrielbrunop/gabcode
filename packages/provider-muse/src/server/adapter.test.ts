@@ -122,8 +122,6 @@ const makeFakeMuse = Effect.fnUntraced(function* (idPrefix = "native") {
         return { turnId: call.commandId };
       case "turn/steer":
         return { turnId: call.params.expectedTurnId };
-      case "session/compact":
-        return { status: "accepted" };
       default:
         return {};
     }
@@ -284,8 +282,6 @@ const preallocatedProviderThread = Effect.fnUntraced(function* () {
     status: "idle",
     firstRunOrdinal: null,
     lastRunOrdinal: null,
-    handoffIds: [],
-    forkedFrom: null,
     createdAt: now,
     updatedAt: now,
   } satisfies OrchestrationV2ProviderThread;
@@ -313,7 +309,6 @@ const turnInput = Effect.fnUntraced(function* (
     worktreePath: null,
     activeProviderThreadId: providerThread.id,
     lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-    forkedFrom: null,
     createdAt: now,
     updatedAt: now,
     archivedAt: null,
@@ -1296,33 +1291,6 @@ describe("MuseAdapterV2", () => {
       yield* fake.emit("turn/completed", { turnId: call.commandId, terminal: "cancelled" });
       yield* Fiber.join(stopping);
       assert.strictEqual((yield* harness.takeEvent("turn.terminal")).status, "interrupted");
-    }).pipe(Effect.scoped, Effect.provide(testLayer)),
-  );
-
-  it.effect("reports a no-op compaction as a visible failure and permits another turn", () =>
-    Effect.gen(function* () {
-      const fake = yield* makeFakeMuse();
-      const harness = yield* makeHarness(fake);
-      fake.queueResponse("session/compact", { status: "noop", reason: "no_compactable_history" });
-      yield* harness.runtime.compactThread!(yield* turnInput(harness.providerThread));
-      const terminal = yield* harness.takeEvent("turn.terminal");
-      assert.strictEqual(terminal.status, "failed");
-      assert.strictEqual(terminal.threadDisposition, "reusable");
-      yield* startConversation(harness, fake, 2);
-    }).pipe(Effect.scoped, Effect.provide(testLayer)),
-  );
-
-  it.effect("reports a compaction rejected at admission on its own terminal", () =>
-    Effect.gen(function* () {
-      const fake = yield* makeFakeMuse();
-      const harness = yield* makeHarness(fake);
-      fake.queueResponse("session/compact", new Error("command rejected: run_active"));
-      yield* harness.runtime.compactThread!(yield* turnInput(harness.providerThread));
-      const terminal = yield* harness.takeEvent("turn.terminal");
-      assert.strictEqual(terminal.status, "failed");
-      assert.strictEqual(terminal.threadDisposition, "reusable");
-      assert.include(terminal.failure?.message, "run_active");
-      yield* startConversation(harness, fake, 2);
     }).pipe(Effect.scoped, Effect.provide(testLayer)),
   );
 

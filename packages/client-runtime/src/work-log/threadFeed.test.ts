@@ -30,7 +30,6 @@ import {
   formatItemCopyText,
   resolveWorkRowCopyText,
   workEntryRowLabel,
-  threadFeedCompactionLabels,
   createThreadFeedCache,
   deriveThreadFeedPresentation,
   messageFoldRunId,
@@ -147,116 +146,6 @@ it("keeps historical plan detail accessible from its paged turn item", () => {
     false,
   );
   expect(messageFoldRunId(entries, item.id, presented)).toBe(runId);
-});
-
-it("shows a compact command as one mobile divider before, during, and after compaction", () => {
-  const startedAt = "2026-06-20T00:00:01.000Z";
-  const prompt = projected({ ...userMessage(), text: "/compact", idleCompaction: "onReturn" }, 0);
-  const latestRun = { runId, status: "running" as const, startedAt, completedAt: null };
-  const present = (items: OrchestrationV2ProjectedTurnItem[]) =>
-    deriveThreadFeedPresentation(
-      buildThreadFeed(items),
-      latestRun,
-      new Set(),
-      new Set(),
-      startedAt,
-    );
-
-  const waiting = present([prompt]);
-  expect(waiting.map((entry) => entry.type)).toEqual(["message"]);
-  expect(waiting[0]?.type === "message" ? waiting[0].message.idleCompaction : null).toBe(
-    "onReturn",
-  );
-  for (const status of ["running", "completed", "failed"] as const) {
-    const compaction = projected(
-      {
-        ...base("compaction", "2026-06-20T00:00:02.000Z", 1),
-        type: "compaction",
-        driver: ProviderDriverKind.make("claude"),
-        status,
-        beforeTokenCount: 100_000,
-        ...(status === "completed" ? { afterTokenCount: 20_000 } : {}),
-        ...(status === "failed" ? { summary: "Not enough messages to compact." } : {}),
-      },
-      1,
-    );
-    const rows = present([prompt, compaction]);
-    expect(rows.map((entry) => entry.type)).toEqual(["activity-group"]);
-    expect(
-      rows[0]?.type === "activity-group" ? rows[0].activities[0]?.projectedItem.item : null,
-    ).toMatchObject({ type: "compaction", status });
-  }
-});
-
-it("shows a skipped compaction as one stopped row, without a separate interrupted row", () => {
-  const prompt = projected({ ...userMessage(), text: "/compact", idleCompaction: "onReturn" }, 0);
-  const compaction = projected(
-    {
-      ...base("compaction", "2026-06-20T00:00:02.000Z", 1),
-      type: "compaction",
-      driver: ProviderDriverKind.make("claude"),
-      status: "interrupted",
-    },
-    1,
-  );
-  const interrupted = projected(
-    {
-      ...base("interrupt-result", "2026-06-20T00:00:03.000Z", 2),
-      type: "run_interrupt_result",
-      status: "interrupted",
-      message: "Skipped compaction to send a queued message",
-    },
-    2,
-  );
-  const rows = deriveThreadFeedPresentation(
-    buildThreadFeed([prompt, compaction, interrupted]),
-    {
-      runId,
-      status: "interrupted",
-      startedAt: "2026-06-20T00:00:01.000Z",
-      completedAt: "2026-06-20T00:00:03.000Z",
-    },
-    new Set(),
-  );
-
-  expect(rows.map((entry) => entry.type)).toEqual(["activity-group"]);
-  expect(
-    rows[0]?.type === "activity-group"
-      ? rows[0].activities.map((a) => a.projectedItem.item.type)
-      : null,
-  ).toEqual(["compaction"]);
-});
-
-it("keeps the interrupted row for a compaction stopped before its provider started", () => {
-  const rows = deriveThreadFeedPresentation(
-    buildThreadFeed([
-      projected({ ...userMessage(), text: "/compact" }, 0),
-      projected(
-        {
-          ...base("interrupt-result", "2026-06-20T00:00:03.000Z", 1),
-          type: "run_interrupt_result",
-          status: "interrupted",
-          message: "Run interrupted before provider start",
-        },
-        1,
-      ),
-    ]),
-    {
-      runId,
-      status: "interrupted",
-      startedAt: "2026-06-20T00:00:01.000Z",
-      completedAt: "2026-06-20T00:00:03.000Z",
-    },
-    new Set(),
-  );
-
-  expect(
-    rows.flatMap((entry) =>
-      entry.type === "activity-group"
-        ? entry.activities.map((activity) => activity.projectedItem.item.type)
-        : [],
-    ),
-  ).toContain("run_interrupt_result");
 });
 
 it("folds a stopped run once a newer run has finished after it", () => {
@@ -418,7 +307,7 @@ it("folds settled subagent wakes into the response that launched them", () => {
   expect(rows.some((row) => row.id.includes("final"))).toBe(true);
 });
 
-it.each(["/compact", "Continue"])(
+it.each(["Continue"])(
   "keeps a completed compaction divider visible while other settled work folds for %s",
   (promptText) => {
     const rows = deriveThreadFeedPresentation(
@@ -457,9 +346,6 @@ it.each(["/compact", "Continue"])(
         afterTokenCount: 20_000,
       },
     ]);
-    if (promptText === "/compact") {
-      expect(rows.some((entry) => entry.type === "message")).toBe(false);
-    }
   },
 );
 
@@ -498,60 +384,6 @@ it("keeps only the latest compaction divider visible when a turn that compacted 
   expect(compactionsIn(deriveThreadFeedPresentation(feed, latestRun, new Set([runId])))).toEqual([
     100_000, 90_000,
   ]);
-});
-
-it("binds a persisted resume answer only to the next compaction in its run", () => {
-  const requestId = RuntimeRequestId.make("resume-compaction");
-  const question = projected(
-    {
-      ...base("resume-question", "2026-06-20T00:00:02.000Z", 1),
-      type: "user_input_request",
-      requestId,
-      questions: [],
-      questionAnswer: {
-        requestId,
-        questionTextById: {
-          resume:
-            "This session is 2h 10m old and uses 200,000 tokens. Compact it before continuing?",
-        },
-        answers: { resume: "Compact and continue" },
-        attachmentsByQuestionId: {},
-      },
-    },
-    1,
-  );
-  const compaction = (id: string, position: number, status: "running" | "completed") =>
-    projected(
-      {
-        ...base(id, `2026-06-20T00:00:0${position + 1}.000Z`, position),
-        type: "compaction",
-        driver: ProviderDriverKind.make("claude"),
-        status,
-        beforeTokenCount: 200_000,
-      },
-      position,
-    );
-  for (const status of ["running", "completed"] as const) {
-    // Rebuild from persisted items, without a live question or prior feed cache.
-    const feed = buildThreadFeed([
-      projected(userMessage(), 0),
-      question,
-      compaction("resume-compact", 2, "completed"),
-      compaction("auto-compact", 3, status),
-    ]);
-    const labels = threadFeedCompactionLabels(feed);
-    const compactRows = feed.filter(
-      (entry) =>
-        entry.type === "activity-group" &&
-        entry.activities[0]?.projectedItem.item.type === "compaction",
-    );
-    expect(compactRows).toHaveLength(2);
-    expect(labels.get(compactRows[0]!.id)).toEqual({
-      title: "Context compacted after 2h 10m idle",
-      compacting: "Compacting…",
-    });
-    expect(labels.get(compactRows[1]!.id)).toBeUndefined();
-  }
 });
 
 function base(id: string, updatedAt: string, ordinal: number) {
@@ -1003,70 +835,6 @@ describe("buildThreadFeed", () => {
     ).toEqual(["attempt-1", "attempt-2"]);
   });
 
-  it("retains inherited and synthetic rows with their original projected identity", () => {
-    const inherited = projected(command(), 0, "inherited");
-    const { providerThreadId: _providerThreadId, ...forkBase } = base(
-      "item-fork",
-      "2026-06-20T00:00:03.000Z",
-      2,
-    );
-    const synthetic = projected(
-      {
-        ...forkBase,
-        type: "fork",
-        source: { type: "run", threadId: sourceThreadId, runId },
-        targetThreadId: threadId,
-      },
-      1,
-      "synthetic",
-    );
-
-    const feed = buildThreadFeed([inherited, synthetic]);
-    const activities = feed.flatMap((entry) =>
-      entry.type === "activity-group" ? entry.activities : [],
-    );
-    expect(activities.map((activity) => activity.projectedItem)).toEqual([inherited, synthetic]);
-    expect(activities.map((activity) => activity.projectedItem.visibility)).toEqual([
-      "inherited",
-      "synthetic",
-    ]);
-    expect(activities.at(-1)?.prominent).toBe(true);
-  });
-
-  it.each([
-    ["local", undefined],
-    ["inherited", undefined],
-    ["synthetic", undefined],
-    ["synthetic", "Forked from conversation"],
-  ] as const)(
-    "labels a %s fork row with title %s without exposing its target ID",
-    (visibility, title) => {
-      const { providerThreadId: _providerThreadId, ...forkBase } = base(
-        "item-fork",
-        "2026-06-20T00:00:03.000Z",
-        2,
-      );
-      const activity = buildThreadFeed([
-        projected(
-          {
-            ...forkBase,
-            type: "fork",
-            title: title ?? null,
-            source: { type: "run", threadId: sourceThreadId, runId },
-            targetThreadId: threadId,
-          },
-          0,
-          visibility,
-        ),
-      ]).flatMap((entry) => (entry.type === "activity-group" ? entry.activities : []))[0]!;
-
-      expect(workEntryRowLabel(activity.workEntry)).toBe(title ?? "Thread forked");
-      expect(workEntryRowLabel(activity.workEntry, true)).toBe(title ?? "Thread forked");
-      expect(activity.canExpand).toBe(true);
-      expect(activity.getFullDetail()).toContain(threadId);
-    },
-  );
-
   it("names the fold that hides a progress message, with or without a run", () => {
     const middle = {
       ...assistantMessage("2026-06-20T00:00:02.500Z"),
@@ -1343,12 +1111,7 @@ describe("buildThreadFeed", () => {
     );
   });
 
-  it("folds subagents while keeping created-thread and fork cards visible", () => {
-    const { providerThreadId: _providerThreadId, ...forkBase } = base(
-      "item-fork",
-      "2026-06-20T00:00:02.000Z",
-      2,
-    );
+  it("folds subagents while keeping created-thread cards visible", () => {
     const resourceItems = [
       {
         ...base("item-subagent", "2026-06-20T00:00:01.500Z", 1),
@@ -1362,12 +1125,6 @@ describe("buildThreadFeed", () => {
         result: "Configuration is valid",
       },
       {
-        ...forkBase,
-        type: "fork",
-        source: { type: "run", threadId, runId },
-        targetThreadId: sourceThreadId,
-      },
-      {
         ...base("item-created-thread", "2026-06-20T00:00:04.000Z", 4),
         type: "thread_created",
         targetThreadId: sourceThreadId,
@@ -1376,17 +1133,12 @@ describe("buildThreadFeed", () => {
         targetModel: "gpt-5.4",
       },
     ] satisfies ReadonlyArray<OrchestrationV2TurnItem>;
-    const projectedResources = [
-      projected(resourceItems[0]!, 1),
-      projected(resourceItems[1]!, 2),
-      projected(resourceItems[2]!, 4),
-    ];
+    const projectedResources = [projected(resourceItems[0]!, 1), projected(resourceItems[1]!, 4)];
     const feed = buildThreadFeed([
       projected(userMessage(), 0),
       projectedResources[0]!,
-      projectedResources[1]!,
       projected(command("2026-06-20T00:00:03.000Z"), 3),
-      projectedResources[2]!,
+      projectedResources[1]!,
       projected(assistantMessage("2026-06-20T00:00:05.000Z"), 5),
     ]);
 
@@ -1394,7 +1146,6 @@ describe("buildThreadFeed", () => {
     expect(collapsed.map((entry) => entry.type)).toEqual([
       "message",
       "run-fold",
-      "activity-group",
       "activity-group",
       "message",
     ]);

@@ -12,7 +12,6 @@ const commands = vi.hoisted(() => ({
   unpin: vi.fn(),
   archive: vi.fn(),
   unarchive: vi.fn(),
-  delete: vi.fn(),
   settle: vi.fn(),
   unsettle: vi.fn(),
   snooze: vi.fn(),
@@ -94,8 +93,6 @@ vi.mock("../state/use-atom-command", () => ({
         return commands.archive;
       case threadEnvironment.unarchive:
         return commands.unarchive;
-      case threadEnvironment.delete:
-        return commands.delete;
       case threadEnvironment.settle:
         return commands.settle;
       case threadEnvironment.unsettle:
@@ -231,25 +228,6 @@ describe("archive navigation", () => {
       expect((await archived)._tag).toBe("Success");
       expect(useThreadUndoNotice.getState().notice).toMatchObject({ action: "Archived" });
       expect(router.state.location.href).toBe(route.expected);
-    },
-  );
-});
-
-describe("delete navigation", () => {
-  it.each([{ type: "REPLACE", by: "the app's missing-thread redirect", fallsBack: true }])(
-    "falls back: $fallsBack after $by while deleting",
-    async ({ type, fallsBack }) => {
-      router.state.matches[0]!.params = {
-        environmentId: target.environmentId,
-        threadId: target.threadId,
-      };
-      commands.delete.mockImplementation(async () => {
-        for (const listener of router.history.listeners) listener({ action: { type } });
-        return { _tag: "Success", value: undefined };
-      });
-      expect((await useThreadActions().deleteThread(target))._tag).toBe("Success");
-      expect(router.navigate).toHaveBeenCalledTimes(fallsBack ? 1 : 0);
-      expect(router.history.listeners.size).toBe(0);
     },
   );
 });

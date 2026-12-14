@@ -31,7 +31,6 @@ export function makeRawThreadShell(
     worktreePath: null,
     activeProviderThreadId: null,
     lineage: { rootThreadId: id, parentThreadId: null, relationshipToParent: null },
-    forkedFrom: null,
     createdBy: "user",
     creationSource: "mobile",
     latestRunId: null,

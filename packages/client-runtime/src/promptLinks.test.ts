@@ -260,7 +260,7 @@ describe("findPromptLinkProjects", () => {
 });
 
 describe("findPromptLinkPullRequestThread", () => {
-  it("takes the newest linked thread, never a side chat that inherited the link", () => {
+  it("takes the newest linked thread", () => {
     const link: ThreadPullRequestLink = {
       host: "github.com",
       repository: "acme/web",
@@ -271,21 +271,12 @@ describe("findPromptLinkPullRequestThread", () => {
       snapshot: null,
       stack: null,
     };
-    const thread = (id: string, updatedAt: string, sideChat?: boolean) => ({
-      id,
-      updatedAt,
-      pullRequests: [link],
-      ...(sideChat === undefined ? {} : { lineage: { sideChat } }),
-    });
+    const thread = (id: string, updatedAt: string) => ({ id, updatedAt, pullRequests: [link] });
     const found = findPromptLinkPullRequestThread(
-      [
-        thread("old", "2026-01-01T00:00:00.000Z"),
-        thread("parent", "2026-01-02T00:00:00.000Z", false),
-        thread("side-chat", "2026-01-03T00:00:00.000Z", true),
-      ],
+      [thread("old", "2026-01-01T00:00:00.000Z"), thread("new", "2026-01-02T00:00:00.000Z")],
       { repository: github("acme/web"), number: 7, url: "https://github.com/acme/web/pull/7" },
     );
-    expect(found?.id).toBe("parent");
+    expect(found?.id).toBe("new");
   });
 
   it("matches a pull request on a non-default port only to links on that port", () => {

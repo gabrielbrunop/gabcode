@@ -27,6 +27,22 @@ export const TranscriptionPostProcessingOutput = Schema.Struct({ transcription: 
 const TRANSCRIPTION_JSON_REPLY_INSTRUCTION =
   'Return only a JSON object with a single "transcription" string containing the cleaned transcript. This response format overrides any output-format instructions above. Do not include Markdown fences or commentary.';
 
+export const MemoryPinEdit = Schema.Struct({
+  edit: Schema.Literals(["add", "replace", "remove", "restate"]),
+  pin: Schema.optional(Schema.String),
+  text: Schema.optional(Schema.String),
+  title: Schema.optional(Schema.String),
+  scope: Schema.Literals(["shared", "project"]),
+});
+
+export const MemoryLineOutput = Schema.Struct({
+  line: Schema.String,
+  pins: Schema.optional(Schema.Array(MemoryPinEdit)),
+});
+
+const MEMORY_LINE_JSON_REPLY_INSTRUCTION =
+  'Return only a JSON object with a "line" string holding the summary line and, only when the task asks for pin suggestions, a "pins" array. This response format overrides any output-format instructions above. Do not include Markdown fences or commentary.';
+
 export type Operation = keyof ProviderTextGeneration;
 
 export interface Request<S extends Schema.Top> {
@@ -207,7 +223,6 @@ export function fromRunner(
         message: input.message,
         projectTitle: input.projectTitle,
         previousTitle: input.previousTitle,
-        forkSource: input.forkSource,
         linkedContext: input.linkedContext,
         attachments: input.attachments,
         instructions: input.instructions,
@@ -244,6 +259,20 @@ export function fromRunner(
     });
   });
 
+  const generateMemoryLine: ProviderTextGeneration["generateMemoryLine"] = Effect.fn(
+    `${name}.generateMemoryLine`,
+  )(function* (input) {
+    return yield* run({
+      operation: "generateMemoryLine",
+      cwd: input.cwd,
+      prompt: options?.enforcesOutputSchema
+        ? input.prompt
+        : `${input.prompt}\n\n${MEMORY_LINE_JSON_REPLY_INSTRUCTION}`,
+      outputSchema: MemoryLineOutput,
+      modelSelection: input.modelSelection,
+    });
+  });
+
   return {
     generateCommitMessage,
     generatePrContent,
@@ -251,5 +280,6 @@ export function fromRunner(
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generateMemoryLine,
   } satisfies ProviderTextGeneration;
 }

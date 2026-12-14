@@ -2,8 +2,6 @@ import {
   CheckpointId,
   CheckpointRef,
   CheckpointScopeId,
-  ContextHandoffId,
-  ContextTransferId,
   EventId,
   MessageId,
   NodeId,
@@ -12,11 +10,9 @@ import {
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
-  ProviderThreadId,
   RunId,
   ThreadId,
   TurnItemId,
-  type OrchestrationV2ContextHandoff,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2PlanArtifact,
@@ -98,7 +94,6 @@ function timelineProjection(itemCount: number): OrchestrationV2ThreadProjection 
         relationshipToParent: null,
         rootThreadId: THREAD_ID,
       },
-      forkedFrom: null,
       createdBy: "user",
       creationSource: "web",
       createdAt: NOW,
@@ -121,7 +116,6 @@ function timelineProjection(itemCount: number): OrchestrationV2ThreadProjection 
     turnItems: visibleTurnItems.map((row) => row.item),
     checkpointScopes: [],
     checkpoints: [],
-    contextHandoffs: [],
     contextTransfers: [],
     visibleTurnItems,
     updatedAt: NOW,
@@ -157,30 +151,11 @@ describe("decideThreadResume", () => {
 
   it("builds socket fallback snapshots with a bounded timeline and history cursor", () => {
     const projection = timelineProjection(80);
-    // A delivered side chat digest stays "ready", which bounded snapshots keep.
-    const sideChatHandoff = {
-      id: ContextHandoffId.make("side-chat-handoff"),
-      transferId: ContextTransferId.make("side-chat-transfer"),
-      threadId: THREAD_ID,
-      targetRunId: RunId.make("side-chat-run"),
-      fromProviderThreadIds: [],
-      toProviderThreadId: ProviderThreadId.make("side-chat-provider-thread"),
-      coveredRunOrdinals: { from: 1, to: 1 },
-      strategy: "manual_context",
-      status: "ready",
-      summaryMessageId: null,
-      summaryText: "x".repeat(8_000),
-      delivery: { nativeThreadId: "native", status: "inline", itemIds: [] },
-      createdByProviderInstanceId: null,
-      createdAt: NOW,
-      updatedAt: NOW,
-    } satisfies OrchestrationV2ContextHandoff;
     const snapshot = buildBoundedThreadStreamSnapshot({
       snapshotSequence: 44,
-      projection: { ...projection, contextHandoffs: [sideChatHandoff] },
+      projection,
     });
 
-    expect(snapshot.projection.contextHandoffs.map((handoff) => handoff.summaryText)).toEqual([""]);
     expect(snapshot.kind).toBe("snapshot");
     expect(snapshot.snapshotSequence).toBe(44);
     expect(snapshot.projection.visibleTurnItems).toHaveLength(75);
@@ -642,7 +617,6 @@ describe("withLiveTextDeltas", () => {
           relationshipToParent: null,
           rootThreadId: THREAD_ID,
         },
-        forkedFrom: null,
         createdBy: "user",
         creationSource: "web",
         createdAt: NOW,
@@ -666,7 +640,6 @@ describe("withLiveTextDeltas", () => {
       turnItems: [],
       checkpointScopes: [],
       checkpoints: [],
-      contextHandoffs: [],
       contextTransfers: [],
       visibleTurnItems: [],
       updatedAt: NOW,

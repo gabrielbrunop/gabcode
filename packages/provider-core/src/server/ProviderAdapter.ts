@@ -2,7 +2,6 @@ import type { OrchestrationV2HistoricalMessage } from "@t3tools/contracts";
 import {
   type AgentFeedbackMode,
   ChatAttachment,
-  CheckpointId,
   MessageId,
   ModelSelection,
   NodeId,
@@ -338,18 +337,6 @@ export class ProviderResumeUnsupportedError extends Schema.TaggedError<ProviderR
   }
 }
 
-export class ProviderCompactionUnsupportedError extends Schema.TaggedError<ProviderCompactionUnsupportedError>()(
-  "ProviderCompactionUnsupportedError",
-  {
-    driver: ProviderDriverKind,
-    providerThreadId: ProviderThreadId,
-  },
-) {
-  override get message(): string {
-    return "This provider does not support /compact. Start a new thread to continue with a fresh context.";
-  }
-}
-
 export class ProviderAdapterEnsureThreadError extends Schema.TaggedError<ProviderAdapterEnsureThreadError>()(
   "ProviderAdapterEnsureThreadError",
   {
@@ -373,33 +360,6 @@ export class ProviderAdapterReadThreadSnapshotError extends Schema.TaggedError<P
 ) {
   override get message(): string {
     return `Failed to read ${this.driver} provider thread snapshot ${this.providerThreadId}.`;
-  }
-}
-
-export class ProviderAdapterRollbackThreadError extends Schema.TaggedError<ProviderAdapterRollbackThreadError>()(
-  "ProviderAdapterRollbackThreadError",
-  {
-    driver: ProviderDriverKind,
-    providerThreadId: ProviderThreadId,
-    checkpointId: Schema.optional(CheckpointId),
-    cause: Schema.optional(Schema.Defect()),
-  },
-) {
-  override get message(): string {
-    return `Failed to roll back ${this.driver} provider thread ${this.providerThreadId}.`;
-  }
-}
-
-export class ProviderAdapterForkThreadError extends Schema.TaggedError<ProviderAdapterForkThreadError>()(
-  "ProviderAdapterForkThreadError",
-  {
-    driver: ProviderDriverKind,
-    providerThreadId: ProviderThreadId,
-    cause: Schema.optional(Schema.Defect()),
-  },
-) {
-  override get message(): string {
-    return `Failed to fork ${this.driver} provider thread ${this.providerThreadId}.`;
   }
 }
 
@@ -553,8 +513,6 @@ export const ProviderAdapterV2Error = Schema.Union([
   ProviderAdapterThreadInUseError,
   ProviderAdapterEnsureThreadError,
   ProviderAdapterReadThreadSnapshotError,
-  ProviderAdapterRollbackThreadError,
-  ProviderAdapterForkThreadError,
   ProviderAdapterTurnStartError,
   ProviderResumeUnsupportedError,
   ProviderAdapterSteerRunUnsupportedError,
@@ -576,8 +534,6 @@ export interface ProviderAdapterV2OpenSessionInput {
   readonly runtimePolicy: ProviderAdapterV2RuntimePolicy;
   /** Labs flag, read live: emit `prompt_suggestion.updated` after completed turns, where the provider can. */
   readonly promptSuggestions?: Effect.Effect<boolean>;
-  /** Labs flag, read live: compact a thread's context beside the turn, where the provider can. */
-  readonly backgroundCompaction?: Effect.Effect<boolean>;
   readonly resumeFromSession?: OrchestrationV2ProviderSession;
   readonly initialNativeThreadId?: string;
   readonly initialProviderItemIdentityVersion?: 2;
@@ -678,54 +634,6 @@ export interface ProviderAdapterV2ThreadSnapshot {
 
 export interface ProviderAdapterV2ReadThreadSnapshotInput {
   readonly providerThread: OrchestrationV2ProviderThread;
-}
-
-export type ProviderAdapterV2RollbackTarget =
-  | {
-      readonly type: "thread_start";
-      readonly checkpointId: CheckpointId;
-      readonly appRunOrdinal: 0;
-    }
-  | {
-      readonly type: "provider_turn";
-      readonly checkpointId: CheckpointId;
-      readonly appRunOrdinal: number;
-      readonly providerTurn: OrchestrationV2ProviderTurn;
-      readonly message?: Pick<OrchestrationV2ConversationMessage, "role" | "text" | "attachments">;
-    };
-
-export interface ProviderAdapterV2RollbackThreadInput {
-  readonly providerThread: OrchestrationV2ProviderThread;
-  readonly target: ProviderAdapterV2RollbackTarget;
-  readonly providerThreadTurns: ReadonlyArray<OrchestrationV2ProviderTurn>;
-}
-
-export interface ProviderAdapterV2ForkThreadInput {
-  readonly sourceProviderThread: OrchestrationV2ProviderThread;
-  readonly sourceProviderTurns?: ReadonlyArray<OrchestrationV2ProviderTurn>;
-  readonly providerTurnId?: ProviderTurnId;
-  /** The message that started the run `providerTurnId` belongs to. */
-  readonly message?: Pick<OrchestrationV2ConversationMessage, "role" | "text" | "attachments">;
-  readonly targetThreadId: ThreadId;
-  readonly ownerNodeId?: NodeId;
-  readonly modelSelection?: ModelSelection;
-  readonly runtimePolicy?: ProviderAdapterV2RuntimePolicy;
-}
-
-/** A native compaction run on a copy of a session while the session kept working. */
-export interface ProviderAdapterV2PreparedCompaction {
-  /** The native session holding the compacted copy. */
-  readonly nativeThreadId: string;
-  /** The native session it was copied from. */
-  readonly sourceNativeThreadId: string;
-  /** The last completed native item of the source the copy holds; what follows it is the tail. */
-  readonly cutPoint: string;
-  /** The copy's context size right after compaction, before the tail. Left out only by a provider that checks the fit itself at apply. */
-  readonly afterTokenCount?: number;
-  /** The source's context size at the cut, when the provider can tell; the tail is counted from it. */
-  readonly tokensAtCut?: number;
-  /** A harness that consumes its own copy can also release it without compacting. */
-  readonly isInstalled?: () => boolean;
 }
 
 export interface ProviderAdapterV2EventSubscription {
@@ -888,40 +796,6 @@ export interface ProviderAdapterV2SessionRuntime {
   readonly resumeTurn?: (
     input: ProviderAdapterV2ResumeTurnInput,
   ) => Effect.Effect<void, ProviderAdapterV2Error>;
-  readonly compactThread?: (
-    input: ProviderAdapterV2TurnInput,
-  ) => Effect.Effect<void, ProviderAdapterV2Error>;
-  /** A pinned head means rewind on this provider. Others advance it after every turn. */
-  readonly compactionRequiresUnpinnedHead?: boolean;
-  /**
-   * Copies the native session at its latest completed point and runs the provider's own
-   * compaction on the copy, without touching the live session or its turn. Absent when the
-   * provider cannot, or compacts in the background by itself. The prepare scope owns cleanup on failure or interruption.
-   */
-  readonly prepareCompaction?: (input: {
-    readonly providerThread: OrchestrationV2ProviderThread;
-    readonly modelSelection: ModelSelection;
-  }) => Effect.Effect<ProviderAdapterV2PreparedCompaction, ProviderAdapterV2Error, Scope.Scope>;
-  /**
-   * Called only while no turn runs on the provider thread. Adds what the source session gained
-   * after the cut to the copy and returns the same provider thread on the copy, or null when the
-   * source moved on (its cut is gone, or work would be lost) and the caller compacts as before.
-   */
-  readonly applyPreparedCompaction?: (input: {
-    readonly providerThread: OrchestrationV2ProviderThread;
-    readonly prepared: ProviderAdapterV2PreparedCompaction;
-    /** The selection the copy was prepared with. */
-    readonly modelSelection: ModelSelection;
-  }) => Effect.Effect<OrchestrationV2ProviderThread | null, ProviderAdapterV2Error>;
-  /**
-   * Where the provider compacts this native session by itself, when it knows and token usage
-   * leaves `autoCompactThreshold` out. Only background compaction reads it.
-   */
-  readonly compactionThreshold?: (nativeThreadId: string) => Effect.Effect<number | undefined>;
-  /** Best effort removal of a copy that will not be applied. */
-  readonly discardPreparedCompaction?: (
-    prepared: ProviderAdapterV2PreparedCompaction,
-  ) => Effect.Effect<void>;
   /** Whether the running provider can confirm which restart prompt it recorded. */
   readonly supportsRestartSteerReceipts?: () => boolean;
   readonly steerTurn: (
@@ -995,12 +869,6 @@ export interface ProviderAdapterV2SessionRuntime {
   readonly mcpApps?: ProviderAdapterV2McpApps;
   /** Absent when the agent has no way to sign an MCP server in. */
   readonly mcpSignIn?: ProviderAdapterV2McpSignIn;
-  readonly rollbackThread: (
-    input: ProviderAdapterV2RollbackThreadInput,
-  ) => Effect.Effect<ProviderAdapterV2ThreadSnapshot, ProviderAdapterV2Error>;
-  readonly forkThread: (
-    input: ProviderAdapterV2ForkThreadInput,
-  ) => Effect.Effect<OrchestrationV2ProviderThread, ProviderAdapterV2Error>;
 }
 
 export class ProviderAdapterV2 extends Context.Service<

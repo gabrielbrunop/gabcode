@@ -65,22 +65,20 @@ describe("mobile slash commands", () => {
     ).toEqual({ text: "/plan ", cursor: 6 });
   });
 
-  it("offers T3's /clear in place of the provider's, only at the message start", () => {
+  it("offers the provider's own /clear only at the message start", () => {
     const claude = {
       driver: ProviderDriverKind.make("claudeAgent"),
       slashCommands: [{ name: "clear", description: "Clear conversation history" }],
     };
-    const build = (offersFreshSession: boolean, atMessageStart = true) =>
+    const build = (atMessageStart: boolean) =>
       buildComposerSlashCommandItems({
         query: "cle",
         atMessageStart,
         hasThread: true,
-        offersFreshSession,
         selectedProviderStatus: claude,
       }).map((item) => item.id);
-    expect(build(true)).toEqual(["cmd:clear"]);
-    expect(build(false)).toEqual(["pcmd:clear"]);
-    expect(build(true, false)).toEqual([]);
+    expect(build(true)).toEqual(["pcmd:clear"]);
+    expect(build(false)).toEqual([]);
   });
 });
 

@@ -194,10 +194,6 @@ export const MuseRetryScheduled = Schema.Struct({
   retryDelayMs: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
   sourceRange: Schema.Struct({ first: Schema.Struct({ id: NonEmptyString }) }),
 });
-export const MuseCompactResult = Schema.Struct({
-  status: Schema.String,
-  reason: Schema.optional(Schema.String),
-});
 
 export const MuseItemEvent = Schema.Struct({ item: MuseItem });
 export const MuseDelta = Schema.Struct({

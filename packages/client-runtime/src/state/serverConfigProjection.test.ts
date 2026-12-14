@@ -186,7 +186,6 @@ describe("applyServerConfigProjection compact wire events", () => {
     const compacted = compactProviderModelCapabilities(fullProviders);
     const initialSettings = {
       ...DEFAULT_SERVER_SETTINGS,
-      idleCompaction: "onReturn" as const,
       worktreesDirectory: "/worktrees",
     };
 

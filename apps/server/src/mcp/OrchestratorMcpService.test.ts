@@ -562,7 +562,7 @@ describe("OrchestratorMcpService", () => {
         id: RunId.make("run:mcp-next-child"),
         ordinal: 1,
         status: finished && !firstRun ? ("completed" as const) : ("running" as const),
-        // A task's first run is untagged; the child's fork node names the task.
+        // A task's first run is untagged; the child's lineage names the task.
         ...(firstRun ? {} : { delegatedTaskId: taskId }),
       });
       const childProjection = () =>
@@ -570,7 +570,7 @@ describe("OrchestratorMcpService", () => {
           thread: {
             id: childThreadId,
             title: "Child task",
-            forkedFrom: { type: "node", nodeId: taskId },
+            lineage: { parentNodeId: taskId },
           },
           runs: [childRun()],
           contextTransfers: [],
@@ -1285,6 +1285,7 @@ describe("OrchestratorMcpService provider resolution", () => {
         id: parentThreadId,
         projectId,
         title: "MCP parent",
+        lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: parentThreadId },
         createdBy: "user",
         creationSource: "web",
         modelSelection,
@@ -3606,7 +3607,6 @@ describe("OrchestratorMcpService provider resolution", () => {
               projectId,
               prompt,
               schedule: { type: "webhook" },
-              freshSession: true,
               clientRequestId: "nightly",
             });
           yield* create("Check the build");
@@ -4530,8 +4530,6 @@ describe("OrchestratorMcpService thread stop", () => {
               status: "idle",
               firstRunOrdinal: null,
               lastRunOrdinal: null,
-              handoffIds: [],
-              forkedFrom: null,
               createdAt: now,
               updatedAt: now,
             }),
@@ -4556,8 +4554,6 @@ describe("OrchestratorMcpService thread stop", () => {
           interruptTurn: () => Effect.void,
           respondToRuntimeRequest: () => Effect.die("unused"),
           readThreadSnapshot: () => Effect.die("unused"),
-          rollbackThread: () => Effect.die("unused"),
-          forkThread: () => Effect.die("unused"),
         };
       }),
   });

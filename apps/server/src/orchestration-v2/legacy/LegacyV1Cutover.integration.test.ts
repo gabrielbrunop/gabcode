@@ -493,8 +493,6 @@ const makeCodexAdapter = (capturedTurns: Ref.Ref<ReadonlyArray<CapturedTurn>>) =
                 status: "idle",
                 firstRunOrdinal: null,
                 lastRunOrdinal: null,
-                handoffIds: [],
-                forkedFrom: null,
                 createdAt,
                 updatedAt: createdAt,
               } satisfies OrchestrationV2ProviderThread;
@@ -578,8 +576,6 @@ const makeCodexAdapter = (capturedTurns: Ref.Ref<ReadonlyArray<CapturedTurn>>) =
           interruptTurn: () => Effect.void,
           respondToRuntimeRequest: () => Effect.void,
           readThreadSnapshot: () => unimplemented("readThreadSnapshot unused in cutover test"),
-          rollbackThread: () => unimplemented("rollbackThread unused in cutover test"),
-          forkThread: () => unimplemented("forkThread unused in cutover test"),
         };
       }),
   }) satisfies ProviderAdapter.ProviderAdapterV2["Service"];
@@ -920,16 +916,12 @@ describe("orchestration v2 legacy v1 cutover", () => {
             assert.equal(runs.at(-1)?.status, "completed");
             assert.equal(continued.providerThreads.length, 1);
             assert.isNotNull(continued.providerThreads[0]?.nativeThreadRef);
-            assert.equal(continued.contextHandoffs.length, 1);
-            const handoff = continued.contextHandoffs[0]!;
-            assert.equal(handoff.strategy, "manual_context");
-            assert.isAtMost(handoff.summaryText.length, 32_000);
-            assert.include(handoff.summaryText, LATEST_MARKER);
-            assert.notInclude(handoff.summaryText, EARLIEST_MARKER);
+            // Every run starts a fresh provider session; imported history is not replayed.
             const turns = yield* Ref.get(capturedTurns);
             assert.equal(turns.length, 1);
-            assert.include(turns[0]!.text, "Context handoff (manual_context):");
-            assert.include(turns[0]!.text, `User message:\n${CONTINUATION_PROMPT}`);
+            assert.include(turns[0]!.text, CONTINUATION_PROMPT);
+            assert.notInclude(turns[0]!.text, LATEST_MARKER);
+            assert.notInclude(turns[0]!.text, EARLIEST_MARKER);
 
             const continuedAgain = yield* dispatchMessageAwaitingRun({
               threadId: longThreadId,
@@ -937,7 +929,6 @@ describe("orchestration v2 legacy v1 cutover", () => {
               commandId: "command:cutover:continue:again",
               text: "One more.",
             });
-            assert.equal(continuedAgain.contextHandoffs.length, 1);
             assert.equal((yield* Ref.get(capturedTurns)).length, 2);
 
             const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
@@ -1074,7 +1065,6 @@ describe("orchestration v2 legacy v1 cutover", () => {
 
             const restarted = yield* projections.getThreadProjection(longThreadId);
             assert.equal(restarted.thread.historyOrigin, "v1_import");
-            assert.equal(restarted.contextHandoffs.length, 1);
             assert.isNotNull(restarted.thread.activeProviderThreadId);
             assert.deepStrictEqual(
               restarted.runs.map((run) => run.status),

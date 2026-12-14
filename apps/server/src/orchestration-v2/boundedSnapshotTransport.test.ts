@@ -66,11 +66,8 @@ const encodeStreamItem = Schema.encodeSync(Schema.toCodecJson(OrchestrationV2Thr
 const provider = ProviderInstanceId.make("codex");
 const modelSelection = { instanceId: provider, model: "gpt-5.4" };
 const projectId = ProjectId.make("project:compact-transport");
-const PARENT = ThreadId.make("thread:compact-transport:parent");
-const FORK = ThreadId.make("thread:compact-transport:fork");
 const LONG = ThreadId.make("thread:compact-transport:long");
 const BODIES = ThreadId.make("thread:compact-transport:bodies");
-const parentRun = RunId.make("run:compact-transport:parent");
 const longRun = RunId.make("run:compact-transport:long");
 const bodiesRun = RunId.make("run:compact-transport:bodies");
 
@@ -113,7 +110,7 @@ const auth = Layer.succeed(EnvironmentAuthenticatedAuth, (effect) =>
   ),
 );
 
-function threadCreated(id: ThreadId, at: DateTime.Utc, forkOf?: RunId): OrchestrationV2DomainEvent {
+function threadCreated(id: ThreadId, at: DateTime.Utc): OrchestrationV2DomainEvent {
   return {
     id: EventId.make(`event:${id}:created`),
     type: "thread.created",
@@ -132,11 +129,7 @@ function threadCreated(id: ThreadId, at: DateTime.Utc, forkOf?: RunId): Orchestr
       branch: null,
       worktreePath: null,
       activeProviderThreadId: null,
-      lineage:
-        forkOf === undefined
-          ? { parentThreadId: null, relationshipToParent: null, rootThreadId: id }
-          : { parentThreadId: PARENT, relationshipToParent: "fork", rootThreadId: PARENT },
-      forkedFrom: forkOf === undefined ? null : { type: "run", threadId: PARENT, runId: forkOf },
+      lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: id },
       createdAt: at,
       updatedAt: at,
       archivedAt: null,
@@ -177,7 +170,6 @@ function runCreated(
       startedAt: at,
       completedAt: at,
       checkpointId: null,
-      contextHandoffId: null,
     },
   };
 }
@@ -378,11 +370,6 @@ const seed = Effect.gen(function* () {
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   const at = yield* DateTime.now;
   const events: OrchestrationV2DomainEvent[] = [
-    threadCreated(PARENT, at),
-    runCreated(PARENT, parentRun, at),
-    ...[1, 2, 3].map((n) => itemUpdated(PARENT, parentRun, `parent-${n}`, n, at)),
-    threadCreated(FORK, at, parentRun),
-    ...[1, 2, 3, 4].map((n) => itemUpdated(FORK, null, `fork-${n}`, n, at)),
     threadCreated(LONG, at),
     runCreated(LONG, longRun, at),
     itemUpdated(LONG, longRun, "request", 1, at, "run_interrupt_request"),
@@ -451,10 +438,7 @@ function itemIds(projection: OrchestrationV2ThreadProjection): string[] {
 }
 
 it.layer(TestLayer)("compact bounded snapshot transport", (it) => {
-  describe.each([
-    ["fork", FORK],
-    ["long run with a retained interrupt request", LONG],
-  ])("%s", (_, threadId) => {
+  describe.each([["long run with a retained interrupt request", LONG]])("%s", (_, threadId) => {
     it.effect("HTTP: legacy, ignored and opted-in requests restore to the same snapshot", () =>
       withHttp(async (get) => {
         const base = `/api/orchestration/threads/${encodeURIComponent(threadId)}/bounded`;
@@ -479,26 +463,12 @@ it.layer(TestLayer)("compact bounded snapshot transport", (it) => {
       }).pipe(
         Effect.tap(({ legacy }) =>
           Effect.sync(() => {
-            if (threadId === FORK) {
-              const visibility = legacy.projection.visibleTurnItems.map((row) => row.visibility);
-              assert.deepStrictEqual(visibility, [
-                "inherited",
-                "inherited",
-                "inherited",
-                "synthetic",
-                "local",
-                "local",
-                "local",
-                "local",
-              ]);
-            } else {
-              const ids = itemIds(legacy.projection);
-              assert.isTrue(legacy.hasMoreHistory);
-              assert.strictEqual(ids.at(-1), `turn-item:${LONG}:request`);
-              assert.isFalse(
-                legacy.projection.visibleTurnItems.some((row) => row.sourceItemId === ids.at(-1)),
-              );
-            }
+            const ids = itemIds(legacy.projection);
+            assert.isTrue(legacy.hasMoreHistory);
+            assert.strictEqual(ids.at(-1), `turn-item:${LONG}:request`);
+            assert.isFalse(
+              legacy.projection.visibleTurnItems.some((row) => row.sourceItemId === ids.at(-1)),
+            );
           }),
         ),
       ),

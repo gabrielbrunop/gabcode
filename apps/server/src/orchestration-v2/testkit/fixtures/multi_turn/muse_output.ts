@@ -39,5 +39,6 @@ export function assertMuseMultiTurnOutput(
     ),
     `unexpected rows: ${projection.turnItems.map((item) => item.type).join(", ")}`,
   );
-  assert.lengthOf(projection.providerThreads, 1);
+  // Every run starts a fresh provider thread.
+  assert.lengthOf(projection.providerThreads, 2);
 }

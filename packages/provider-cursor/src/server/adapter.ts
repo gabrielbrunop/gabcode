@@ -89,17 +89,12 @@ export const CursorProviderCapabilitiesV2 = {
   sessions: {
     supportsMultipleProviderThreadsPerSession: false,
     supportsModelSwitchInSession: true,
-    supportsProviderSwitchingViaHandoff: true,
     supportsRuntimeModeSwitchInSession: false,
     pendingRequestsSurviveRestart: false,
   },
   threads: {
     canCreateEmptyThread: true,
     canReadThreadSnapshot: true,
-    canRollbackThread: true,
-    canForkThread: false,
-    canForkFromTurn: false,
-    canForkFromSubagentThread: false,
     exposesNativeThreadId: true,
   },
   turns: {
@@ -155,23 +150,16 @@ export const CursorProviderCapabilitiesV2 = {
     emitsSubagentLifecycle: true,
     canWaitForSubagents: true,
     canCloseSubagents: false,
-    canForkSubagentThread: false,
   },
   context: {
     acceptsSystemContext: false,
     acceptsDeveloperContext: false,
     acceptsSyntheticUserContext: true,
     canGenerateSummaries: true,
-    canConsumeHandoffSummaries: true,
-    supportsDeltaHandoff: true,
-    supportsFullThreadHandoff: true,
-    maxRecommendedHandoffChars: null,
   },
   checkpointing: {
     appCanCheckpointFilesystem: true,
     supportsNestedCheckpointScopes: true,
-    providerCanRollbackConversation: true,
-    providerRollbackReturnsSnapshot: true,
     providerCanReadConversationSnapshot: true,
   },
   identity: {
@@ -282,7 +270,6 @@ function makeProviderThread(input: {
   readonly nativeThreadId: string;
   readonly storeCwd: string;
   readonly ownerNodeId?: OrchestrationV2ProviderThread["ownerNodeId"];
-  readonly forkedFrom?: OrchestrationV2ProviderThread["forkedFrom"];
   readonly now: DateTime.Utc;
 }): OrchestrationV2ProviderThread {
   return {
@@ -305,8 +292,6 @@ function makeProviderThread(input: {
     status: "idle",
     firstRunOrdinal: null,
     lastRunOrdinal: null,
-    handoffIds: [],
-    forkedFrom: input.forkedFrom ?? null,
     createdAt: input.now,
     updatedAt: input.now,
   };
@@ -1177,7 +1162,7 @@ export const makeCursorAdapterV2 = Effect.fn("makeCursorAdapterV2")(function* (
         // Runs a Stop ended; a shell they started that is reported only afterwards is stopped too.
         const stoppedRuns = new Set<ProviderAdapter.ProviderAdapterV2TurnInput["runId"]>();
         let latestRunId: ProviderAdapter.ProviderAdapterV2TurnInput["runId"] | undefined;
-        // A Stop or rollback bumps this, which drops wakes still queued behind another run.
+        // A Stop bumps this, which drops wakes still queued behind another run.
         let wakeGeneration = 0;
         const publishedProviderThread = yield* Ref.make<OrchestrationV2ProviderThread | null>(null);
         const planIds = yield* Ref.make(new Map<string, OrchestrationV2PlanArtifact["id"]>());
@@ -3583,11 +3568,6 @@ export const makeCursorAdapterV2 = Effect.fn("makeCursorAdapterV2")(function* (
           ),
           startTurn,
           resumeTurn: (input) => startTurn(ProviderAdapter.resumeTurnInput(input)),
-          compactThread: (turnInput) =>
-            startTurn({
-              ...turnInput,
-              message: { ...turnInput.message, text: "/compress" },
-            }),
           steerTurn: Effect.fn("CursorAdapterV2.steerTurn")(
             function* (turnInput: ProviderAdapter.ProviderAdapterV2SteerInput) {
               const context = yield* Ref.get(activeTurn);
@@ -3798,121 +3778,6 @@ export const makeCursorAdapterV2 = Effect.fn("makeCursorAdapterV2")(function* (
                 ),
               ),
           ),
-          rollbackThread: Effect.fn("CursorAdapterV2.rollbackThread")(
-            function* (rollbackInput: ProviderAdapter.ProviderAdapterV2RollbackThreadInput) {
-              const current = yield* Ref.get(activeTurn);
-              if (current !== null) {
-                return yield* new ProviderAdapter.ProviderAdapterProtocolError({
-                  driver: CursorAgentSdk.CURSOR_PROVIDER,
-                  detail: `Cannot roll back Grok Build provider thread ${rollbackInput.providerThread.id} while turn ${current.providerTurnId} is active.`,
-                });
-              }
-              const threadId = rollbackInput.providerThread.appThreadId ?? input.threadId;
-              const { target } = rollbackInput;
-              // The kept turns may predate a compaction, so the instructions are sent again.
-              const forgetConversation = (agent: string) =>
-                Effect.all([
-                  Ref.set(told, {
-                    agent,
-                    orchestration: false,
-                    device: false,
-                    browser: false,
-                    backgroundWait: false,
-                    runtime: undefined,
-                  }),
-                  Ref.set(interruptedPrompt, null),
-                  Ref.set(resumedAgent, null),
-                  // A shell the discarded runs left running must not wake the rewound thread.
-                  stopBackgroundShells(rollbackInput.providerThread.id),
-                ]);
-              const now = yield* DateTime.now;
-              if (target.type === "provider_turn") {
-                const keptRunId = target.providerTurn.nativeTurnRef?.nativeId;
-                if (keptRunId == null) {
-                  return yield* new ProviderAdapter.ProviderAdapterProtocolError({
-                    driver: CursorAgentSdk.CURSOR_PROVIDER,
-                    detail: `Provider turn ${target.providerTurn.id} has no Grok Build run id.`,
-                  });
-                }
-                const agent = yield* openAgent({
-                  operation: "resume",
-                  agentId: nativeThreadId(rollbackInput.providerThread),
-                  storeCwd: rollbackInput.providerThread.nativeMetadata?.cursorStoreCwd,
-                  threadId,
-                  modelSelection: input.modelSelection,
-                  runtimePolicy: input.runtimePolicy,
-                });
-                if (agent.session.rewindAfterRun === undefined) {
-                  return yield* new ProviderAdapter.ProviderAdapterProtocolError({
-                    driver: CursorAgentSdk.CURSOR_PROVIDER,
-                    detail: "This Cursor SDK session cannot rewind its conversation.",
-                  });
-                }
-                yield* agent.session.rewindAfterRun(keptRunId);
-                yield* forgetConversation(agent.nativeThreadId);
-                yield* agent.session.close.pipe(Effect.ignore);
-                yield* Ref.set(liveAgent, null);
-                return {
-                  providerThread: {
-                    ...rollbackInput.providerThread,
-                    providerSessionId: input.providerSessionId,
-                    status: "idle" as const,
-                    updatedAt: now,
-                  },
-                  messages: [],
-                  runtimeRequests: [],
-                };
-              }
-              // The first run starts without a checkpoint, so there is nothing to rewind onto.
-              const opened = yield* openAgent({
-                operation: "create",
-                threadId,
-                modelSelection: input.modelSelection,
-                runtimePolicy: input.runtimePolicy,
-              });
-              yield* forgetConversation(opened.nativeThreadId);
-              return {
-                providerThread: {
-                  ...rollbackInput.providerThread,
-                  providerSessionId: input.providerSessionId,
-                  nativeThreadRef: {
-                    driver: CursorAgentSdk.CURSOR_PROVIDER,
-                    nativeId: opened.nativeThreadId,
-                    strength: "strong" as const,
-                  },
-                  nativeConversationHeadRef: null,
-                  nativeMetadata: {
-                    ...rollbackInput.providerThread.nativeMetadata,
-                    cursorStoreCwd: opened.storeCwd,
-                  },
-                  status: "idle" as const,
-                  updatedAt: now,
-                },
-                messages: [],
-                runtimeRequests: [],
-              };
-            },
-            (effect, rollbackInput) =>
-              effect.pipe(
-                Effect.mapError(
-                  (cause) =>
-                    new ProviderAdapter.ProviderAdapterRollbackThreadError({
-                      driver: CursorAgentSdk.CURSOR_PROVIDER,
-                      providerThreadId: rollbackInput.providerThread.id,
-                      checkpointId: rollbackInput.target.checkpointId,
-                      cause,
-                    }),
-                ),
-              ),
-          ),
-          forkThread: (forkInput) =>
-            Effect.fail(
-              new ProviderAdapter.ProviderAdapterForkThreadError({
-                driver: CursorAgentSdk.CURSOR_PROVIDER,
-                providerThreadId: forkInput.sourceProviderThread.id,
-                cause: "Cursor Agent SDK does not expose native agent forks.",
-              }),
-            ),
         };
         return runtime;
       },

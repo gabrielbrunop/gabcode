@@ -178,11 +178,7 @@ const layerFor = (state: State, options: Options) => {
           ThreadCommandExecutor.layer,
           Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
             checkCompatible: () => Effect.void,
-            open: () =>
-              Effect.succeed({
-                rollbackThread: (input: { readonly providerThread: unknown }) =>
-                  Effect.succeed({ providerThread: input.providerThread }),
-              } as never),
+            open: () => Effect.die("a rewind opens no provider session"),
           }),
           Layer.mock(RuntimePolicy.RuntimePolicyV2)({ resolve: () => Effect.succeed({} as never) }),
         ),
@@ -295,7 +291,6 @@ const taskFolderThread = Effect.fn(function* (state: State, options: Options) {
       worktreePath,
       activeProviderThreadId: providerThreadId,
       lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
-      forkedFrom: null,
       createdAt: now,
       updatedAt: now,
       archivedAt: null,
@@ -319,8 +314,6 @@ const taskFolderThread = Effect.fn(function* (state: State, options: Options) {
       status: "idle",
       firstRunOrdinal: 1,
       lastRunOrdinal: 1,
-      handoffIds: [],
-      forkedFrom: null,
       createdAt: now,
       updatedAt: now,
     },
@@ -351,7 +344,6 @@ const taskFolderThread = Effect.fn(function* (state: State, options: Options) {
         startedAt: now,
         completedAt: null,
         checkpointId: null,
-        contextHandoffId: null,
       },
     });
     yield* apply({
@@ -448,7 +440,6 @@ const taskFolderThread = Effect.fn(function* (state: State, options: Options) {
       .pipe(Effect.orDie);
     yield* rollbacks.execute({
       threadId,
-      providerThreadId,
       checkpointId,
       scopeId: rootScope.id,
       ...(requestId === undefined ? {} : { requestId }),

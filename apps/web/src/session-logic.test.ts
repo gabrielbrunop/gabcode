@@ -1674,7 +1674,6 @@ describe("findLatestTaskList", () => {
         startedAt: at,
         completedAt: status === "running" ? null : at,
         checkpointId: null,
-        contextHandoffId: null,
       } satisfies OrchestrationV2Run,
     ],
     plans: [

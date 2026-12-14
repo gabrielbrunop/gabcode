@@ -161,8 +161,6 @@ it.effect.each(
         status: "idle",
         firstRunOrdinal: 1,
         lastRunOrdinal: 1,
-        handoffIds: [],
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
       },
@@ -188,7 +186,6 @@ it.effect.each(
           startedAt: now,
           completedAt: null,
           checkpointId: null,
-          contextHandoffId: null,
         },
       });
       yield* projections.apply({
@@ -917,9 +914,6 @@ it.effect(
       yield* sql`INSERT INTO orchestration_v2_projection_plans
         (plan_id, thread_id, run_id, node_id, kind, status, payload_json)
         VALUES ('obsolete-plan', ${threadId}, NULL, 'old-node', 'proposed', 'completed', '{"obsolete":true}')`;
-      yield* sql`INSERT INTO orchestration_v2_projection_context_handoffs
-        (context_handoff_id, thread_id, target_run_id, to_provider_thread_id, strategy, status, updated_at, payload_json)
-        VALUES ('obsolete-handoff', ${threadId}, 'old-run', 'old-provider-thread', 'full_thread_summary', 'ready', ${DateTime.formatIso(now)}, '{"obsolete":true}')`;
       for (const status of [
         "resolved_native",
         "resolved_portable",
@@ -931,7 +925,7 @@ it.effect(
           (context_transfer_id, source_thread_id, target_thread_id, target_run_id,
             type, status, updated_at, payload_json)
           VALUES (${`obsolete-transfer:${status}`}, 'old-source', ${threadId}, NULL,
-            'merge_back', ${status}, ${DateTime.formatIso(now)}, '{"obsolete":true}')`;
+            'subagent_result', ${status}, ${DateTime.formatIso(now)}, '{"obsolete":true}')`;
       }
       assert.equal(
         (yield* Effect.exit(projections.getThreadRecords(threadId, ["contextTransfers"])))._tag,
@@ -967,7 +961,7 @@ it.effect(
         turnItemTypes: ["user_message"],
       });
       assert.isAbove(fresh.turnItems.at(-1)!.ordinal, 900);
-      // Archive and deletion read transfer history to find side chats.
+      // Archive reads transfer history.
       yield* sql`DELETE FROM orchestration_v2_projection_context_transfers
         WHERE target_thread_id = ${threadId}`;
       yield* orchestrator.dispatch({
@@ -975,15 +969,6 @@ it.effect(
         commandId: CommandId.make("archive-with-old-history"),
         threadId,
       });
-      // Deletion still reads the thread's tasks.
-      yield* sql`DELETE FROM orchestration_v2_projection_subagents
-        WHERE subagent_id = 'obsolete-task'`;
-      yield* orchestrator.dispatch({
-        type: "thread.delete",
-        commandId: CommandId.make("delete-with-old-history"),
-        threadId,
-      });
-      assert.isNotNull((yield* projections.getThread(threadId)).deletedAt);
     }).pipe(Effect.provide(layerTest)),
 );
 
@@ -1079,8 +1064,6 @@ it.effect("settles only the stopped run's background work, once", () =>
         status: "idle",
         firstRunOrdinal: 1,
         lastRunOrdinal: 2,
-        handoffIds: [],
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
       },
@@ -1111,7 +1094,6 @@ it.effect("settles only the stopped run's background work, once", () =>
           startedAt: now,
           completedAt: now,
           checkpointId: null,
-          contextHandoffId: null,
         },
       });
       yield* projections.apply({
@@ -1796,99 +1778,11 @@ it.effect.each([false])("drops a stale question wake (missed terminal event: %s)
   }).pipe(Effect.provide(DelegatedTaskQuestionReactor.layer.pipe(Layer.provideMerge(layerTest)))),
 );
 
-it.effect.each(["after deletion"] as const)(
-  "preserves distinct provider-thread records when importing the same native session %s",
-  (scenario) =>
-    Effect.gen(function* () {
-      const firstRead = yield* Deferred.make<void>();
-      const releaseFirst = yield* Deferred.make<void>();
-      const original = ThreadId.make("thread:native-import-original");
-      const testLayer =
-        scenario === "after deletion"
-          ? layerTest
-          : makeTestLayer((store) => ({
-              ...store,
-              hasProviderThread: (threadId, providerThreadId) =>
-                store
-                  .hasProviderThread(threadId, providerThreadId)
-                  .pipe(
-                    Effect.tap(() =>
-                      threadId === original
-                        ? Deferred.succeed(firstRead, undefined).pipe(
-                            Effect.andThen(Deferred.await(releaseFirst)),
-                          )
-                        : Effect.void,
-                    ),
-                  ),
-            }));
-      yield* Effect.gen(function* () {
-        const orchestrator = yield* Orchestrator.OrchestratorV2;
-        const projections = yield* ProjectionStore.ProjectionStoreV2;
-        const replacement = ThreadId.make("thread:native-import-replacement");
-        const ref = {
-          driver: adapter.driver,
-          nativeId: "native-reimport",
-          strength: "strong",
-        } as const;
-        const create = (threadId: ThreadId) =>
-          orchestrator.dispatch({
-            type: "thread.create",
-            commandId: CommandId.make(`create:${threadId}`),
-            threadId,
-            projectId: ProjectId.make("project:native-reimport"),
-            title: "Imported session",
-            modelSelection,
-            runtimeMode: "approval-required",
-            interactionMode: "default",
-            branch: null,
-            worktreePath: null,
-            createdBy: "user",
-            creationSource: "web",
-            importedNativeThread: { ref },
-          });
-
-        let originalProviderThreadId: ProviderThreadId | undefined;
-        if (scenario === "after deletion") {
-          yield* create(original);
-          const beforeDeletion = yield* projections.getThreadRecords(original, ["providerThreads"]);
-          originalProviderThreadId = beforeDeletion.providerThreads[0]?.id;
-          yield* orchestrator.dispatch({
-            type: "thread.delete",
-            commandId: CommandId.make("delete:native-import-original"),
-            threadId: original,
-          });
-          yield* create(replacement);
-        } else {
-          const first = yield* create(original).pipe(Effect.forkChild({ startImmediately: true }));
-          yield* Deferred.await(firstRead);
-          const second = yield* create(replacement).pipe(
-            Effect.forkChild({ startImmediately: true }),
-          );
-          yield* Deferred.succeed(releaseFirst, undefined);
-          yield* Fiber.join(first);
-          yield* Fiber.join(second);
-        }
-
-        const retained = yield* projections.getThreadRecords(original, ["providerThreads"]);
-        const imported = yield* projections.getThreadRecords(replacement, ["providerThreads"]);
-        assert.lengthOf(retained.providerThreads, 1);
-        assert.lengthOf(imported.providerThreads, 1);
-        if (scenario === "after deletion") {
-          assert.equal(retained.providerThreads[0]?.id, originalProviderThreadId);
-        }
-        assert.equal(retained.thread.activeProviderThreadId, retained.providerThreads[0]?.id);
-        assert.notEqual(imported.providerThreads[0]?.id, retained.providerThreads[0]?.id);
-        assert.equal(imported.thread.activeProviderThreadId, imported.providerThreads[0]?.id);
-        assert.deepEqual(imported.providerThreads[0]?.nativeThreadRef, ref);
-      }).pipe(Effect.provide(testLayer));
-    }),
-);
-
-it.effect.each([false])("rejects thread.create for an existing id (deleted: %s)", (deleted) =>
+it.effect("rejects thread.create for an existing id", () =>
   Effect.gen(function* () {
     const orchestrator = yield* Orchestrator.OrchestratorV2;
     const projections = yield* ProjectionStore.ProjectionStoreV2;
-    const threadId = ThreadId.make(`thread:duplicate-create:${deleted}`);
+    const threadId = ThreadId.make("thread:duplicate-create");
     const create = {
       type: "thread.create",
       commandId: CommandId.make(`create:${threadId}`),
@@ -1921,16 +1815,9 @@ it.effect.each([false])("rejects thread.create for an existing id (deleted: %s)"
     yield* orchestrator.dispatch(create).pipe(Effect.withTracer(tracer));
     // The id check expects a miss; a failed span there reads as an error in Tempo.
     assert.deepEqual(failedSpans, []);
-    if (deleted) {
-      yield* orchestrator.dispatch({
-        type: "thread.delete",
-        commandId: CommandId.make(`delete:${threadId}`),
-        threadId,
-      });
-    }
     const before = yield* projections.getThread(threadId);
     assert.isNotNull(before.activeProviderThreadId);
-    assert.equal(before.deletedAt !== null, deleted);
+    assert.isNull(before.deletedAt);
     const sequence = yield* orchestrator.getThreadEventSequence(threadId);
     yield* TestClock.adjust("1 second");
     const duplicate = {
@@ -2381,8 +2268,6 @@ const checkQueueAndStopReads = (type: "thread.stop" | "run.interrupt") =>
         status: "idle",
         firstRunOrdinal: 1,
         lastRunOrdinal: 4,
-        handoffIds: [],
-        forkedFrom: null,
         createdAt: now,
         updatedAt: now,
         pendingBackgroundTasks: [],
@@ -2394,8 +2279,7 @@ const checkQueueAndStopReads = (type: "thread.stop" | "run.interrupt") =>
         commandId: CommandId.make(`dispatch:long-history-reads:${name}`),
         threadId,
         messageId: MessageId.make(`message:long-history-reads:${name}`),
-        // A compacting target lets promote skip it without a live provider session.
-        text: name === "active" ? "/compact" : `Request ${name}`,
+        text: `Request ${name}`,
         attachments: [],
         dispatchMode: { type: "defer_start" },
         createdBy: "user",
@@ -2428,6 +2312,23 @@ const checkQueueAndStopReads = (type: "thread.stop" | "run.interrupt") =>
         },
       });
       if (active) continue;
+      // A completed run finished preparing its workspace.
+      const { turnItems } = yield* projections.getThreadRecords(threadId, ["turnItems"], {
+        turnItemTypes: ["command_execution"],
+        turnItemRunId: run.id,
+      });
+      for (const preparation of turnItems.filter((item) => item.status === "running")) {
+        yield* projections.apply({
+          id: EventId.make(`event:long-history-reads:${name}:prepared`),
+          type: "turn-item.updated",
+          threadId,
+          runId: run.id,
+          nodeId: preparation.nodeId ?? undefined,
+          driver,
+          occurredAt: now,
+          payload: { ...preparation, status: "completed", completedAt: now, updatedAt: now },
+        });
+      }
       for (const kind of ["tool_call", "assistant_message"] as const) {
         const nodeId = NodeId.make(`node:long-history-reads:${name}:${kind}`);
         yield* projections.apply({
@@ -2620,6 +2521,7 @@ const checkQueueAndStopReads = (type: "thread.stop" | "run.interrupt") =>
       }),
     );
     walks.push(...(yield* historyWalks("queued-run.edit")));
+    // The fixture has no live provider session, so the steer is refused once its reads are done.
     yield* observed(
       orchestrator.dispatch({
         type: "queued-message.promote-to-steer",
@@ -2628,7 +2530,7 @@ const checkQueueAndStopReads = (type: "thread.stop" | "run.interrupt") =>
         queuedRunId: queuedRun.id,
         targetRunId: activeRun.id,
       }),
-    );
+    ).pipe(Effect.flip);
     walks.push(...(yield* historyWalks("queued-message.promote-to-steer")));
     yield* dispatch("cancelled");
     const cancelledRun = (yield* projections.getThreadProjection(threadId)).runs.at(-1)!;
@@ -2674,15 +2576,17 @@ const checkQueueAndStopReads = (type: "thread.stop" | "run.interrupt") =>
         "Request 1",
         "Request 2",
         "Request 3",
-        "/compact",
+        "Request active",
         "Request cancelled",
         "Request queued, edited",
       ],
     );
-    assert.deepEqual(
+    // Every run opens its own provider session; queue commands open none of their own.
+    assert.include(
       after.providerThreads.map((providerThread) => providerThread.id),
-      [providerThreadId],
+      providerThreadId,
     );
+    assert.equal(after.providerThreads.length, 1 + after.runs.length);
     assert.deepEqual(walks, [], walks.join("\n"));
   }).pipe(Effect.provide(layerTest));
 
@@ -2758,8 +2662,6 @@ it.effect(
           status: "active",
           firstRunOrdinal: 1,
           lastRunOrdinal: 1,
-          handoffIds: [],
-          forkedFrom: null,
           createdAt: now,
           updatedAt: now,
         },
@@ -2784,7 +2686,6 @@ it.effect(
           startedAt: now,
           completedAt: null,
           checkpointId: null,
-          contextHandoffId: null,
         },
       });
       yield* projections.apply({
@@ -3193,45 +3094,6 @@ it.effect("keeps a live question's answer after the provider reports it resolved
     if (item?.type === "user_input_request") {
       assert.deepEqual(item.questionAnswer?.answers, answers);
     }
-  }).pipe(Effect.provide(layerTest)),
-);
-
-it.effect("deletes a thread without reading its finished runs' history", () =>
-  Effect.gen(function* () {
-    const orchestrator = yield* Orchestrator.OrchestratorV2;
-    const projections = yield* ProjectionStore.ProjectionStoreV2;
-    const sql = yield* SqlClient.SqlClient;
-    const threadId = ThreadId.make("thread:delete-long-history");
-    yield* orchestrator.dispatch({
-      type: "thread.create",
-      commandId: CommandId.make("create-delete-long-history"),
-      threadId,
-      projectId: ProjectId.make("project:delete-long-history"),
-      title: "Long history",
-      modelSelection,
-      runtimeMode: "full-access",
-      interactionMode: "default",
-      branch: null,
-      worktreePath: null,
-      createdBy: "user",
-      creationSource: "web",
-    });
-    // Rows of a long-finished run; reading them fails, so a bounded delete never does.
-    yield* sql`INSERT INTO orchestration_v2_projection_run_attempts
-      (attempt_id, thread_id, run_id, attempt_ordinal, root_node_id, provider,
-        provider_thread_id, status, payload_json)
-      VALUES ('obsolete-attempt', ${threadId}, 'old-run', 1, 'old-node', 'codex',
-        'old-provider-thread', 'completed', '{"obsolete":true}')`;
-    yield* sql`INSERT INTO orchestration_v2_projection_nodes
-      (node_id, thread_id, run_id, root_node_id, kind, status, payload_json)
-      VALUES ('obsolete-tool-call', ${threadId}, 'old-run', 'old-node', 'tool_call', 'completed',
-        '{"obsolete":true}')`;
-    yield* orchestrator.dispatch({
-      type: "thread.delete",
-      commandId: CommandId.make("delete-long-history"),
-      threadId,
-    });
-    assert.isNotNull((yield* projections.getThread(threadId)).deletedAt);
   }).pipe(Effect.provide(layerTest)),
 );
 

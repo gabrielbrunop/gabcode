@@ -24,7 +24,6 @@ import type { DraftComposerImageAttachment } from "../lib/composerImages";
 import type { QueuedRunEdit } from "./queued-run-edit";
 import type { PendingThreadRequests } from "@t3tools/client-runtime/state/thread-requests";
 import { sendApprovalFeedback } from "@t3tools/client-runtime/state/thread-requests";
-import { DateTime } from "effect";
 import { AsyncResult, type Atom } from "effect/reactivity";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -44,10 +43,6 @@ const state = vi.hoisted(() => ({
   enqueue: vi.fn(async () => undefined),
   queuedEdit: null as QueuedRunEdit | null,
   editQueuedRun: vi.fn(),
-  freshPending: false,
-  compactModel: null as string | null,
-  compactDueAt: "",
-  setFreshPending: vi.fn(),
   clearDraft: vi.fn(),
   appendAttachments: vi.fn(),
   mergeDraft: vi.fn(),
@@ -103,13 +98,6 @@ vi.mock("gt-react-native", async (importOriginal) => {
     useMessages: () => gt.mFallback,
   };
 });
-vi.mock("@t3tools/client-runtime/state/context-window", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@t3tools/client-runtime/state/context-window")>()),
-  compactBeforeSendTokens: (input: { readonly selection: ModelSelection; readonly now: string }) =>
-    input.selection.model === state.compactModel && input.now >= state.compactDueAt
-      ? 248_000
-      : null,
-}));
 vi.mock("../lib/clock", () => ({ useNowMinuteMs: () => 0 }));
 vi.mock("../lib/attachmentUpload", async () => {
   const { Effect } = await import("effect");
@@ -216,8 +204,6 @@ vi.mock("./use-composer-drafts", async () => {
     composerDraftsAtom: Atom.make({}),
     composerContextImportsAtom: Atom.make({}),
     getComposerDraftSnapshot: () => state.draft,
-    isFreshSessionPending: () => state.freshPending,
-    setFreshSessionPending: state.setFreshPending,
     clearComposerDraftContent: state.clearDraft,
     clearComposerDraft: state.clearDraft,
     setComposerDraftText: (_key: string, text: string) => {
@@ -262,8 +248,6 @@ import {
 } from "./question-attachments";
 import { composerDraftsAtom } from "./use-composer-drafts";
 
-const NO_SIDE_CHATS = { startSideChat: async () => false };
-
 beforeEach(() => {
   state.queuedEdit = null;
   state.grantedEnvironments = new Set(["primary"]);
@@ -275,10 +259,7 @@ beforeEach(() => {
     modelSelection: undefined,
     runtimeMode: undefined,
   };
-  state.freshPending = false;
   state.questionDrafts = {};
-  state.compactModel = null;
-  state.compactDueAt = "";
   state.thread.latestRun = null;
   state.projection = null;
   state.serverConfig = {
@@ -305,7 +286,7 @@ beforeEach(() => {
 describe("mobile task permissions", () => {
   it("consumes an approval reply without queueing a parent message", async () => {
     state.grantedEnvironments.add("secondary");
-    const composer = useThreadComposerState(NO_SIDE_CHATS);
+    const composer = useThreadComposerState({});
     const requests = useSelectedThreadRequests();
     const approval = { ...state.pendingRequests.approvals[0]!, supportsFeedback: true };
     const messageId = await composer.onSendMessage(undefined, async (text) =>
@@ -328,7 +309,7 @@ describe("mobile task permissions", () => {
   });
 
   it("keeps a connected read-only task's draft instead of queueing it with another environment's grant", async () => {
-    const composer = useThreadComposerState(NO_SIDE_CHATS);
+    const composer = useThreadComposerState({});
     expect(await composer.onSendMessage()).toBeNull();
     expect(state.enqueue).not.toHaveBeenCalled();
     expect(state.clearDraft).not.toHaveBeenCalled();
@@ -336,188 +317,9 @@ describe("mobile task permissions", () => {
     expect(state.draft.text).toBe("Edited locally");
   });
 
-  it("compacts a stale thread before sending unless kept or a fresh session is armed", async () => {
-    state.grantedEnvironments.add("secondary");
-    state.projection = {
-      thread: {
-        ...state.thread,
-        activeProviderThreadId: null,
-        lineage: { rootThreadId: "thread", parentThreadId: null, relationshipToParent: null },
-      },
-      runs: [],
-      attempts: [],
-      nodes: [],
-      subagents: [],
-      providerSessions: [],
-      providerThreads: [],
-      providerTurns: [],
-      runtimeRequests: [],
-      messages: [],
-      plans: [],
-      turnItems: [],
-      checkpointScopes: [],
-      checkpoints: [],
-      contextHandoffs: [],
-      contextTransfers: [],
-      visibleTurnItems: [],
-      updatedAt: DateTime.makeUnsafe(0),
-    } as unknown as OrchestrationV2ThreadProjection;
-    state.compactModel = "gpt-5.4";
-    // The notice's minute clock (the epoch here) trails a deadline the send's exact time has passed.
-    state.compactDueAt = "2026-01-01T00:00:00.000Z";
-    const unannounced = useThreadComposerState(NO_SIDE_CHATS);
-    expect(unannounced.compactBeforeSend).toBeNull();
-    await unannounced.onSendMessage();
-    expect(state.enqueue).toHaveBeenLastCalledWith(
-      expect.not.objectContaining({ compactBeforeSend: true }),
-    );
-    state.compactDueAt = "";
-    const composer = useThreadComposerState(NO_SIDE_CHATS);
-    expect(composer.compactBeforeSend?.tokens).toBe(248_000);
-    await composer.onSendMessage();
-    expect(state.enqueue).toHaveBeenLastCalledWith(
-      expect.objectContaining({ compactBeforeSend: true }),
-    );
-    // A model picked after the last render still decides the send.
-    state.draft = {
-      ...state.draft,
-      modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.5" },
-    };
-    await composer.onSendMessage();
-    expect(state.enqueue).toHaveBeenLastCalledWith(
-      expect.not.objectContaining({ compactBeforeSend: true }),
-    );
-    state.draft = { ...state.draft, modelSelection: undefined };
-    composer.compactBeforeSend?.toggleKeepFullHistory();
-    const kept = useThreadComposerState(NO_SIDE_CHATS);
-    expect(kept.compactBeforeSend?.keepFullHistory).toBe(true);
-    kept.compactBeforeSend?.toggleKeepFullHistory();
-    const compactAgain = useThreadComposerState(NO_SIDE_CHATS);
-    expect(compactAgain.compactBeforeSend?.keepFullHistory).toBe(false);
-    await compactAgain.onSendMessage();
-    expect(state.enqueue).toHaveBeenLastCalledWith(
-      expect.objectContaining({ compactBeforeSend: true }),
-    );
-    compactAgain.compactBeforeSend?.toggleKeepFullHistory();
-    await useThreadComposerState(NO_SIDE_CHATS).onSendMessage();
-    expect(state.enqueue).toHaveBeenLastCalledWith(
-      expect.not.objectContaining({ compactBeforeSend: true }),
-    );
-    // Keeping covers one send, as on web.
-    expect(useThreadComposerState(NO_SIDE_CHATS).compactBeforeSend?.keepFullHistory).toBe(false);
-    state.freshPending = true;
-    await composer.onSendMessage();
-    expect(state.enqueue).toHaveBeenLastCalledWith(
-      expect.not.objectContaining({ compactBeforeSend: true }),
-    );
-    expect(state.enqueue).toHaveBeenLastCalledWith(expect.objectContaining({ freshContext: true }));
-  });
-
-  it("starts a side chat for /side instead of sending to the thread", async () => {
-    state.grantedEnvironments.add("secondary");
-    state.serverConfig = {
-      ...state.serverConfig,
-      environment: { capabilities: { sideChats: true } },
-    } as ServerConfig;
-    // The thread gets the composer's mode and model only on its next send.
-    const selection: ModelSelection = {
-      instanceId: ProviderInstanceId.make("codex"),
-      model: "gpt-5.4",
-      options: [{ id: "reasoningEffort", value: "xhigh" }],
-    };
-    state.draft = {
-      ...state.draft,
-      text: "/side why does this fail?",
-      modelSelection: selection,
-      runtimeMode: "approval-required",
-    };
-    const startSideChat = vi.fn(async () => true);
-    const composer = useThreadComposerState({ startSideChat });
-    expect(composer.sideChatUnavailableReason).toBeNull();
-    expect(await composer.onSendMessage()).toBeNull();
-    expect(startSideChat).toHaveBeenCalledExactlyOnceWith(
-      { environmentId: "secondary", threadId: "thread" },
-      { text: "why does this fail?", attachments: [], titleSeed: "why does this fail?" },
-      { runtimeMode: "approval-required", modelSelection: selection },
-    );
-    expect(state.enqueue).not.toHaveBeenCalled();
-    expect(state.clearDraft).toHaveBeenCalled();
-
-    // Attachments and context go to the side chat, bound to their uploaded ids.
-    vi.clearAllMocks();
-    const imageRecord = {
-      version: 1,
-      kind: "image",
-      contextId: "image-shot",
-      label: "shot.png",
-      attachmentId: "shot",
-      name: "shot.png",
-      mimeType: "image/png",
-      sizeBytes: 1,
-    } as OrchestrationMessageContext["records"][number];
-    state.draft = {
-      ...state.draft,
-      text: "/side what is this?",
-      attachments: [
-        { id: "shot", type: "image", name: "shot.png" } as DraftComposerImageAttachment,
-      ],
-      context: { version: 1, records: [imageRecord] },
-    };
-    expect(await useThreadComposerState({ startSideChat }).onSendMessage()).toBeNull();
-    expect(startSideChat).toHaveBeenCalledExactlyOnceWith(
-      { environmentId: "secondary", threadId: "thread" },
-      expect.objectContaining({
-        text: "what is this?",
-        attachments: [expect.objectContaining({ id: "uploaded-shot" })],
-        context: { version: 1, records: [{ ...imageRecord, attachmentId: "uploaded-shot" }] },
-      }),
-      expect.anything(),
-    );
-    expect(state.clearDraft).toHaveBeenCalled();
-    state.draft = { ...state.draft, context: undefined };
-
-    // A failed start restores the draft: text first, since the merge caps attachments, then
-    // the uncapped attachments. The local file stays on disk meanwhile, and no send runs from
-    // the half-restored draft.
-    vi.clearAllMocks();
-    let heldDuringStart: string[] = [];
-    startSideChat.mockImplementationOnce(async () => {
-      heldDuringStart = [...state.fileHolds];
-      return false;
-    });
-    const shot = { id: "shot", fileUri: "file:///shot.png" } as DraftComposerImageAttachment;
-    const sent = { ...state.draft, attachments: [shot] };
-    state.draft = sent;
-    const restoring = useThreadComposerState({ startSideChat });
-    const restoreOrder: string[] = [];
-    state.mergeDraft.mockImplementationOnce(async (_key, content) => {
-      state.draft = { ...sent, text: "new text" };
-      await restoring.onSendMessage();
-      restoreOrder.push(`merge ${content.text}`);
-    });
-    state.appendAttachments.mockImplementationOnce((_key, attachments, options) =>
-      restoreOrder.push(`append ${attachments.length} restore=${options.restore}`),
-    );
-    expect(await restoring.onSendMessage()).toBeNull();
-    expect(restoreOrder).toEqual(["merge /side what is this?", "append 1 restore=true"]);
-    expect(state.enqueue).not.toHaveBeenCalled();
-    expect(heldDuringStart).toEqual(["file:///shot.png"]);
-    expect(state.fileHolds).toEqual([]);
-    // A model the send would refuse does not start a side chat either.
-    vi.clearAllMocks();
-    state.serverConfig = {
-      ...state.serverConfig,
-      providers: [{ instanceId: "codex", driver: "codex", enabled: false }],
-    } as unknown as ServerConfig;
-    state.draft = { ...state.draft, attachments: [] };
-    expect(await useThreadComposerState({ startSideChat }).onSendMessage()).toBeNull();
-    expect(startSideChat).not.toHaveBeenCalled();
-    expect(Alert.alert).toHaveBeenCalledOnce();
-  });
-
   it("rechecks a retained send callback before clearing or queueing the draft", async () => {
     state.grantedEnvironments.add("secondary");
-    const composer = useThreadComposerState(NO_SIDE_CHATS);
+    const composer = useThreadComposerState({});
     state.grantedEnvironments.delete("secondary");
     expect(await composer.onSendMessage()).toBeNull();
     expect(state.clearDraft).not.toHaveBeenCalled();
@@ -563,7 +365,7 @@ describe("mobile task permissions", () => {
         },
       ],
     } as unknown as ServerConfig;
-    expect(await useThreadComposerState(NO_SIDE_CHATS).onSendMessage()).toBe("message");
+    expect(await useThreadComposerState({}).onSendMessage()).toBe("message");
     expect(state.enqueue).toHaveBeenCalledWith(
       expect.objectContaining({
         modelSelection: expect.objectContaining({ instanceId: claude }),
@@ -578,7 +380,7 @@ describe("mobile task permissions", () => {
       model: "claude-sonnet-5-5",
     };
     Object.assign(state.draft, { runtimeMode: "approval-required" });
-    const composer = useThreadComposerState(NO_SIDE_CHATS);
+    const composer = useThreadComposerState({});
     expect(await composer.onSendCommand("/goal clear")).toBe("message");
     expect(state.enqueue).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
@@ -597,7 +399,7 @@ describe("mobile task permissions", () => {
 
   it("rechecks the operate grant before queueing a command", async () => {
     state.grantedEnvironments.add("secondary");
-    const composer = useThreadComposerState(NO_SIDE_CHATS);
+    const composer = useThreadComposerState({});
     state.grantedEnvironments.delete("secondary");
     expect(await composer.onSendCommand("/goal clear")).toBeNull();
     expect(state.enqueue).not.toHaveBeenCalled();
@@ -775,8 +577,8 @@ describe("mobile task permissions", () => {
   });
 });
 
-describe("mobile handoff preview and submission", () => {
-  it("follows project enablement and provider availability for the selected destination", async () => {
+describe("mobile model switch submission", () => {
+  it("follows project enablement and provider availability for the selected model", async () => {
     state.grantedEnvironments.add("secondary");
     const instanceId = ProviderInstanceId.make("antigravity");
     const projectId = ProjectId.make(state.thread.projectId);
@@ -823,7 +625,6 @@ describe("mobile handoff preview and submission", () => {
           startedAt: v2Now,
           completedAt: v2Now,
           checkpointId: null,
-          contextHandoffId: null,
         },
       ],
       visibleTurnItems: [
@@ -856,28 +657,21 @@ describe("mobile handoff preview and submission", () => {
       ],
     };
 
-    const disabled = useThreadComposerState(NO_SIDE_CHATS);
-    expect(disabled.pendingHandoff).toBeNull();
+    const disabled = useThreadComposerState({});
     expect(await disabled.onSendMessage()).toBeNull();
     expect(state.enqueue).not.toHaveBeenCalled();
     expect(state.clearDraft).not.toHaveBeenCalled();
 
     projectOverride.enabled = true;
-    expect(useThreadComposerState(NO_SIDE_CHATS).pendingHandoff).toEqual({
-      from: [source],
-      to: selection,
-    });
 
     provider.availability = "unavailable";
-    const unavailable = useThreadComposerState(NO_SIDE_CHATS);
-    expect(unavailable.pendingHandoff).toBeNull();
+    const unavailable = useThreadComposerState({});
     expect(await unavailable.onSendMessage()).toBeNull();
     expect(state.enqueue).not.toHaveBeenCalled();
     expect(state.clearDraft).not.toHaveBeenCalled();
 
     provider.availability = "available";
-    const available = useThreadComposerState(NO_SIDE_CHATS);
-    expect(available.pendingHandoff).toEqual({ from: [source], to: selection });
+    const available = useThreadComposerState({});
     expect(await available.onSendMessage()).toBe("message");
     expect(state.enqueue).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({

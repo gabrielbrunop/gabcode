@@ -267,7 +267,7 @@ describe("resolveActiveReferenceCopyTarget", () => {
     });
   });
 
-  it("copies side chat and linked thread references when open in the right panel", () => {
+  it("copies side thread and linked thread references when open in the right panel", () => {
     expect(
       resolveActiveReferenceCopyTarget({
         activeSurface: {

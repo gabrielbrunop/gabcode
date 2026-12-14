@@ -125,7 +125,6 @@ function weekdayLabel(index: number, locale: string): string {
 const THREAD_MODE_LABELS: Record<ScheduledTaskThreadMode, string> = {
   new_thread: msg("New thread each run"),
   continue: msg("One thread, same conversation"),
-  fresh_session: msg("One thread, fresh session"),
 };
 
 function describeSchedule(
@@ -1062,7 +1061,7 @@ function TaskForm({
                 onSelect={(id) => {
                   if (id === "new_thread")
                     setDraft((current) => ({ ...unbindDraftFromThread(current), threadMode: id }));
-                  else if (id === "continue" || id === "fresh_session")
+                  else if (id === "continue")
                     setDraft((current) => ({ ...current, threadMode: id }));
                 }}
               />

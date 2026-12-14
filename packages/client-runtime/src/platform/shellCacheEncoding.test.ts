@@ -57,7 +57,6 @@ const SHELL_SNAPSHOT: OrchestrationV2ShellSnapshot = {
         parentThreadId: null,
         relationshipToParent: null,
       },
-      forkedFrom: null,
       createdBy: "user",
       creationSource: "mobile",
       latestRunId: null,

@@ -13,8 +13,6 @@ export interface V2ItemSupport {
   readonly runtimeRequest: Projection["runtimeRequests"][number] | null;
   readonly checkpoint: Projection["checkpoints"][number] | null;
   readonly subagent: Projection["subagents"][number] | null;
-  readonly contextHandoff: Projection["contextHandoffs"][number] | null;
-  readonly contextTransfer: Projection["contextTransfers"][number] | null;
 }
 
 export const EMPTY_V2_ITEM_SUPPORT: V2ItemSupport = Object.freeze({
@@ -28,8 +26,6 @@ export const EMPTY_V2_ITEM_SUPPORT: V2ItemSupport = Object.freeze({
   runtimeRequest: null,
   checkpoint: null,
   subagent: null,
-  contextHandoff: null,
-  contextTransfer: null,
 });
 
 export function resolveV2ItemSupport(projection: Projection, itemId: TurnItemId): V2ItemSupport {
@@ -83,18 +79,6 @@ export function resolveV2ItemSupport(projection: Projection, itemId: TurnItemId)
     item.type === "subagent"
       ? (projection.subagents.find((candidate) => candidate.id === item.subagentId) ?? null)
       : null;
-  const contextHandoff =
-    item.type === "handoff"
-      ? (projection.contextHandoffs.find((candidate) => candidate.id === item.contextHandoffId) ??
-        null)
-      : null;
-  const contextTransfer =
-    contextHandoff?.transferId == null
-      ? null
-      : (projection.contextTransfers.find(
-          (candidate) => candidate.id === contextHandoff.transferId,
-        ) ?? null);
-
   return {
     item,
     run,
@@ -106,8 +90,6 @@ export function resolveV2ItemSupport(projection: Projection, itemId: TurnItemId)
     runtimeRequest,
     checkpoint,
     subagent,
-    contextHandoff,
-    contextTransfer,
   };
 }
 
@@ -126,8 +108,6 @@ export function v2ItemSupportEqual(left: V2ItemSupport, right: V2ItemSupport): b
     left.providerTurn === right.providerTurn &&
     left.runtimeRequest === right.runtimeRequest &&
     left.checkpoint === right.checkpoint &&
-    left.subagent === right.subagent &&
-    left.contextHandoff === right.contextHandoff &&
-    left.contextTransfer === right.contextTransfer
+    left.subagent === right.subagent
   );
 }

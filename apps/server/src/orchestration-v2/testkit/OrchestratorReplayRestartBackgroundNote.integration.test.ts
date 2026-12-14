@@ -35,10 +35,6 @@ const SCENARIO = "claude_background_subagent_after_root";
 const SESSION_ID = "cca274e4-25ae-4171-b972-bbb31118517e";
 const FIRST_AFTER_RESTART = "Is the background subagent done yet?";
 const SECOND_AFTER_RESTART = "Thanks. Anything else?";
-const NOTE = [
-  "Note: the T3 server restarted, and this background work was cancelled before it finished. It will not report back on its own, so resume or restart what you still need and wait for its result:",
-  "- subagent: Background subagent test (id a2995bfced8019363; resume it with SendMessage to 'a2995bfced8019363')",
-].join("\n");
 
 const readRestartTranscript = Effect.fn("readRestartTranscript")(function* (
   resumedPrompts: ReadonlyArray<string>,
@@ -118,13 +114,15 @@ const readRestartTranscript = Effect.fn("readRestartTranscript")(function* (
     ...recorded,
     entries: [
       ...recorded.entries.slice(0, rootResult + 1),
-      // Keep the query alive until the crash snapshot is captured.
-      {
-        type: "expect_outbound",
-        label: "query.open:resume",
-        frame: { type: "query.open", options: { ...resumeOptions, resume: SESSION_ID } },
-      },
-      ...resumedPrompts.flatMap((prompt, index) => resumedTurn(String(index + 1), prompt)),
+      // Every run after the restart opens a fresh session over the memory view.
+      ...resumedPrompts.flatMap((prompt, index) => [
+        {
+          type: "expect_outbound" as const,
+          label: `query.open:${index + 1}`,
+          frame: { type: "query.open", options: { ...resumeOptions, sessionId: SESSION_ID } },
+        },
+        ...resumedTurn(String(index + 1), prompt),
+      ]),
     ],
   });
 });
@@ -266,14 +264,13 @@ const userTexts = (projection: ReturnType<typeof projectionFor>) =>
 
 describe("restart-cancelled background work", () => {
   it.effect.each([true])(
-    "keeps the thread settled and tells the next user turn once when continuation is %s",
+    "keeps the thread settled when continuation is %s, with no note for the fresh sessions",
     (continueThreadsAfterServerUpdate) =>
       Effect.gen(function* () {
+        // The cancelled work lived in the previous session, which a later run never resumes, so
+        // a note asking the agent to resume it there would point at nothing.
         const projection = yield* runRestart({
-          resumedPrompts: [
-            `${NOTE}\n\nUser message:\n${FIRST_AFTER_RESTART}`,
-            SECOND_AFTER_RESTART,
-          ],
+          resumedPrompts: [FIRST_AFTER_RESTART, SECOND_AFTER_RESTART],
           userMessagesAfterRestart: [FIRST_AFTER_RESTART, SECOND_AFTER_RESTART],
           continueThreadsAfterServerUpdate,
         });

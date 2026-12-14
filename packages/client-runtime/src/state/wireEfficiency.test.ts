@@ -558,17 +558,12 @@ function makeRichCommandProjection(): OrchestrationV2ThreadProjection {
     sessions: {
       supportsMultipleProviderThreadsPerSession: false,
       supportsModelSwitchInSession: false,
-      supportsProviderSwitchingViaHandoff: true,
       supportsRuntimeModeSwitchInSession: false,
       pendingRequestsSurviveRestart: false,
     },
     threads: {
       canCreateEmptyThread: true,
       canReadThreadSnapshot: false,
-      canRollbackThread: true,
-      canForkThread: false,
-      canForkFromTurn: false,
-      canForkFromSubagentThread: false,
       exposesNativeThreadId: true,
     },
     turns: {
@@ -618,23 +613,16 @@ function makeRichCommandProjection(): OrchestrationV2ThreadProjection {
       emitsSubagentLifecycle: false,
       canWaitForSubagents: false,
       canCloseSubagents: false,
-      canForkSubagentThread: false,
     },
     context: {
       acceptsSystemContext: false,
       acceptsDeveloperContext: false,
       acceptsSyntheticUserContext: true,
       canGenerateSummaries: true,
-      canConsumeHandoffSummaries: true,
-      supportsDeltaHandoff: true,
-      supportsFullThreadHandoff: true,
-      maxRecommendedHandoffChars: null,
     },
     checkpointing: {
       appCanCheckpointFilesystem: true,
       supportsNestedCheckpointScopes: true,
-      providerCanRollbackConversation: true,
-      providerRollbackReturnsSnapshot: true,
       providerCanReadConversationSnapshot: false,
     },
     identity: {

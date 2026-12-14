@@ -98,48 +98,6 @@ it.layer(layerTest)("DispatchModeLimit", (it) => {
       assert.equal((yield* projections.getThreadShell(threadId))?.title, "After");
     }),
   );
-
-  it.effect("refuses to fork a source thread its user raised", () =>
-    Effect.gen(function* () {
-      const orchestrator = yield* Orchestrator.OrchestratorV2;
-      const projections = yield* ProjectionStore.ProjectionStoreV2;
-      const sourceThreadId = ThreadId.make("thread:limit-fork-source");
-      const targetThreadId = ThreadId.make("thread:limit-fork-target");
-      yield* createThread(sourceThreadId);
-      yield* orchestrator.dispatch({
-        type: "thread.runtime-mode.set",
-        commandId: CommandId.make("raise-source"),
-        threadId: sourceThreadId,
-        runtimeMode: "full-access",
-      });
-      const fork = {
-        type: "thread.fork",
-        commandId: CommandId.make("fork"),
-        sourceThreadId,
-        targetThreadId,
-        sourcePoint: { type: "latest_stable" },
-        createdBy: "agent",
-        creationSource: "mcp",
-      } as const;
-      const refused = yield* orchestrator
-        .dispatch(fork)
-        .pipe(Effect.provideService(DispatchModeLimit, supervised), Effect.flip);
-      assert.ok(refused._tag === "OrchestratorThreadAboveModeLimitError");
-      assert.equal(refused.threadId, sourceThreadId);
-      assert.isNull(yield* projections.getThreadShell(targetThreadId));
-
-      yield* orchestrator.dispatch({
-        type: "thread.runtime-mode.set",
-        commandId: CommandId.make("lower-source"),
-        threadId: sourceThreadId,
-        runtimeMode: "approval-required",
-      });
-      const retried = yield* orchestrator
-        .dispatch(fork)
-        .pipe(Effect.provideService(DispatchModeLimit, supervised), Effect.flip);
-      assert.equal(retried._tag, "OrchestratorDispatchError");
-    }),
-  );
 });
 
 const layerPolicyDatabase = SqlitePersistence.layerMemory;

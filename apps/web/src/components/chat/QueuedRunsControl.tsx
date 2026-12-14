@@ -146,9 +146,7 @@ export function QueuedRunsControl({
   const canSendRun = (startsOwnTurn: boolean, stopBlocksPromotion = false) =>
     !props.workspaceMissing &&
     (workflow?.canSendNow === true ||
-      (workflow?.canPromoteToSteer === true &&
-        !stopBlocksPromotion &&
-        (!startsOwnTurn || workflow.promoteSkipsCompaction === true)));
+      (workflow?.canPromoteToSteer === true && !stopBlocksPromotion && !startsOwnTurn));
   const queuedImageUrlById = new Map(
     queuedImageAttachmentUrls.flatMap((url, index) => {
       const resource = queuedImageAttachmentResources[index];
@@ -397,18 +395,14 @@ export function QueuedRunsControl({
                         item.serverIndex === 0 && steerShortcutLabel
                           ? workflow?.canSendNow
                             ? gt`Start a turn with this message (${{ shortcut: steerShortcutLabel }})`
-                            : workflow?.promoteSkipsCompaction
-                              ? gt`Skip compaction and send this message (${{ shortcut: steerShortcutLabel }})`
-                              : movesCommandFirst
-                                ? gt`Move this command to the front of the queue (${{ shortcut: steerShortcutLabel }})`
-                                : gt`Send into the current turn (${{ shortcut: steerShortcutLabel }})`
+                            : movesCommandFirst
+                              ? gt`Move this command to the front of the queue (${{ shortcut: steerShortcutLabel }})`
+                              : gt`Send into the current turn (${{ shortcut: steerShortcutLabel }})`
                           : workflow?.canSendNow
                             ? gt`Start a turn with this message`
-                            : workflow?.promoteSkipsCompaction
-                              ? gt`Skip compaction and send this message`
-                              : movesCommandFirst
-                                ? gt`Move this command to the front of the queue`
-                                : gt`Send into the current turn`
+                            : movesCommandFirst
+                              ? gt`Move this command to the front of the queue`
+                              : gt`Send into the current turn`
                       }
                     >
                       <Button

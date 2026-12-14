@@ -56,7 +56,7 @@ export function extensionStatusBannerItem(
   };
 }
 
-/** Subagents and side chats waiting on the user, unless the parent is itself waiting on them. */
+/** Subagents waiting on the user, unless the parent is itself waiting on them. */
 export function childInputNowItem(
   input: {
     readonly childThreadInputs: ReadonlyArray<EnvironmentThreadShell>;
@@ -82,9 +82,7 @@ export function childInputNowItem(
       <MessageCircleIcon className="text-info-foreground" />
     ),
     title: childThreadInputsTitle(childThreadInputs, resolve),
-    waitingLabel: childThreadInputs.every((child) => child.lineage.sideChat === true)
-      ? resolve(msg("Side chat waiting"))
-      : resolve(msg("Subagent waiting")),
+    waitingLabel: resolve(msg("Subagent waiting")),
     description: childThreadInputs.map((child, index) => (
       <Fragment key={child.id}>
         {index > 0 ? " " : null}

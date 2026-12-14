@@ -600,13 +600,10 @@ const openRunningCommand = Effect.fn("openRunningCommand")(function* (
   };
 });
 
-describe("AntigravityAdapterV2 compaction", () => {
-  it.effect.each([
-    { nativeGoals: true, compact: false },
-    { nativeGoals: false, compact: true },
-  ])(
-    "negotiates native goals ($nativeGoals) and advertised compaction ($compact)",
-    ({ nativeGoals, compact }) =>
+describe("AntigravityAdapterV2 native goals", () => {
+  it.effect.each([{ nativeGoals: true }, { nativeGoals: false }])(
+    "negotiates native goals ($nativeGoals)",
+    ({ nativeGoals }) =>
       Effect.gen(function* () {
         const goalSupport = yield* Ref.make(false);
         const consumeStartup = yield* Deferred.make<void>();
@@ -615,11 +612,10 @@ describe("AntigravityAdapterV2 compaction", () => {
           readonly names: ReadonlyArray<string>;
           readonly cwd: string;
         } | null>(null);
-        const commandNames = compact ? ["compact"] : ["plan", "logout"];
-        let capturedController: FakeAcpRuntimeController | undefined;
+        const commandNames = ["plan", "logout"];
 
         const adapter = yield* makeAntigravityAdapterV2({
-          instanceId: ProviderInstanceId.make("antigravity-compaction-test"),
+          instanceId: ProviderInstanceId.make("antigravity-goals-test"),
           selfInvocation: yield* resolveSelfInvocation(),
           withProcess: (_stop, task) => task,
           defaultModel: Effect.undefined,
@@ -646,7 +642,7 @@ describe("AntigravityAdapterV2 compaction", () => {
                 configOptions: agyConfigOptions(),
                 modes: agyModes(),
                 models: agyModels(),
-                onStart: Effect.fn("compact.onStart")(function* (ctrl) {
+                onStart: Effect.fn("goals.onStart")(function* (ctrl) {
                   yield* ctrl.emitAvailableCommands(
                     commandNames.map((name) => ({ name, description: `${name} command` })),
                   );
@@ -654,7 +650,6 @@ describe("AntigravityAdapterV2 compaction", () => {
                 }),
                 onPrompt: () => Effect.succeed(END_TURN),
               });
-              capturedController = fake.controller;
               const rt = fake.attach(input);
               return {
                 ...rt,
@@ -677,29 +672,10 @@ describe("AntigravityAdapterV2 compaction", () => {
           names: commandNames,
           cwd: process.cwd(),
         });
-        assert.isDefined(harness.session.compactThread);
         assert.equal(harness.capabilities.turns.supportsNativeGoals, nativeGoals);
         assert.equal((yield* adapter.getCapabilities()).turns.supportsNativeGoals, nativeGoals);
 
         const thread = yield* harness.ensureThread();
-        if (compact) {
-          const turn = yield* thread.compact("Compact the conversation.");
-          assert.equal((yield* turn.awaitTerminal()).status, "completed");
-          assert.isTrue(
-            harness
-              .turnItems(turn)
-              .some((i) => i.type === "compaction" && i.status === "completed"),
-          );
-        } else {
-          const error = yield* thread.compact("Compact the conversation.").pipe(Effect.flip);
-          assert.instanceOf(error, ProviderAdapter.ProviderAdapterTurnStartError);
-          assert.instanceOf(error.cause, ProviderAdapter.ProviderCompactionUnsupportedError);
-        }
-        assert.deepEqual(
-          capturedController!.prompts().map((p) => p.prompt),
-          compact ? [[{ type: "text", text: "/compact" }]] : [],
-        );
-
         yield* thread.turn("/goal Count to 3");
         assert.deepEqual(
           harness

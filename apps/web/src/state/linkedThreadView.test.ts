@@ -44,7 +44,7 @@ vi.mock("./use-atom-command", () => ({
 }));
 vi.mock("./environments", () => ({}));
 vi.mock("./query", () => ({}));
-vi.mock("../lib/sideChatPane", () => ({}));
+vi.mock("../lib/sideThreadPane", () => ({}));
 
 const ref = scopeThreadRef(EnvironmentId.make("env-1"), ThreadId.make("thread-A"));
 

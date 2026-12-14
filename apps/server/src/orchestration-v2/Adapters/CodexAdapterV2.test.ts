@@ -1,25 +1,20 @@
-import { historyResponseItems } from "@t3tools/provider-core/server/handoffBudget";
+import { historyResponseItems } from "@t3tools/provider-core/server/history";
 import { recordCodexSteers } from "./CodexSteerReceipts.ts";
 import {
   makeProviderTextDeltaCoalescer,
   type ProviderTextDeltaUpdate,
 } from "./ProviderTextDeltaCoalescer.ts";
 import {
-  CheckpointId,
   CodexSettings,
   EnvironmentId,
   MessageId,
   type ModelSelection,
   NodeId,
-  type OrchestrationV2ProviderThread,
-  type OrchestrationV2ProviderTurn,
   type OrchestrationV2RuntimeRequest,
   type ProviderApprovalDecision,
   ProviderInstanceId,
   ProviderSessionId,
   ProviderSetupError,
-  ProviderThreadId,
-  ProviderTurnId,
   RunAttemptId,
   RunId,
   ThreadId,
@@ -436,157 +431,6 @@ describe("CodexAdapterV2 native protocol logging", () => {
   );
 });
 
-describe("CodexAdapterV2 rollback mapping", () => {
-  it.effect("derives native rollback count from durable provider turns", () =>
-    Effect.gen(function* () {
-      const now = yield* DateTime.now;
-      const providerThreadId = ProviderThreadId.make("provider-thread-codex-rollback");
-      const providerThread: OrchestrationV2ProviderThread = {
-        id: providerThreadId,
-        driver: CodexAdapterV2.CODEX_DRIVER_KIND,
-        providerInstanceId: ProviderInstanceId.make("codex"),
-        providerSessionId: ProviderSessionId.make("provider-session-codex-rollback"),
-        appThreadId: ThreadId.make("thread-codex-rollback"),
-        ownerNodeId: null,
-        nativeThreadRef: {
-          driver: CodexAdapterV2.CODEX_DRIVER_KIND,
-          nativeId: "native-thread-codex-rollback",
-          strength: "strong",
-        },
-        nativeConversationHeadRef: null,
-        status: "idle",
-        firstRunOrdinal: 1,
-        lastRunOrdinal: 3,
-        handoffIds: [],
-        forkedFrom: null,
-        createdAt: now,
-        updatedAt: now,
-      };
-      const providerTurn = (
-        id: string,
-        ordinal: number,
-        status: OrchestrationV2ProviderTurn["status"],
-      ): OrchestrationV2ProviderTurn => ({
-        id: ProviderTurnId.make(id),
-        providerThreadId,
-        nodeId: NodeId.make(`node-${id}`),
-        runAttemptId: RunAttemptId.make(`run-attempt-${id}`),
-        nativeTurnRef: {
-          driver: CodexAdapterV2.CODEX_DRIVER_KIND,
-          nativeId: `native-${id}`,
-          strength: "strong",
-        },
-        ordinal,
-        status,
-        startedAt: now,
-        completedAt: status === "running" || status === "pending" ? null : now,
-      });
-      const firstTurn = providerTurn("provider-turn-first", 1, "completed");
-      const secondTurn = providerTurn("provider-turn-second", 2, "completed");
-      const runningTurn = providerTurn("provider-turn-running", 3, "running");
-      const interruptedTurn = providerTurn("provider-turn-interrupted", 4, "interrupted");
-      const goalCommandTurn = {
-        ...providerTurn("provider-turn-goal-command", 5, "completed"),
-        nativeTurnRef: null,
-      };
-
-      const numTurns = yield* CodexAdapterV2.resolveCodexRollbackTurnCount({
-        providerThread,
-        target: {
-          type: "provider_turn",
-          checkpointId: CheckpointId.make("checkpoint-first"),
-          appRunOrdinal: 1,
-          providerTurn: firstTurn,
-        },
-        providerThreadTurns: [goalCommandTurn, interruptedTurn, runningTurn, secondTurn, firstTurn],
-      });
-
-      assert.equal(numTurns, 2);
-    }),
-  );
-});
-
-describe("CodexAdapterV2 fork boundary", () => {
-  const providerThreadId = ProviderThreadId.make("provider-thread-codex-fork-boundary");
-  const makeProviderThread = (now: DateTime.Utc): OrchestrationV2ProviderThread => ({
-    id: providerThreadId,
-    driver: CodexAdapterV2.CODEX_DRIVER_KIND,
-    providerInstanceId: ProviderInstanceId.make("codex"),
-    providerSessionId: ProviderSessionId.make("provider-session-codex-fork-boundary"),
-    appThreadId: ThreadId.make("thread-codex-fork-boundary"),
-    ownerNodeId: null,
-    nativeThreadRef: {
-      driver: CodexAdapterV2.CODEX_DRIVER_KIND,
-      nativeId: "native-thread-codex-fork-boundary",
-      strength: "strong",
-    },
-    nativeConversationHeadRef: null,
-    status: "idle",
-    firstRunOrdinal: 1,
-    lastRunOrdinal: 2,
-    handoffIds: [],
-    forkedFrom: null,
-    createdAt: now,
-    updatedAt: now,
-  });
-  const makeProviderTurn = (
-    id: string,
-    ordinal: number,
-    nativeId: string | null,
-    now: DateTime.Utc,
-  ): OrchestrationV2ProviderTurn => ({
-    id: ProviderTurnId.make(id),
-    providerThreadId,
-    nodeId: NodeId.make(`node-${id}`),
-    runAttemptId: RunAttemptId.make(`run-attempt-${id}`),
-    nativeTurnRef:
-      nativeId === null
-        ? { driver: CodexAdapterV2.CODEX_DRIVER_KIND, nativeId: null, strength: "none" }
-        : { driver: CodexAdapterV2.CODEX_DRIVER_KIND, nativeId, strength: "strong" },
-    ordinal,
-    status: "completed",
-    startedAt: now,
-    completedAt: now,
-  });
-
-  it.effect("resolves the selected provider turn to an inclusive native fork boundary", () =>
-    Effect.gen(function* () {
-      const now = yield* DateTime.now;
-      const firstTurn = makeProviderTurn("provider-turn-first", 1, "native-turn-first", now);
-      const secondTurn = makeProviderTurn("provider-turn-second", 2, "native-turn-second", now);
-
-      const boundary = yield* CodexAdapterV2.resolveCodexForkBoundary({
-        sourceProviderThread: makeProviderThread(now),
-        sourceProviderTurns: [firstTurn, secondTurn],
-        providerTurnId: firstTurn.id,
-        targetThreadId: ThreadId.make("thread-codex-fork-target"),
-      });
-
-      assert.deepEqual(boundary, {
-        lastTurnId: "native-turn-first",
-        rollbackTurnCount: 0,
-      });
-    }),
-  );
-
-  it.effect("keeps the rollback-count fallback when the boundary turn lacks a native id", () =>
-    Effect.gen(function* () {
-      const now = yield* DateTime.now;
-      const firstTurn = makeProviderTurn("provider-turn-first", 1, null, now);
-      const secondTurn = makeProviderTurn("provider-turn-second", 2, "native-turn-second", now);
-
-      const boundary = yield* CodexAdapterV2.resolveCodexForkBoundary({
-        sourceProviderThread: makeProviderThread(now),
-        sourceProviderTurns: [firstTurn, secondTurn],
-        providerTurnId: firstTurn.id,
-        targetThreadId: ThreadId.make("thread-codex-fork-target"),
-      });
-
-      assert.deepEqual(boundary, { lastTurnId: undefined, rollbackTurnCount: 1 });
-    }),
-  );
-});
-
 const DEFAULT_CODEX_SETTINGS = Schema.decodeSync(CodexSettings)({});
 const CHATGPT_SHARING_LIMIT_MESSAGE =
   "stream disconnected before completion: The ChatGPT user has reached their Subscription Sharing usage limit. Ask the user to try again after their usage limit resets or use an API key instead.";
@@ -604,27 +448,6 @@ const threadEnvOf = (params: unknown) =>
   Predicate.hasProperty(params, "config") && Predicate.hasProperty(params.config, T3_THREAD_ENV_KEY)
     ? params.config[T3_THREAD_ENV_KEY]
     : undefined;
-
-const makeSourceTurn = (input: {
-  readonly id: string;
-  readonly ordinal: number;
-  readonly nativeId: string | null;
-  readonly providerThreadId: ProviderThreadId;
-  readonly now: DateTime.Utc;
-}): OrchestrationV2ProviderTurn => ({
-  id: ProviderTurnId.make(input.id),
-  providerThreadId: input.providerThreadId,
-  nodeId: NodeId.make(`node-${input.id}`),
-  runAttemptId: RunAttemptId.make(`run-attempt-${input.id}`),
-  nativeTurnRef:
-    input.nativeId === null
-      ? { driver: CodexAdapterV2.CODEX_DRIVER_KIND, nativeId: null, strength: "none" }
-      : { driver: CodexAdapterV2.CODEX_DRIVER_KIND, nativeId: input.nativeId, strength: "strong" },
-  ordinal: input.ordinal,
-  status: "completed",
-  startedAt: input.now,
-  completedAt: input.now,
-});
 
 const assistantMessages = (harness: AdapterHarness.AdapterHarness) =>
   harness.eventsOf("message.updated").filter((event) => event.message.role === "assistant");
@@ -645,7 +468,6 @@ const openCodexHarness = Effect.fn("CodexAdapterV2.test.openCodexHarness")(funct
     readonly onUsageLimits?: CodexAdapterV2.CodexAdapterV2Options["onUsageLimits"];
     readonly models?: CodexAdapterV2.CodexAdapterV2Options["models"];
     readonly promptSuggestions?: Effect.Effect<boolean>;
-    readonly backgroundCompaction?: Effect.Effect<boolean>;
     readonly attachmentsDir?: string;
     readonly runtimePolicy?: Partial<ProviderAdapter.ProviderAdapterV2RuntimePolicy>;
     readonly ensureThread?: boolean;
@@ -692,7 +514,6 @@ const openCodexHarness = Effect.fn("CodexAdapterV2.test.openCodexHarness")(funct
     modelSelection: CODEX_TEST_MODEL_SELECTION,
     runtimePolicy: { ...CODEX_TEST_RUNTIME_POLICY, ...options.runtimePolicy },
     promptSuggestions: options.promptSuggestions ?? Effect.succeed(false),
-    backgroundCompaction: options.backgroundCompaction ?? Effect.succeed(false),
   });
   const thread =
     options.ensureThread === false
@@ -2123,55 +1944,6 @@ describe("CodexAdapterV2 compaction, hooks, audio, effort & thread resume", () =
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
-  it.effect("compacts Codex with the native RPC and completes the compaction turn", () =>
-    Effect.gen(function* () {
-      const { harness, thread } = yield* openCodexHarness({
-        scenario: "native-compaction",
-        client: {
-          onRequest: (method, params, ctrl, fallback) => {
-            if (method !== "thread/compact/start") return fallback();
-            const threadId = (params as { readonly threadId: string }).threadId;
-            return ctrl
-              .schedule(
-                Effect.gen(function* () {
-                  yield* ctrl.emitTurnStarted({ threadId, turnId: "compact-turn" });
-                  const item = { type: "contextCompaction", id: "compact-item" };
-                  yield* ctrl.emitItem({
-                    phase: "started",
-                    threadId,
-                    turnId: "compact-turn",
-                    item,
-                  });
-                  yield* ctrl.emitItem({
-                    phase: "completed",
-                    threadId,
-                    turnId: "compact-turn",
-                    item,
-                  });
-                  yield* ctrl.completeTurn({
-                    threadId,
-                    turnId: "compact-turn",
-                    status: "completed",
-                  });
-                }),
-              )
-              .pipe(Effect.as({}));
-          },
-        },
-      });
-      const turn = yield* thread.compact("/compact");
-      assert.equal((yield* turn.awaitTerminal()).status, "completed");
-      const items = harness
-        .eventsOf("turn_item.updated")
-        .flatMap((event) => (event.turnItem.type === "compaction" ? [event.turnItem] : []));
-      assert.deepEqual(
-        items.map((item) => item.status),
-        ["running", "completed"],
-      );
-      assert.equal(items[0]?.id, items[1]?.id);
-    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
-  );
-
   it.effect.each([
     { itemType: "contextCompaction" as const, outcome: "failed" as const },
     { itemType: "webSearch" as const, outcome: "completed" as const },
@@ -2450,64 +2222,6 @@ describe("CodexAdapterV2 compaction, hooks, audio, effort & thread resume", () =
   );
 
   // regression: #45895 with no effort selected, Codex fell back to config.toml's effort (`none`)
-  it.effect(
-    "runs an unselected effort at the catalog default and enables background compaction",
-    () =>
-      Effect.gen(function* () {
-        const { thread, controller } = yield* openCodexHarness({
-          scenario: "codex-catalog-default-effort",
-          models: Effect.succeed<ReadonlyArray<ServerProviderModel>>([
-            {
-              slug: CODEX_TEST_MODEL_SELECTION.model,
-              name: CODEX_TEST_MODEL_SELECTION.model,
-              isCustom: false,
-              capabilities: {
-                optionDescriptors: [
-                  {
-                    id: "reasoningEffort",
-                    label: "Reasoning",
-                    type: "select",
-                    options: [
-                      { id: "low", label: "Low" },
-                      { id: "medium", label: "Medium", isDefault: true },
-                      { id: "high", label: "High" },
-                    ],
-                    currentValue: "medium",
-                  },
-                ],
-              },
-            },
-          ]),
-        });
-        const threadStart = controller.requests().find((r) => r.method === "thread/start")
-          ?.params as {
-          readonly config?: Record<string, unknown>;
-        };
-        assert.equal(threadStart.config?.["model_reasoning_effort"], "medium");
-        assert.notProperty(threadStart.config, "features.async_compaction");
-        yield* thread.turn("work");
-        const turnStart = controller.requests().find((r) => r.method === "turn/start")?.params as {
-          readonly effort?: string;
-          readonly collaborationMode?: {
-            readonly settings?: { readonly reasoning_effort?: string };
-          };
-        };
-        assert.equal(turnStart.effort, "medium");
-        assert.equal(turnStart.collaborationMode?.settings?.reasoning_effort, "medium");
-
-        const compacting = yield* openCodexHarness({
-          scenario: "codex-bg-compaction-flag",
-          backgroundCompaction: Effect.succeed(true),
-        });
-        const compactingStart = compacting.controller
-          .requests()
-          .find((r) => r.method === "thread/start")?.params as {
-          readonly config?: Record<string, unknown>;
-        };
-        assert.equal(compactingStart.config?.["features.async_compaction"], true);
-        assert.equal(compactingStart.config?.["suppress_unstable_features_warning"], true);
-      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
-  );
 
   it.effect("resumes a provider thread without requesting history and reports startup phases", () =>
     Effect.gen(function* () {
@@ -2566,37 +2280,6 @@ describe("CodexAdapterV2 compaction, hooks, audio, effort & thread resume", () =
         `resume for ${explicitThreadId}`,
         null,
       ]);
-    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
-  );
-
-  // regression: a thread loaded without its effort ignored a higher turn/start effort
-  it.effect("resumes and forks a thread at the selected reasoning effort", () =>
-    Effect.gen(function* () {
-      const { thread, controller } = yield* openCodexHarness({ scenario: "codex-load-effort" });
-      const modelSelection = {
-        ...CODEX_TEST_MODEL_SELECTION,
-        options: [{ id: "reasoningEffort", value: "high" }],
-      } satisfies ModelSelection;
-      yield* thread.resume({ modelSelection });
-      const firstTurn = makeSourceTurn({
-        id: "provider-turn-first",
-        ordinal: 1,
-        nativeId: "native-turn-first",
-        providerThreadId: thread.currentProviderThread().id,
-        now: yield* DateTime.now,
-      });
-      yield* thread.fork({
-        sourceProviderTurns: [firstTurn],
-        providerTurnId: firstTurn.id,
-        targetThreadId: ThreadId.make("thread-effort-fork"),
-        modelSelection,
-      });
-      for (const method of ["thread/resume", "thread/fork"] as const) {
-        const req = controller.requests().find((r) => r.method === method)?.params as {
-          readonly config?: Record<string, unknown>;
-        };
-        assert.equal(req?.config?.["model_reasoning_effort"], "high");
-      }
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
@@ -4734,7 +4417,7 @@ describe("CodexAdapterV2 background commands, Stop containment & MCP apps", () =
   );
 });
 
-describe("CodexAdapterV2 subagents, rollback, fork & unconfirmed Stop", () => {
+describe("CodexAdapterV2 subagents & unconfirmed Stop", () => {
   const childThreadId = "native-child-thread";
 
   it.effect(
@@ -5228,209 +4911,6 @@ describe("CodexAdapterV2 subagents, rollback, fork & unconfirmed Stop", () => {
           DateTime.toEpochMillis(first.completedAt!),
         );
       }
-    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
-  );
-
-  it.effect(
-    "rolling back a thread interrupts a native subagent still running after its parent turn",
-    () =>
-      Effect.gen(function* () {
-        const { harness, thread, controller } = yield* openCodexHarness({
-          scenario: "codex-rollback-running-subagent",
-          client: {
-            onTurnStart: ({ threadId, turnId, controller }) =>
-              Effect.gen(function* () {
-                yield* controller.emitSubagentStarted({
-                  parentThreadId: threadId,
-                  parentTurnId: turnId,
-                  childThreadId,
-                  childTurnId: "child-turn-running",
-                });
-                yield* controller.completeTurn({ threadId, turnId, status: "completed" });
-              }),
-            onRequest: (method, _params, _ctrl, fallback) =>
-              method === "thread/turns/list"
-                ? Effect.succeed({
-                    data: [
-                      { id: "fake-codex-turn-1", items: [], status: "completed", error: null },
-                    ],
-                    nextCursor: null,
-                  })
-                : fallback(),
-          },
-        });
-        yield* thread.turn("Spawn.");
-        const rootTurn = makeSourceTurn({
-          id: "provider-turn-root",
-          ordinal: 1,
-          nativeId: "fake-codex-turn-1",
-          providerThreadId: thread.currentProviderThread().id,
-          now: yield* DateTime.now,
-        });
-        yield* thread.rollback(
-          { type: "thread_start", checkpointId: CheckpointId.make("cp-1"), appRunOrdinal: 0 },
-          [rootTurn],
-        );
-        assert.isTrue(
-          controller
-            .requests()
-            .some(
-              (r) =>
-                r.method === "turn/interrupt" &&
-                (r.params as { threadId?: string })?.threadId === childThreadId,
-            ),
-        );
-        const interruptedChild = yield* harness.awaitEventOf(
-          "provider_turn.updated",
-          (e) =>
-            e.providerTurn.nativeTurnRef?.nativeId === "child-turn-running" &&
-            e.providerTurn.status === "interrupted",
-        );
-        assert.equal(interruptedChild.providerTurn.status, "interrupted");
-      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
-  );
-
-  it.effect("unarchives an unloaded Codex thread before rolling it back or forking it", () =>
-    Effect.gen(function* () {
-      let resumeAttempts = 0;
-      let forkAttempts = 0;
-      const { thread, controller } = yield* openCodexHarness({
-        scenario: "codex-archived-rollback-and-fork",
-        client: {
-          onRequest: (method, params, _ctrl, fallback) => {
-            const id =
-              (params as { readonly threadId?: string })?.threadId ?? "fake-codex-thread-1";
-            if (method === "thread/read") {
-              return Effect.succeed({
-                thread: {
-                  id,
-                  historyMode: "paginated",
-                  status: { type: "notLoaded" },
-                  cwd: "/archived-project",
-                },
-              });
-            }
-            if (method === "thread/resume" && resumeAttempts++ === 0) {
-              return Effect.fail(codexRpcError(method, -32600, `session ${id} is archived`));
-            }
-            if (method === "thread/fork" && forkAttempts++ === 0) {
-              return Effect.fail(codexRpcError(method, -32600, `session ${id} is archived`));
-            }
-            if (method === "thread/turns/list") {
-              return Effect.succeed({
-                data: [
-                  { id: "native-turn-second", items: [], status: "completed", error: null },
-                  { id: "native-turn-first", items: [], status: "completed", error: null },
-                ],
-                nextCursor: null,
-              });
-            }
-            return fallback();
-          },
-        },
-      });
-      const now = yield* DateTime.now;
-      const firstTurn = makeSourceTurn({
-        id: "provider-turn-first",
-        ordinal: 1,
-        nativeId: "native-turn-first",
-        providerThreadId: thread.currentProviderThread().id,
-        now,
-      });
-      const secondTurn = makeSourceTurn({
-        id: "provider-turn-second",
-        ordinal: 2,
-        nativeId: "native-turn-second",
-        providerThreadId: thread.currentProviderThread().id,
-        now,
-      });
-      const snapshot = yield* thread.rollback(
-        {
-          type: "provider_turn",
-          checkpointId: CheckpointId.make("cp-archived"),
-          appRunOrdinal: 1,
-          providerTurn: firstTurn,
-        },
-        [firstTurn, secondTurn],
-      );
-      assert.deepEqual(snapshot.providerThread.nativeConversationHeadRef, firstTurn.nativeTurnRef);
-      const lastConfigRead = controller.requests().findLast((r) => r.method === "config/read");
-      assert.deepEqual(lastConfigRead?.params, { cwd: "/archived-project", includeLayers: false });
-
-      const forked = yield* thread.fork({
-        sourceProviderTurns: [firstTurn],
-        providerTurnId: firstTurn.id,
-        targetThreadId: ThreadId.make("thread-archived-fork-target"),
-      });
-      assert.equal(forked.forkedFrom?.providerTurnId, firstTurn.id);
-      assert.equal(controller.requests().filter((r) => r.method === "thread/unarchive").length, 2);
-    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
-  );
-
-  it.effect.each([
-    {
-      name: "to thread start keeps imported history",
-      initialNativeTurns: ["imported-turn", "first-t3-turn"],
-      target: "thread_start" as const,
-      turns: [{ id: "first-t3", ordinal: 1, nativeId: "first-t3-turn" }],
-      expected: ["imported-turn"],
-    },
-    {
-      name: "to a control turn reverts later recorded turns",
-      initialNativeTurns: ["kept", "later", "latest"],
-      target: "goal-control" as const,
-      turns: [
-        { id: "latest", ordinal: 4, nativeId: "latest" },
-        { id: "kept", ordinal: 1, nativeId: "kept" },
-        { id: "goal-control", ordinal: 2, nativeId: null },
-        { id: "later", ordinal: 3, nativeId: "later" },
-      ],
-      expected: ["kept"],
-    },
-  ])("rewinding Codex twice $name", ({ initialNativeTurns, target, turns, expected }) =>
-    Effect.gen(function* () {
-      const nativeTurns = [...initialNativeTurns];
-      const { thread } = yield* openCodexHarness({
-        scenario: `rewind-retry-${target}`,
-        client: {
-          onRequest: (method, params, _ctrl, fallback) => {
-            if (method === "thread/turns/list") {
-              return Effect.succeed({
-                data: nativeTurns
-                  .toReversed()
-                  .map((id) => ({ id, items: [], status: "completed", error: null })),
-                nextCursor: null,
-              });
-            }
-            if (method === "thread/revert") {
-              const beforeTurnId =
-                (params as { readonly beforeTurnId?: string }).beforeTurnId ?? "";
-              const boundary = nativeTurns.indexOf(beforeTurnId);
-              assert.isAtLeast(boundary, 0);
-              nativeTurns.splice(boundary);
-            }
-            return fallback();
-          },
-        },
-      });
-      const now = yield* DateTime.now;
-      const providerThreadTurns = turns.map((t) =>
-        makeSourceTurn({ ...t, providerThreadId: thread.currentProviderThread().id, now }),
-      );
-      const targetTurn = providerThreadTurns.find((t) => t.id === target);
-      const rollbackTarget: ProviderAdapter.ProviderAdapterV2RollbackTarget =
-        targetTurn === undefined
-          ? { type: "thread_start", checkpointId: CheckpointId.make("cp-rewind"), appRunOrdinal: 0 }
-          : {
-              type: "provider_turn",
-              checkpointId: CheckpointId.make("cp-rewind"),
-              appRunOrdinal: targetTurn.ordinal,
-              providerTurn: { ...targetTurn, ordinal: 4 },
-            };
-      yield* thread.rollback(rollbackTarget, providerThreadTurns);
-      assert.deepEqual(nativeTurns, expected);
-      yield* thread.rollback(rollbackTarget, providerThreadTurns);
-      assert.deepEqual(nativeTurns, expected);
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 

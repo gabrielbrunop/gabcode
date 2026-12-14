@@ -67,8 +67,6 @@ const descriptor = {
   orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
   capabilities: {
     repositoryIdentity: true,
-    sideChats: true,
-    freshContext: true,
     worktreeLaunchWithoutBaseRef: true,
     fileAttachments: { maxUploadBytes: 10_000_000 },
   },
@@ -227,13 +225,11 @@ function run(
     startedAt: AT,
     completedAt: AT,
     checkpointId: null,
-    contextHandoffId: null,
   } satisfies OrchestrationV2Run;
 }
 
 export interface FakeThread {
   /** Makes this a side chat of that thread. */
-  readonly sideChatOf?: ThreadId;
   /** Makes this a subagent the provider started under that thread, which takes no messages. */
   readonly providerSubagentOf?: ThreadId;
   /** Makes this an older settled thread the shell leaves out; only its family read returns it. */
@@ -285,7 +281,7 @@ export function threadWithHistory(
   return { id, title: `Thread ${name}`, modelSelection, runs, items };
 }
 
-const parentOf = (thread: FakeThread) => thread.sideChatOf ?? thread.providerSubagentOf;
+const parentOf = (thread: FakeThread) => thread.providerSubagentOf;
 
 function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
   const latest = thread.runs.at(-1);
@@ -309,9 +305,7 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
       rootThreadId: parentOf(thread) ?? thread.id,
       parentThreadId: parentOf(thread) ?? null,
       relationshipToParent: thread.providerSubagentOf ? "subagent" : null,
-      ...(thread.sideChatOf ? { sideChat: true } : {}),
     },
-    forkedFrom: null,
     createdBy: thread.providerSubagentOf ? "agent" : "user",
     creationSource: thread.providerSubagentOf ? "provider" : "web",
     latestRunId: latest?.id ?? null,
@@ -359,7 +353,6 @@ function projectionOf(thread: FakeThread): OrchestrationV2ThreadProjection {
       worktreePath: shell.worktreePath,
       activeProviderThreadId: shell.activeProviderThreadId,
       lineage: shell.lineage,
-      forkedFrom: null,
       ...(shell.linkOrigin === undefined ? {} : { linkOrigin: shell.linkOrigin }),
       ...(shell.delegatedFrom === undefined ? {} : { delegatedFrom: shell.delegatedFrom }),
       createdBy: shell.createdBy,
@@ -385,7 +378,6 @@ function projectionOf(thread: FakeThread): OrchestrationV2ThreadProjection {
     turnItems: [...thread.items],
     checkpointScopes: [],
     checkpoints: [],
-    contextHandoffs: [],
     contextTransfers: [],
     visibleTurnItems,
     updatedAt: AT,
@@ -463,23 +455,7 @@ const handlers: Record<string, (input: never) => unknown> = {
     Effect.suspend(() => {
       dispatched.push(command);
       if (acceptCommands && !holdCommand(command)) {
-        if (command.type !== "thread.fork" || !command.sideChat || shellSubscriber === null)
-          return Effect.succeed({ sequence: sequence + 1 });
-        const fork: FakeThread = {
-          id: command.targetThreadId,
-          title: command.title ?? "Side chat",
-          sideChatOf: command.sourceThreadId,
-          runs: [],
-          items: [],
-        };
-        threads = [...threads, fork];
-        sequence += 1;
-        return Queue.offer(shellSubscriber, {
-          kind: "thread.updated",
-          sequence,
-          location: "active",
-          thread: shellOf(fork),
-        }).pipe(Effect.as({ sequence }));
+        return Effect.succeed({ sequence: sequence + 1 });
       }
       const reply = Deferred.makeUnsafe<never, OrchestrationV2DispatchCommandError>();
       pendingDispatches.push({ command, reply });

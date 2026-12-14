@@ -10,7 +10,7 @@ import type * as Duration from "effect/Duration";
 import type * as Effect from "effect/Effect";
 
 import type { TextGenerationPolicy } from "./textGenerationPolicy.ts";
-import type { ChangeProducer, ThreadTitleForkSource } from "./textGenerationPrompts.ts";
+import type { ChangeProducer } from "./textGenerationPrompts.ts";
 
 export interface CommitMessageGenerationInput {
   cwd: string;
@@ -70,7 +70,6 @@ export interface ThreadTitleGenerationInput {
   message: string;
   projectTitle?: string | undefined;
   previousTitle?: string | undefined;
-  forkSource?: ThreadTitleForkSource | undefined;
   attachments?: ReadonlyArray<ChatAttachment> | undefined;
   instructions?: string | undefined;
   modelSelection: ModelSelection;
@@ -121,6 +120,28 @@ export interface TranscriptionPostProcessingResult {
   transcription: string;
 }
 
+export interface MemoryLineGenerationInput {
+  cwd: string;
+  /** The whole compaction call: instructions, compaction view, ruler and task. */
+  prompt: string;
+  modelSelection: ModelSelection;
+}
+
+/** A pin change the compactor suggests from a live user message; the user decides. */
+export interface MemoryPinEdit {
+  readonly edit: "add" | "replace" | "remove" | "restate";
+  /** The pin a replace, remove or restate is about. */
+  readonly pin?: string | undefined;
+  readonly text?: string | undefined;
+  readonly title?: string | undefined;
+  readonly scope: "shared" | "project";
+}
+
+export interface MemoryLineGenerationResult {
+  line: string;
+  pins?: ReadonlyArray<MemoryPinEdit> | undefined;
+}
+
 export interface ProviderTextGeneration {
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
@@ -145,4 +166,8 @@ export interface ProviderTextGeneration {
   readonly generateReviewGuide: (
     input: ReviewGuideGenerationInput,
   ) => Effect.Effect<ReviewGuideGenerationResult, TextGenerationError>;
+
+  readonly generateMemoryLine: (
+    input: MemoryLineGenerationInput,
+  ) => Effect.Effect<MemoryLineGenerationResult, TextGenerationError>;
 }

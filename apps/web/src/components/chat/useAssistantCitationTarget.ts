@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { isElementOfAnyWindow, useOwnerWindow } from "../../lib/ownerWindow";
-import { isInSideChatPane } from "../../lib/sideChatPane";
+import { isInSideThreadPane } from "../../lib/sideThreadPane";
 import type { AssistantCitationRequest, AssistantCitationTarget } from "./AssistantCitationSource";
 import type { CitationPhase } from "./citationProcedure";
 
@@ -97,9 +97,10 @@ export function useAssistantCitationTarget({
         if (event.key === "Escape") {
           // Find in Thread closes on window bubble after this document listener.
           if (!event.defaultPrevented) {
-            const inSideChat = isInSideChatPane(event.target);
+            const inSideThread = isInSideThreadPane(event.target);
             const findBars = doc.querySelectorAll("[data-thread-find-bar]");
-            if (Array.from(findBars).some((bar) => isInSideChatPane(bar) === inSideChat)) return;
+            if (Array.from(findBars).some((bar) => isInSideThreadPane(bar) === inSideThread))
+              return;
           }
           const bareEscape = !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
           if (dismiss(false) && bareEscape) {

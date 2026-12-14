@@ -51,23 +51,23 @@ describe("thread find store", () => {
     detach();
   });
 
-  it("reads the viewport of the thread's own timeline while a side chat timeline is mounted", () => {
+  it("reads the viewport of the thread's own timeline while a side thread timeline is mounted", () => {
     const { navigate, readPosition, timeline } = setup();
-    const sideChat = {
+    const sideThread = {
       threadKey: "env-1:side-chat",
       navigate: vi.fn(),
       readPosition: vi.fn(() => undefined),
     };
     const detachMain = attachThreadFindTimeline(timeline);
-    const detachSideChat = attachThreadFindTimeline(sideChat);
+    const detachSideThread = attachThreadFindTimeline(sideThread);
     openThreadFind(threadKey);
     expect(navigate).toHaveBeenCalledTimes(1);
     setThreadFindQuery(threadKey, "needle");
     openThreadFind(threadKey);
     expect(readPosition).toHaveBeenLastCalledWith("needle");
     expect(useThreadFindStore.getState().start).toEqual({ entryId: "entry-9", occurrence: 1 });
-    expect(sideChat.readPosition).not.toHaveBeenCalled();
-    detachSideChat();
+    expect(sideThread.readPosition).not.toHaveBeenCalled();
+    detachSideThread();
     detachMain();
   });
 

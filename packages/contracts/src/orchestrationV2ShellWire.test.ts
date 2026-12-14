@@ -85,7 +85,6 @@ function makeFullThreadShell(
       relationshipToParent: null,
       rootThreadId: threadId,
     },
-    forkedFrom: null,
     activeProviderThreadId: null,
     latestRunId: null,
     latestRunRequestedAt: null,
@@ -456,14 +455,6 @@ describe("compact shell wire codec", () => {
   });
 
   it("preserves optional lineage flags and rejects unknown compactShell versions or non-string ids", () => {
-    const sideChatThread = makeFullThreadShell("thread:side-chat", {
-      lineage: {
-        parentThreadId: null,
-        relationshipToParent: null,
-        rootThreadId: ThreadId.make("thread:side-chat"),
-        sideChat: true,
-      },
-    });
     const workflowThread = makeFullThreadShell("thread:workflow-step", {
       lineage: {
         parentThreadId: null,
@@ -476,7 +467,7 @@ describe("compact shell wire codec", () => {
       schemaVersion: 1,
       snapshotSequence: 3,
       projects: [makeProjectShell(projectA)],
-      threads: [sideChatThread, workflowThread],
+      threads: [workflowThread],
       archivedThreads: [],
     };
     const wire = JSON.parse(

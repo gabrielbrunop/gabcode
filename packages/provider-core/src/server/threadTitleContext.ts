@@ -1,6 +1,5 @@
 import {
   type ChatAttachment,
-  isCompactionCommandMessage,
   type OrchestrationV2Actor,
   type OrchestrationV2CreationSource,
 } from "@t3tools/contracts";
@@ -16,8 +15,7 @@ export type ThreadTitleMessage = {
 };
 
 const isAutomatedNotice = (message: ThreadTitleMessage) =>
-  isCompactionCommandMessage(message) ||
-  (message.role === "user" && message.createdBy === "agent" && message.creationSource === "server");
+  message.role === "user" && message.createdBy === "agent" && message.creationSource === "server";
 
 const MAX_CONTEXT = 8_000;
 const MAX_MESSAGE = 2_000;

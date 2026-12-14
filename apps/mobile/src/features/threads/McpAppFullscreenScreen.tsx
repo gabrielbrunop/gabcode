@@ -1,6 +1,5 @@
 import { useIsFocused, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
 import { mcpAppFromToolItem } from "@t3tools/shared/toolOutput";
 import { T, useGT } from "gt-react-native";
@@ -12,48 +11,16 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { AppBar } from "../../components/ui/AppBar";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { useThreadShell, useThreadShells } from "../../state/entities";
+import { useThreadShell } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { ThreadMcpApp } from "./McpAppWebView";
 
 type McpAppFullscreenScreenProps = StaticScreenProps<{
   readonly environmentId: string;
   readonly threadId: string;
-  readonly conversationThreadId?: string;
   readonly itemId: string;
   readonly revision?: string;
 }>;
-
-function useConversationThreadId(
-  environmentId: EnvironmentId,
-  threadId: ThreadId,
-  requested: string | undefined,
-): ThreadId {
-  const shells = useThreadShells();
-  return requested !== undefined && descendsFrom(shells, environmentId, requested, threadId)
-    ? ThreadId.make(requested)
-    : threadId;
-}
-
-function descendsFrom(
-  shells: ReadonlyArray<EnvironmentThreadShell>,
-  environmentId: EnvironmentId,
-  threadId: string,
-  ancestorId: ThreadId,
-): boolean {
-  const parents = new Map(
-    shells
-      .filter((shell) => shell.environmentId === environmentId)
-      .filter((shell) => shell.lineage.relationshipToParent === "fork")
-      .map((shell) => [shell.id as string, shell.lineage.parentThreadId]),
-  );
-  let current: string | null | undefined = threadId;
-  for (let depth = 0; depth < 64 && current != null; depth += 1) {
-    if (current === ancestorId) return true;
-    current = parents.get(current);
-  }
-  return false;
-}
 
 /** Resolve apps from stored tool calls so links cannot supply apps the call never produced. */
 export function McpAppFullscreenScreen({ route }: McpAppFullscreenScreenProps) {
@@ -114,11 +81,6 @@ function McpAppFullscreen({
     });
   };
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const conversationThreadId = useConversationThreadId(
-    environmentId,
-    threadId,
-    params.conversationThreadId,
-  );
   const detail = useEnvironmentQuery(
     orchestrationEnvironment.turnItem({
       environmentId,
@@ -134,7 +96,7 @@ function McpAppFullscreen({
   const derived = item?.type === "dynamic_tool" ? mcpAppFromToolItem(item) : undefined;
   const [app, setApp] = useState(derived);
   if (derived?.attachmentId !== app?.attachmentId) setApp(derived);
-  const conversation = useThreadShell(scopeThreadRef(environmentId, conversationThreadId));
+  const conversation = useThreadShell(scopeThreadRef(environmentId, threadId));
   const awaitingUser =
     conversation?.hasPendingApprovals === true || conversation?.hasPendingUserInput === true;
   // A request for the user is server state with no local handler to react in.
@@ -170,7 +132,7 @@ function McpAppFullscreen({
           <ThreadMcpApp
             environmentId={environmentId}
             threadId={threadId}
-            conversationThreadId={conversationThreadId}
+            conversationThreadId={threadId}
             itemId={itemId}
             revision={params.revision ?? (item == null ? "" : turnItemDetailRevision(item))}
             app={app}

@@ -61,8 +61,7 @@ export interface ComposerThreadItem {
 
 /**
  * Threads to reference from the composer, matched and ranked like the command
- * palette, without subagent threads or other threads' side chats. The agent reads threads
- * on its own server and on the machines it links to, so candidates stay within those, and a
+ * palette, without subagent threads. The agent reads threads on its own server and on the machines it links to, so candidates stay within those, and a
  * linked machine's threads say which machine they are on.
  */
 export function matchComposerThreadItems(
@@ -80,12 +79,6 @@ export function matchComposerThreadItems(
 ): ComposerThreadItem[] {
   const query = foldSearchQuery(input.query);
   if (query.length === 0) return [];
-  // Closing an unused side chat deletes it, so only one with a message is offered.
-  const isOwnSideChat = (shell: ComposerThreadCandidate) =>
-    shell.lineage.sideChat === true &&
-    shell.environmentId === input.environmentId &&
-    shell.lineage.parentThreadId === input.excludeThreadId &&
-    shell.latestUserMessageAt !== null;
   const candidates = input.shells.filter(
     (shell) =>
       (shell.environmentId === input.environmentId ||
@@ -94,7 +87,7 @@ export function matchComposerThreadItems(
       shell.archivedAt === null &&
       shell.handoff?.state !== "departed" &&
       shell.delegatedFrom == null &&
-      (isListedThreadLineage(shell.lineage) || isOwnSideChat(shell)),
+      isListedThreadLineage(shell.lineage),
   );
   return rankSearchItems(candidates, (shell, options) =>
     scoreThreadSearch(query, threadSearchSubject(shell, null), input.now, {
@@ -113,9 +106,8 @@ export function matchComposerThreadItems(
         type: "thread",
         thread: { environmentId: shell.environmentId, threadId: shell.id },
         label: shell.title,
-        description: isOwnSideChat(shell)
-          ? resolve(msg("Side chat"))
-          : machine === undefined
+        description:
+          machine === undefined
             ? resolve(msg({ context: "noun, search result type" })`Thread`)
             : resolve(msg`Thread on ${{ machine }}`),
       };

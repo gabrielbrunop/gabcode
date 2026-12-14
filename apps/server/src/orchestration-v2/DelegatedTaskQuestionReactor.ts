@@ -158,8 +158,7 @@ const make = Effect.gen(function* () {
               (run) =>
                 run.delegatedTaskId === task.id ||
                 (run.delegatedTaskId === undefined &&
-                  child.thread.forkedFrom?.type === "node" &&
-                  child.thread.forkedFrom.nodeId === task.id),
+                  child.thread.lineage.parentNodeId === task.id),
             )
             .map((run) => run.id),
         );
@@ -192,9 +191,7 @@ const make = Effect.gen(function* () {
       const run =
         runs.find((run) => run.id === event.runId) ??
         runs.toSorted((a, b) => b.ordinal - a.ordinal)[0];
-      const taskId =
-        run?.delegatedTaskId ??
-        (child.forkedFrom?.type === "node" ? child.forkedFrom.nodeId : undefined);
+      const taskId = run?.delegatedTaskId ?? child.lineage.parentNodeId;
       const task = parent.subagents.find(
         (candidate) => candidate.origin === "app_owned" && candidate.id === taskId,
       );

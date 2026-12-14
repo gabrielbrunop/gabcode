@@ -19,7 +19,7 @@ import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
 import type { ShortcutMatchContext } from "../../keybindings";
 import { trackRequiredChunkLoad } from "../../lib/chunkReloadGuard";
-import type { SideChatParentPanel } from "../../lib/sideChatPane";
+import type { SideThreadParentPanel } from "../../lib/sideThreadPane";
 import {
   type FileTabMode,
   type RightPanelSurface,
@@ -101,7 +101,7 @@ export function RightPanelSurfaceContent(props: {
   readonly pullRequest: RightPanelPullRequestProps;
   readonly issuesSupported: boolean;
   readonly files: RightPanelFileProps;
-  readonly sideChatParentPanel: SideChatParentPanel;
+  readonly sideThreadParentPanel: SideThreadParentPanel;
   readonly onBackToSubagents?: (() => void) | undefined;
   readonly onOpenInMainView?:
     | ((surface: Extract<RightPanelSurface, { kind: "thread" | "linked-thread" }>) => void)
@@ -272,7 +272,7 @@ export function RightPanelSurfaceContent(props: {
           key={surface.id}
           parentRef={threadRef}
           surface={surface}
-          parentPanel={props.sideChatParentPanel}
+          parentPanel={props.sideThreadParentPanel}
           onClose={() => onCloseSurface(surface)}
           onBackToSubagents={props.onBackToSubagents}
           onOpenInMainView={

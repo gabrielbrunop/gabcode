@@ -141,7 +141,6 @@ function commandThreadIds(command: OrchestrationV2Command): ReadonlyArray<Thread
     case "thread.stop":
     case "thread.archive":
     case "thread.unarchive":
-    case "thread.delete":
     case "thread.guest-share.close":
     case "thread.guest-message.dismiss":
     case "thread.settle":
@@ -197,9 +196,6 @@ function commandThreadIds(command: OrchestrationV2Command): ReadonlyArray<Thread
     case "delegated_task.completion-delivery.dispose":
     case "thread.created.record":
       return [command.parentThreadId];
-    case "thread.fork":
-    case "thread.merge_back":
-      return [command.sourceThreadId, command.targetThreadId];
   }
 }
 

@@ -6,7 +6,7 @@ import {
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import * as Effect from "effect/Effect";
 
-import { isSlashCommandMessage } from "./ContextHandoffDelivery.ts";
+import { isSlashCommandMessage } from "./inlineContext.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { isProviderCommand } from "./runOutput.ts";
 

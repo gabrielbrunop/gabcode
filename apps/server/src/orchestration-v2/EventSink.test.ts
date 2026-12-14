@@ -42,92 +42,6 @@ const layer = EventSink.layer.pipe(
   Layer.provide(Sqlite.layerMemory),
 );
 
-it.effect("rejects a planned fork whose source was deleted before it committed", () =>
-  Effect.gen(function* () {
-    const sink = yield* EventSink.EventSinkV2;
-    const projections = yield* ProjectionStore.ProjectionStoreV2;
-    const now = yield* DateTime.now;
-    const sourceId = ThreadId.make("fork-source");
-    const targetId = ThreadId.make("fork-target");
-    const providerInstanceId = ProviderInstanceId.make("codex");
-    const source: OrchestrationV2AppThread = {
-      id: sourceId,
-      projectId: ProjectId.make("project"),
-      title: "Source",
-      createdBy: "user",
-      creationSource: "web",
-      providerInstanceId,
-      modelSelection: { instanceId: providerInstanceId, model: "gpt-5" },
-      runtimeMode: "full-access",
-      interactionMode: "default",
-      branch: null,
-      worktreePath: null,
-      activeProviderThreadId: null,
-      lineage: { rootThreadId: sourceId, parentThreadId: null, relationshipToParent: null },
-      forkedFrom: null,
-      createdAt: now,
-      updatedAt: now,
-      archivedAt: null,
-      deletedAt: null,
-      settledOverride: null,
-      settledAt: null,
-      snoozedUntil: null,
-      snoozedAt: null,
-      lastVisitedAt: null,
-    };
-    yield* sink.write({
-      events: [
-        {
-          id: EventId.make("source-created"),
-          type: "thread.created",
-          threadId: sourceId,
-          occurredAt: now,
-          payload: source,
-        },
-      ],
-    });
-    const plannedFork = {
-      commandId: CommandId.make("fork"),
-      commandType: "thread.fork",
-      threadId: targetId,
-      acceptedAt: now,
-      effects: [],
-      events: [
-        {
-          id: EventId.make("fork-created"),
-          type: "thread.created" as const,
-          threadId: targetId,
-          occurredAt: now,
-          payload: {
-            ...source,
-            id: targetId,
-            forkedFrom: { type: "run" as const, threadId: sourceId, runId: RunId.make("run") },
-          },
-        },
-      ],
-    };
-    yield* sink.write({
-      events: [
-        {
-          id: EventId.make("source-deleted"),
-          type: "thread.deleted",
-          threadId: sourceId,
-          occurredAt: now,
-          payload: { ...source, deletedAt: now },
-        },
-      ],
-    });
-    const rejected = yield* sink.commitCommand(plannedFork);
-    assert.equal(rejected.receipt.status, "rejected");
-    assert.isFalse(rejected.committed);
-    const replayed = yield* sink.commitCommand(plannedFork);
-    assert.deepEqual(replayed.receipt, rejected.receipt);
-    assert.isFalse(replayed.committed);
-    const missing = yield* projections.getThread(targetId).pipe(Effect.flip);
-    assert.instanceOf(missing, ProjectionStore.ProjectionStoreThreadNotFoundError);
-  }).pipe(Effect.provide(layer)),
-);
-
 it.effect("keeps usage reported after a turn settled over the run's older snapshots", () =>
   Effect.gen(function* () {
     const sink = yield* EventSink.EventSinkV2;
@@ -148,8 +62,6 @@ it.effect("keeps usage reported after a turn settled over the run's older snapsh
       status: "active",
       firstRunOrdinal: 1,
       lastRunOrdinal: 1,
-      handoffIds: [],
-      forkedFrom: null,
       contextUsage: { usedTokens: 22_468 },
       nativeMetadata: null,
       createdAt: settledAt,
@@ -191,7 +103,6 @@ it.effect("keeps usage reported after a turn settled over the run's older snapsh
             worktreePath: null,
             activeProviderThreadId: null,
             lineage: { rootThreadId: threadId, parentThreadId: null, relationshipToParent: null },
-            forkedFrom: null,
             createdAt: settledAt,
             updatedAt: settledAt,
             archivedAt: null,
@@ -441,7 +352,6 @@ it.effect("drops a turn-end cancellation of a question answered after the termin
       worktreePath: null,
       activeProviderThreadId: null,
       lineage: { rootThreadId: threadId, parentThreadId: null, relationshipToParent: null },
-      forkedFrom: null,
       createdAt: now,
       updatedAt: now,
       archivedAt: null,

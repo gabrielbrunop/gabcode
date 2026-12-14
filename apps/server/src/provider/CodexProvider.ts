@@ -42,7 +42,6 @@ import {
 } from "./codexLaunchArgs.ts";
 import {
   buildServerProvider,
-  COMPACT_SLASH_COMMAND,
   DEFAULT_TIMEOUT_MS,
   providerModelsFromSettings,
   providerProbeEnvironment,
@@ -1084,7 +1083,6 @@ const emptyCodexModelsFromSettings = (codexSettings: CodexSettings): ServerProvi
   appendCustomCodexModels([], codexSettings.customModels);
 
 const CODEX_SLASH_COMMANDS: ServerProvider["slashCommands"] = [
-  COMPACT_SLASH_COMMAND,
   {
     name: "goal",
     description: "Set a goal Codex keeps working toward until it is done",

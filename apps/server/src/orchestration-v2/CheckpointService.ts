@@ -212,8 +212,6 @@ export interface CheckpointServiceV2Shape {
     /** The run materializing the baseline: its root node, and when it was requested. */
     readonly nodeId: NodeId;
     readonly capturedAt: DateTime.Utc;
-    /** Records a missing checkpoint without touching git, for side chats sharing a parent's worktree. */
-    readonly forceMissing?: boolean;
   }) => Effect.Effect<OrchestrationV2Checkpoint, CheckpointServiceV2Error>;
   readonly capture: (input: {
     readonly scope: OrchestrationV2CheckpointScope;
@@ -222,7 +220,6 @@ export interface CheckpointServiceV2Shape {
     readonly ordinalWithinScope: number;
     readonly appRunOrdinal: number | null;
     readonly capturedAt: DateTime.Utc;
-    readonly forceMissing?: boolean;
     readonly excludePaths?: ReadonlyArray<string>;
     /** `capturesSoFar` from before an earlier wait on the folder's lock, when there was one. */
     readonly capturesBeforeLock?: number;
@@ -615,8 +612,7 @@ export const layer: Layer.Layer<
               scopeId: input.scope.id,
               ordinalWithinScope: input.ordinalWithinScope,
             });
-            const repository =
-              input.forceMissing === true ? "missing" : yield* probeRepository(input.scope);
+            const repository = yield* probeRepository(input.scope);
             const status =
               repository === "repository"
                 ? yield* checkpointStore
@@ -687,8 +683,7 @@ export const layer: Layer.Layer<
             ordinalWithinScope: Math.max(0, input.ordinalWithinScope - 1),
           });
 
-          const repository =
-            input.forceMissing === true ? "missing" : yield* probeRepository(input.scope);
+          const repository = yield* probeRepository(input.scope);
           if (repository !== "repository") {
             return {
               checkpoint: makeCheckpoint({

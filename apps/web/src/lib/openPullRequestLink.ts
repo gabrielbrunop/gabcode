@@ -289,7 +289,7 @@ function takeLatestDeferredLinkOpen(): () => boolean {
   return () => open === latestDeferredLinkOpen;
 }
 
-// A side chat's panel actions land on its host thread's panel, so watch the host.
+// A side thread's panel actions land on its host thread's panel, so watch the host.
 function panelUnchangedSinceNow(panel: ScopedThreadRef): () => boolean {
   const host = rightPanelHostRef(panel);
   const revision = useRightPanelStore.getState().getUserActionRevision(host);

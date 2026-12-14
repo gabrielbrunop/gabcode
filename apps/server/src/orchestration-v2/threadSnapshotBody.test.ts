@@ -29,7 +29,6 @@ import { projectThreadProjectionForWire } from "./WireProjection.ts";
 const provider = ProviderInstanceId.make("codex");
 const modelSelection = { instanceId: provider, model: "gpt-5.4" };
 const PARENT = ThreadId.make("thread:snapshot-body:parent");
-const FORK = ThreadId.make("thread:snapshot-body:fork");
 const parentRun = RunId.make("run:snapshot-body:parent");
 const ITEMS = 1_200;
 // Escapes, a lone surrogate, astral and two-byte text: every JSON.stringify string rule.
@@ -55,11 +54,7 @@ const streamedBody = (snapshot: OrchestrationV2ThreadDetailSnapshot) =>
     })),
   );
 
-const threadCreated = (
-  id: ThreadId,
-  at: DateTime.Utc,
-  forkOf?: RunId,
-): OrchestrationV2DomainEvent => ({
+const threadCreated = (id: ThreadId, at: DateTime.Utc): OrchestrationV2DomainEvent => ({
   id: EventId.make(`event:${id}:created`),
   type: "thread.created",
   threadId: id,
@@ -77,11 +72,7 @@ const threadCreated = (
     branch: null,
     worktreePath: null,
     activeProviderThreadId: null,
-    lineage:
-      forkOf === undefined
-        ? { parentThreadId: null, relationshipToParent: null, rootThreadId: id }
-        : { parentThreadId: PARENT, relationshipToParent: "fork", rootThreadId: PARENT },
-    forkedFrom: forkOf === undefined ? null : { type: "run", threadId: PARENT, runId: forkOf },
+    lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: id },
     createdAt: at,
     updatedAt: at,
     archivedAt: null,
@@ -117,7 +108,6 @@ const runCreated = (threadId: ThreadId, runId: RunId, at: DateTime.Utc) => {
       startedAt: at,
       completedAt: at,
       checkpointId: null,
-      contextHandoffId: null,
     },
   } satisfies OrchestrationV2DomainEvent;
 };
@@ -212,8 +202,6 @@ const seed = Effect.gen(function* () {
       >;
       return { ...event, payload: { ...event.payload, input: prefix + "𝄞".repeat(600_000) } };
     }),
-    threadCreated(FORK, at, parentRun),
-    ...Array.from({ length: 40 }, (_, index) => item(FORK, null, index + 1, at)),
   ];
   for (const event of events) yield* projections.apply(event);
 });
@@ -232,33 +220,23 @@ const sparse: Array<number> = [];
 sparse[2] = 3;
 
 it.layer(TestLayer)("thread snapshot body", (it) => {
-  it.effect("streams a long thread and its fork as the endpoint encodes them", () =>
+  it.effect("streams a long thread as the endpoint encodes it", () =>
     Effect.gen(function* () {
       const projections = yield* ProjectionStore.ProjectionStoreV2;
-      for (const threadId of [PARENT, FORK]) {
-        const { snapshotSequence, projection } = yield* projections.getThreadSnapshot(threadId);
-        const snapshot = {
-          snapshotSequence,
-          projection: projectThreadProjectionForWire(projection),
-        };
-        const streamed = yield* streamedBody(snapshot);
-        assert.isTrue(streamed.bytes.equals(referenceBody(snapshot)));
-        if (threadId === PARENT) {
-          assert.strictEqual(snapshot.projection.turnItems.length, ITEMS + 2);
-          assert.isTrue(
-            snapshot.projection.turnItems.some(
-              (item) =>
-                item.type === "subagent" && "progress" in item && item.progress === undefined,
-            ),
-          );
-          assert.isAtMost(streamed.largestChunk, 1024 * 1024);
-        } else {
-          // Inherited rows hold parent items that are not in this thread's turn items.
-          assert.isTrue(
-            snapshot.projection.visibleTurnItems.some((row) => row.visibility === "inherited"),
-          );
-        }
-      }
+      const { snapshotSequence, projection } = yield* projections.getThreadSnapshot(PARENT);
+      const snapshot = {
+        snapshotSequence,
+        projection: projectThreadProjectionForWire(projection),
+      };
+      const streamed = yield* streamedBody(snapshot);
+      assert.isTrue(streamed.bytes.equals(referenceBody(snapshot)));
+      assert.strictEqual(snapshot.projection.turnItems.length, ITEMS + 2);
+      assert.isTrue(
+        snapshot.projection.turnItems.some(
+          (item) => item.type === "subagent" && "progress" in item && item.progress === undefined,
+        ),
+      );
+      assert.isAtMost(streamed.largestChunk, 1024 * 1024);
     }),
   );
 });

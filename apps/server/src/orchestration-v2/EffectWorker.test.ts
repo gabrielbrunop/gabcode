@@ -243,7 +243,6 @@ const restoreFailure = (detail: string) =>
   new CheckpointRollbackService.CheckpointRollbackExecutionError({
     reason: "unexpected-failure",
     threadId,
-    providerThreadId,
     checkpointId: rollbackCheckpointId,
     cause: new CheckpointService.CheckpointRestoreError({
       scopeId: rollbackScopeId,
@@ -284,8 +283,7 @@ it.effect.each([
       const rollback: EffectOutbox.OrchestrationEffectV2 = {
         ...restartEffect(now, { type: "detach" }),
         request: {
-          type: "provider-thread.rollback",
-          providerThreadId,
+          type: "thread.rewind",
           checkpointId: rollbackCheckpointId,
           scopeId: rollbackScopeId,
           restoreFiles: true,
