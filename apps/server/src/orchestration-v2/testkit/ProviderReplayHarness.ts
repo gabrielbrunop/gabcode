@@ -368,6 +368,9 @@ export function layerWithRegistry<Error>(
     Layer.mock(Memory.Memory)({
       ingest: () => Effect.void,
       prepareTurn: () => Effect.succeed({ text: "", viewBytes: 0, recentBytes: 0 }),
+      // Replays keep T3's own thread model; the main session and worker roles have their own tests.
+      roleOf: () => Effect.succeed("own"),
+      note: () => Effect.void,
     }),
     Layer.mock(ThreadWorktreeRestore)({
       restore: () => Effect.void,

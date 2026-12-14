@@ -1847,7 +1847,8 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
       const delegate = Effect.fnUntraced(function* (parentThreadId: ThreadId) {
         yield* orchestrator.dispatch({
           type: "thread.create",
-          createdBy: "user",
+          // A thread the user did not start is no project's main session, so messages from other sessions start its turns.
+          createdBy: "system",
           creationSource: "web",
           commandId: CommandId.make(`${parentThreadId}:create`),
           threadId: parentThreadId,
@@ -3367,7 +3368,8 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       const eventSink = yield* EventSink.EventSinkV2;
       yield* orchestrator.dispatch({
         type: "thread.create",
-        createdBy: "user",
+        // Queue tests send agent messages that start turns; a thread the user started would be a project's main session.
+        createdBy: "system",
         creationSource: "web",
         commandId: CommandId.make(`${threadId}:create`),
         threadId,
@@ -3881,7 +3883,8 @@ it.layer(layerSharedApplicationDataPlaneTest)("workflow agent replies", (it) => 
       });
       yield* orchestrator.dispatch({
         type: "thread.create",
-        createdBy: "user",
+        // A thread the user did not start is no project's main session, so messages from other sessions start its turns.
+        createdBy: "system",
         creationSource: "web",
         commandId: CommandId.make(`${threadId}:thread`),
         threadId,

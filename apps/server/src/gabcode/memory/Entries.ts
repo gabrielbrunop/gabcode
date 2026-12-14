@@ -60,6 +60,8 @@ const echo = (item: OrchestrationV2TurnItem, output: string): EntryDraft => ({
 function userSender(item: Extract<OrchestrationV2TurnItem, { type: "user_message" }>): string {
   if (item.scheduledTaskId !== undefined) return "schedule";
   if (item.senderThreadId !== undefined) return `session ${item.senderThreadId}`;
+  // Restarts, answers by fallback and other notes the engine itself sends.
+  if (item.createdBy !== "user") return "engine";
   return "";
 }
 

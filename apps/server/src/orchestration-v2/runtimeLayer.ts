@@ -15,6 +15,7 @@ import * as ProviderSessionRuntime from "../persistence/ProviderSessionRuntime.t
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as Memory from "../gabcode/memory/Memory.ts";
 import * as MemoryStore from "../gabcode/memory/Store.ts";
+import * as Workers from "../gabcode/workers/Workers.ts";
 import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as AgentSessionImporter from "../project/AgentSessionImporter.ts";
@@ -444,6 +445,7 @@ export const layerProduction = Layer.mergeAll(
   ),
   layerAgentSessionScannerProvided,
   layerAgentSessionImporterProvided,
+  Workers.layer.pipe(Layer.provide(Layer.merge(layerOrchestratorProvided, MemoryStore.layer))),
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),

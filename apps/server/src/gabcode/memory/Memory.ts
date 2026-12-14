@@ -5,7 +5,12 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 
-import type { ChatAttachment, ModelSelection, ThreadId } from "@t3tools/contracts";
+import {
+  isProviderNativeSubagentThread,
+  type ChatAttachment,
+  type ModelSelection,
+  type ThreadId,
+} from "@t3tools/contracts";
 import type { MemoryPinEdit } from "@t3tools/provider-core/server/textGeneration";
 import * as Clock from "effect/Clock";
 import * as PubSub from "effect/PubSub";
@@ -17,6 +22,8 @@ import * as Random from "effect/Random";
 
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- deleting a redacted attachment's files.
 import * as NodeFS from "node:fs";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- comparing a project folder with the scratch root.
+import * as NodePath from "node:path";
 import {
   attachmentRelativePath,
   resolveAttachmentPath,
@@ -26,12 +33,13 @@ import * as ServerConfig from "../../config.ts";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "../../orchestration-v2/ProjectStore.ts";
+import { scratchFolderRoot } from "../../project/ManagedProjectFolders.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 
 import * as TextGeneration from "../../textGeneration/TextGeneration.ts";
 import { cleanLine, entryTask, mergeTask, RULER_TRIES, tooLongTask } from "./Compaction.ts";
 import { entriesOfTurnItem, isSettledTurnItem, type StoredAttachmentInfo } from "./Entries.ts";
-import { agentInstructions, MAIN_SESSION_NOTE } from "./Instructions.ts";
+import { agentInstructions, MAIN_SESSION_NOTE, WORKER_NOTE } from "./Instructions.ts";
 import {
   byteLength,
   fitsOneLine,
@@ -95,9 +103,22 @@ const SEARCH_LIMIT = 40;
 /** Search paths shown in full under one view line; older matches there are listed by id only. */
 const SEARCH_FULL_PATHS = 3;
 
+/**
+ * What a session is to its project (DESIGN 4.2–4.3). The main thread writes the project's timeline;
+ * every other thread of the project is a worker that starts from a copy of it; a scratch thread
+ * or a provider's own subagent keeps a timeline of its own.
+ */
+export type SessionRole = "main" | "worker" | "own";
+
+export type NoteTarget =
+  | { readonly kind: "session"; readonly threadId: ThreadId }
+  | { readonly kind: "project"; readonly projectId: string };
+
 /** Who runs a session's compactions: its project, its folder and the compactor's model. */
 export interface MemorySession {
   readonly threadId: ThreadId;
+  readonly role: SessionRole;
+  readonly timelineId: string;
   readonly projectId: string;
   readonly projectName: string;
   readonly cwd: string;
@@ -139,7 +160,7 @@ export class Memory extends Context.Service<
   Memory,
   {
     /** Logs the session's settled turn items. */
-    readonly ingest: (threadId: ThreadId) => Effect.Effect<void, MemoryStoreError>;
+    readonly ingest: (threadId: ThreadId) => Effect.Effect<void, MemoryStoreError | MemoryError>;
     /**
      * Logs what is new, writes every level-0 line the view needs, settles the view, and returns
      * the context that goes before the new message. Merges go on in the background.
@@ -156,7 +177,7 @@ export class Memory extends Context.Service<
     readonly search: (input: {
       readonly threadId: ThreadId;
       readonly query: string;
-    }) => Effect.Effect<string, MemoryStoreError>;
+    }) => Effect.Effect<string, MemoryStoreError | MemoryError>;
     readonly date: (seq: number) => Effect.Effect<string, MemoryStoreError | MemoryError>;
     readonly rebuild: (input: {
       readonly threadId: ThreadId;
@@ -223,6 +244,21 @@ export class Memory extends Context.Service<
       }>,
       MemoryStoreError
     >;
+    /**
+     * Adds what another session sent to a timeline, starting no turn (DESIGN 4.4, 4.7): a worker's
+     * report or question to its project, or a message to a main session.
+     */
+    readonly note: (input: {
+      readonly to: NoteTarget;
+      /** The session that sent it; none for a notice of the engine's own. */
+      readonly from?: ThreadId | undefined;
+      readonly sourceId: string;
+      readonly text: string;
+    }) => Effect.Effect<void, MemoryStoreError | MemoryError>;
+    /** What a session is to its project, deciding it on first use. */
+    readonly roleOf: (
+      threadId: ThreadId,
+    ) => Effect.Effect<SessionRole, MemoryStoreError | MemoryError>;
     /** Records that an agent followed these pins; returns the ids that are not pins. */
     readonly pinsUsed: (
       ids: ReadonlyArray<string>,
@@ -248,9 +284,7 @@ const extensionFor = (attachment: ChatAttachment): string => {
 
 const nowIso = DateTime.now.pipe(Effect.map(DateTime.formatIso));
 
-// The memory of a session is its own timeline for now; projects give their main session's
-// timeline to their workers (DESIGN 3.2).
-const timelineOf = (threadId: ThreadId): string => threadId;
+export const projectTimelineId = (projectId: string): string => `project:${projectId}`;
 
 const make = Effect.gen(function* () {
   const store = yield* MemoryStore;
@@ -294,12 +328,67 @@ const make = Effect.gen(function* () {
     nodeCache.set(record.key, record);
   });
 
+  // A thread's place never changes once decided, and deciding it may record the project's main
+  // thread or fork a worker's timeline, so it is decided once, one thread at a time.
+  const places = new Map<ThreadId, { readonly role: SessionRole; readonly timelineId: string }>();
+  const placeLock = yield* Semaphore.make(1);
+  const placeOf = (
+    thread: NonNullable<Effect.Success<ReturnType<typeof projectionStore.findThread>>>,
+  ) => {
+    const known = places.get(thread.id);
+    if (known !== undefined) return Effect.succeed(known);
+    return placeLock.withPermits(1)(
+      Effect.gen(function* () {
+        const again = places.get(thread.id);
+        if (again !== undefined) return again;
+        // Each scratch thread is a conversation of its own, though they share one project.
+        const project = Option.getOrUndefined(
+          yield* projects.get(thread.projectId, { includeDeleted: true }),
+        );
+        const scratch =
+          project !== undefined &&
+          NodePath.resolve(project.workspaceRoot) ===
+            scratchFolderRoot(serverConfig.baseDir, NodePath);
+        const place = yield* scratch || isProviderNativeSubagentThread(thread)
+          ? Effect.succeed({ role: "own" as const, timelineId: `thread:${thread.id}` })
+          : Effect.gen(function* () {
+              const timeline = projectTimelineId(thread.projectId);
+              const main = yield* store.mainThread(timeline);
+              const userStarted =
+                thread.lineage.parentThreadId === null &&
+                thread.delegatedFrom == null &&
+                thread.createdBy === "user";
+              if (main === thread.id || (main === undefined && userStarted)) {
+                if (main === undefined) {
+                  yield* store.setMainThread({
+                    projectTimelineId: timeline,
+                    threadId: thread.id,
+                    recordedAt: yield* nowIso,
+                  });
+                }
+                return { role: "main" as const, timelineId: timeline };
+              }
+              const timelineId = `worker:${thread.id}`;
+              yield* store.forkTimeline({
+                source: timeline,
+                target: timelineId,
+                recordedAt: yield* nowIso,
+              });
+              return { role: "worker" as const, timelineId };
+            });
+        places.set(thread.id, place);
+        return place;
+      }),
+    );
+  };
+
   /** Where a session's compactions run and with which model: its project's text generation model. */
   const sessionOf = Effect.fn("Memory.sessionOf")(
     function* (threadId: ThreadId) {
       const thread = yield* projectionStore.findThread(threadId);
       if (thread === null)
         return yield* new MemoryError({ message: `Session ${threadId} does not exist.` });
+      const place = yield* placeOf(thread);
       const project = Option.getOrUndefined(
         yield* projects.get(thread.projectId, { includeDeleted: true }),
       );
@@ -309,6 +398,8 @@ const make = Effect.gen(function* () {
       );
       return {
         threadId,
+        role: place.role,
+        timelineId: place.timelineId,
         projectId: thread.projectId,
         projectName: project?.title ?? thread.title,
         cwd: thread.worktreePath ?? project?.workspaceRoot ?? serverConfig.cwd,
@@ -330,7 +421,8 @@ const make = Effect.gen(function* () {
       ),
   );
 
-  const ingest = Effect.fn("Memory.ingest")(function* (threadId: ThreadId) {
+  const ingest = Effect.fn("Memory.ingest")(function* (session: MemorySession) {
+    const threadId = session.threadId;
     const items = yield* store.pendingTurnItems(threadId);
     const settled = items.filter(isSettledTurnItem);
     if (settled.length === 0) return;
@@ -357,7 +449,7 @@ const make = Effect.gen(function* () {
     }
     yield* store.appendEntries({
       sessionId: threadId,
-      timelineId: timelineOf(threadId),
+      timelineId: session.timelineId,
       loggedAt: yield* nowIso,
       drafts: settled.flatMap((item) => entriesOfTurnItem(item, stored)),
     });
@@ -550,7 +642,7 @@ const make = Effect.gen(function* () {
     );
 
   const context = Effect.fn("Memory.context")(function* (session: MemorySession) {
-    const timelineId = timelineOf(session.threadId);
+    const timelineId = session.timelineId;
     const entries = yield* loadEntries(timelineId);
     const view = yield* viewState(timelineId, "view", entries.length);
     const nodes = yield* loadNodes(entries);
@@ -717,7 +809,7 @@ const make = Effect.gen(function* () {
     if (unread.length === 0) return;
     const nodes = yield* loadNodes(entries);
     const texts = lineTexts(entries, nodes);
-    const cview = yield* viewState(timelineOf(session.threadId), "cview", entries.length);
+    const cview = yield* viewState(session.timelineId, "cview", entries.length);
     const instructions = agentInstructions(session.projectName);
     yield* Effect.forEach(
       unread,
@@ -783,7 +875,7 @@ const make = Effect.gen(function* () {
     newMessageId: string | null,
   ) {
     const session = yield* sessionOf(threadId);
-    yield* ingest(session.threadId);
+    yield* ingest(session);
     const first = yield* context(session);
     const cview = yield* settleView(
       first.timelineId,
@@ -842,7 +934,7 @@ const make = Effect.gen(function* () {
       ...(pinsText === "" ? [] : [pinsText]),
       `## Meter\nview ${viewBytes} bytes, pins ${pinsBytes} bytes, recent window ${recentBytes} bytes`,
       `## Latest entries, word for word\n${recentText === "" ? "(none)" : recentText}`,
-      MAIN_SESSION_NOTE,
+      session.role === "worker" ? WORKER_NOTE : MAIN_SESSION_NOTE,
     ].join("\n\n");
     return { text, viewBytes, recentBytes } satisfies MemoryContext;
   });
@@ -948,12 +1040,10 @@ const make = Effect.gen(function* () {
 
   const pinMessage: Memory["Service"]["pinMessage"] = Effect.fn("Memory.pinMessage")(
     function* (input) {
+      const { timelineId } = yield* sessionOf(input.threadId);
       const itemId = yield* store.turnItemIdForMessage(input.threadId, input.messageId);
-      const seq =
-        itemId === undefined
-          ? undefined
-          : yield* store.positionOf(timelineOf(input.threadId), itemId);
-      const entries = yield* loadEntries(timelineOf(input.threadId));
+      const seq = itemId === undefined ? undefined : yield* store.positionOf(timelineId, itemId);
+      const entries = yield* loadEntries(timelineId);
       const entry = seq === undefined ? undefined : entries[seq];
       const thread = yield* projectionStore
         .findThread(input.threadId)
@@ -1214,7 +1304,7 @@ const make = Effect.gen(function* () {
       yield* usePins([pinId]);
       return `[${pin.id}] ${pin.title}${pin.removed ? " (removed by the user)" : ""}\n${pin.text}`;
     }
-    const timelineId = timelineOf(input.threadId);
+    const { timelineId } = yield* sessionOf(input.threadId);
     const entries = yield* loadEntries(timelineId);
     const line = yield* resolveLine(entries, timelineId, input.id);
     if (line.level === 0) {
@@ -1239,7 +1329,7 @@ const make = Effect.gen(function* () {
   }) {
     const words = input.query.split(/\s+/u).filter((word) => word !== "");
     if (words.length === 0) return "Give at least one word to search for.";
-    const timelineId = timelineOf(input.threadId);
+    const { timelineId } = yield* sessionOf(input.threadId);
     const positions = yield* store.searchTimeline({ timelineId, words, limit: SEARCH_LIMIT });
     if (positions.length === 0) return `No entry holds every word of "${input.query}".`;
     const entries = yield* loadEntries(timelineId);
@@ -1344,8 +1434,29 @@ const make = Effect.gen(function* () {
       : `Rebuilt ${rebuilt.join(", ")}.`;
   });
 
+  const note: Memory["Service"]["note"] = Effect.fn("Memory.note")(function* (input) {
+    const timelineId =
+      input.to.kind === "project"
+        ? projectTimelineId(input.to.projectId)
+        : (yield* sessionOf(input.to.threadId)).timelineId;
+    const sender = input.from === undefined ? "engine" : `session ${input.from}`;
+    yield* store.appendEntries({
+      sessionId: input.from ?? (input.to.kind === "session" ? input.to.threadId : "engine"),
+      timelineId,
+      loggedAt: yield* nowIso,
+      drafts: [{ sourceId: input.sourceId, kind: "user", text: `[${sender}] ${input.text}` }],
+    });
+    yield* scanNewEntries;
+  });
+
   return Memory.of({
-    ingest,
+    note,
+    roleOf: Effect.fn("Memory.roleOf")(function* (threadId: ThreadId) {
+      return (yield* sessionOf(threadId)).role;
+    }),
+    ingest: Effect.fn("Memory.ingest")(function* (threadId: ThreadId) {
+      yield* ingest(yield* sessionOf(threadId));
+    }),
     prepareTurn,
     zoom,
     search,

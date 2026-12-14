@@ -256,7 +256,8 @@ export function isLiveUserEntry(entry: {
     entry.kind === "user" &&
     entry.originalAt === null &&
     !entry.text.startsWith("[schedule]") &&
-    !entry.text.startsWith("[session ")
+    !entry.text.startsWith("[session ") &&
+    !entry.text.startsWith("[engine]")
   );
 }
 

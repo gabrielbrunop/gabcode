@@ -192,6 +192,25 @@ export class MemoryStore extends Context.Service<
       timelineId: string,
       sourceIdOrSeq: string | number,
     ) => Effect.Effect<number | undefined, MemoryStoreError>;
+    /** The thread whose turns write a project's timeline, once one is chosen. */
+    readonly mainThread: (
+      projectTimelineId: string,
+    ) => Effect.Effect<string | undefined, MemoryStoreError>;
+    readonly setMainThread: (input: {
+      readonly projectTimelineId: string;
+      readonly threadId: string;
+      readonly recordedAt: string;
+    }) => Effect.Effect<void, MemoryStoreError>;
+    /**
+     * Starts `target` as a copy of `source` as it is now: its entries, its views as they stood at
+     * that length, and a recent window that begins after them. Does nothing once `target` has
+     * started; returns where it branched off.
+     */
+    readonly forkTimeline: (input: {
+      readonly source: string;
+      readonly target: string;
+      readonly recordedAt: string;
+    }) => Effect.Effect<number, MemoryStoreError>;
     /** Positions of a timeline's entries whose text holds every word, newest first. */
     readonly searchTimeline: (input: {
       readonly timelineId: string;
@@ -623,7 +642,76 @@ const make = Effect.gen(function* () {
     );
   };
 
+  const mainThread: MemoryStore["Service"]["mainThread"] = (projectTimelineId) =>
+    sql<{ readonly payload: string }>`
+      SELECT payload_json AS payload
+      FROM gabcode_memory_records
+      WHERE timeline_id = ${projectTimelineId} AND kind = 'main'
+      ORDER BY record_seq DESC
+      LIMIT 1
+    `.pipe(
+      Effect.map((rows) =>
+        rows[0] === undefined
+          ? undefined
+          : (JSON.parse(rows[0].payload) as { threadId: string }).threadId,
+      ),
+      Effect.mapError(sqlError("MemoryStore.mainThread")),
+    );
+
+  const setMainThread: MemoryStore["Service"]["setMainThread"] = (input) =>
+    sql`
+      INSERT INTO gabcode_memory_records (kind, timeline_id, payload_json, recorded_at)
+      VALUES ('main', ${input.projectTimelineId}, ${encodeJson({ threadId: input.threadId })}, ${input.recordedAt})
+    `.pipe(Effect.asVoid, Effect.mapError(sqlError("MemoryStore.setMainThread")));
+
+  const forkTimeline: MemoryStore["Service"]["forkTimeline"] = (input) =>
+    sql
+      .withTransaction(
+        Effect.gen(function* () {
+          const [started] = yield* sql<{ readonly at: number }>`
+            SELECT json_extract(payload_json, '$.at') AS at
+            FROM gabcode_memory_records
+            WHERE timeline_id = ${input.target} AND kind = 'fork'
+            LIMIT 1
+          `;
+          if (started !== undefined) return started.at;
+          const counted = yield* sql<{ readonly count: number }>`
+            SELECT COUNT(*) AS count FROM gabcode_memory_timeline_entries
+            WHERE timeline_id = ${input.source}
+          `;
+          const count = counted[0]?.count ?? 0;
+          yield* sql`
+            INSERT INTO gabcode_memory_timeline_entries (timeline_id, position, entry_seq)
+            SELECT ${input.target}, position, entry_seq
+            FROM gabcode_memory_timeline_entries
+            WHERE timeline_id = ${input.source}
+            ORDER BY position ASC
+          `;
+          // A step recorded at a later length would fold entries the copy does not hold.
+          yield* sql`
+            INSERT INTO gabcode_memory_records (kind, timeline_id, payload_json, recorded_at)
+            SELECT kind, ${input.target}, payload_json, recorded_at
+            FROM gabcode_memory_records
+            WHERE timeline_id = ${input.source}
+              AND kind IN ('view', 'cview')
+              AND json_extract(payload_json, '$.count') <= ${count}
+            ORDER BY record_seq ASC
+          `;
+          yield* sql`
+            INSERT INTO gabcode_memory_records (kind, timeline_id, payload_json, recorded_at)
+            VALUES
+              ('fork', ${input.target}, ${encodeJson({ source: input.source, at: count })}, ${input.recordedAt}),
+              ('recent', ${input.target}, ${encodeJson({ start: count })}, ${input.recordedAt})
+          `;
+          return count;
+        }),
+      )
+      .pipe(Effect.mapError(sqlError("MemoryStore.forkTimeline")));
+
   return MemoryStore.of({
+    mainThread,
+    setMainThread,
+    forkTimeline,
     recentStart,
     moveRecentStart,
     turnItemIdForMessage,

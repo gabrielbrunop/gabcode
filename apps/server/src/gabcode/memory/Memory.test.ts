@@ -96,28 +96,47 @@ const reply = (id: string, text: string): OrchestrationV2TurnItem => ({
   streaming: false,
 });
 
-const insertItems = (items: ReadonlyArray<OrchestrationV2TurnItem>) =>
+const insertItems = (
+  items: ReadonlyArray<OrchestrationV2TurnItem>,
+  thread: OrchestrationV2AppThread = memoryThread,
+) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const projections = yield* ProjectionStore.ProjectionStoreV2;
-    if ((yield* projections.findThread(threadId)) === null) {
+    if ((yield* projections.findThread(thread.id)) === null) {
       yield* projections.apply({
-        id: EventId.make("event-memory-thread"),
+        id: EventId.make(`event-${thread.id}`),
         type: "thread.created",
-        threadId,
-        occurredAt: memoryThread.createdAt,
-        payload: memoryThread,
+        threadId: thread.id,
+        occurredAt: thread.createdAt,
+        payload: thread,
       });
     }
     for (const item of items) {
+      const own = { ...item, threadId: thread.id } as OrchestrationV2TurnItem;
       yield* sql`
         INSERT INTO orchestration_v2_projection_turn_items
           (turn_item_id, thread_id, ordinal, type, status, updated_at, payload_json)
-        VALUES (${item.id}, ${threadId}, ${item.ordinal}, ${item.type}, ${item.status},
-          '2026-12-13T12:00:00.000Z', ${JSON.stringify(encodeItem(item))})
+        VALUES (${own.id}, ${thread.id}, ${own.ordinal}, ${own.type}, ${own.status},
+          '2026-12-13T12:00:00.000Z', ${JSON.stringify(encodeItem(own))})
       `;
     }
   });
+
+/** Another thread of the memory thread's project. */
+const otherThread = (id: string, fields: Partial<OrchestrationV2AppThread> = {}) => {
+  const other = ThreadId.make(id);
+  return {
+    ...memoryThread,
+    id: other,
+    title: id,
+    lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: other },
+    ...fields,
+  } satisfies OrchestrationV2AppThread;
+};
+
+const latest = (text: string) => text.split("## Latest entries, word for word")[1]!;
+const viewOf = (text: string) => text.split("## Memory view")[1]!.split("## Meter")[0]!;
 
 /** A compactor that names what it summarized, so tests can see which line came from where. */
 const compactorCalls: Array<string> = [];
@@ -218,6 +237,61 @@ describe("Memory", () => {
       const { pins } = yield* memory.pins;
       assert.strictEqual(pins[0]?.state, "removed");
       assert.deepStrictEqual(yield* memory.secrets, []);
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("gives a worker the project's memory up to its start, and keeps them apart after", () =>
+    Effect.gen(function* () {
+      const memory = yield* Memory.Memory;
+      yield* insertItems([userMessage("m1", "Plan: rewrite the parser."), reply("m2", "Agreed.")]);
+      yield* memory.ingest(threadId);
+
+      const worker = otherThread("thread-worker", {
+        createdBy: "agent",
+        creationSource: "mcp",
+        lineage: {
+          parentThreadId: threadId,
+          relationshipToParent: "subagent",
+          rootThreadId: threadId,
+        },
+      });
+      yield* insertItems([userMessage("w1", "Task: rewrite the lexer.")], worker);
+      const started = yield* memory.prepareTurn(worker.id, "message-w1");
+      assert.include(viewOf(started.text), "Plan: rewrite the parser.");
+      assert.notInclude(latest(started.text), "Plan: rewrite the parser.");
+      assert.include(started.text, "You are a worker of this project");
+
+      yield* insertItems([reply("w2", "Lexer done.")], worker);
+      yield* insertItems([userMessage("m3", "Also think about errors.")]);
+      const later = yield* memory.prepareTurn(worker.id, null);
+      assert.include(later.text, "Lexer done.");
+      assert.notInclude(later.text, "Also think about errors.");
+      const main = yield* memory.prepareTurn(threadId, null);
+      assert.include(main.text, "Also think about errors.");
+      assert.notInclude(main.text, "Lexer done.");
+      assert.include(main.text, "You are the project's main session");
+
+      // Once a project has its main thread, another thread the user starts there is a worker.
+      const second = otherThread("thread-second");
+      yield* insertItems([userMessage("s1", "Fix the docs.")], second);
+      const secondTurn = yield* memory.prepareTurn(second.id, "message-s1");
+      assert.include(secondTurn.text, "You are a worker of this project");
+      assert.include(viewOf(secondTurn.text), "Also think about errors.");
+
+      // A report joins the project's memory without a turn; the worker's own memory, forked
+      // before it, does not get it.
+      assert.strictEqual(yield* memory.roleOf(second.id), "worker");
+      assert.strictEqual(yield* memory.roleOf(threadId), "main");
+      yield* memory.note({
+        to: { kind: "project", projectId: memoryThread.projectId },
+        from: second.id,
+        sourceId: "gabcode:report:test",
+        text: 'report from worker "docs": the docs are fixed.',
+      });
+      const afterReport = yield* memory.prepareTurn(threadId, null);
+      assert.include(afterReport.text, `[session ${second.id}] report from worker`);
+      const workerAfter = yield* memory.prepareTurn(second.id, null);
+      assert.notInclude(workerAfter.text, "the docs are fixed.");
     }).pipe(Effect.provide(layer)),
   );
 

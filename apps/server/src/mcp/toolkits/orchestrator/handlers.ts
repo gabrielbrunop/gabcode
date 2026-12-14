@@ -1,7 +1,9 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import { OrchestratorToolkit } from "./tools.ts";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 
+import * as Memory from "../../../gabcode/memory/Memory.ts";
 import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
 import * as PeerLinkRequests from "../../../peer/PeerLinkRequests.ts";
 import * as PeerLinks from "../../../peer/PeerLinks.ts";
@@ -38,6 +40,20 @@ const handlers = {
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+      // Workers are started from the project's main session, never by another worker (DESIGN 4.3).
+      const memory = yield* Effect.serviceOption(Memory.Memory);
+      if (scope.thread !== undefined && Option.isSome(memory)) {
+        const role = yield* memory.value
+          .roleOf(scope.thread.threadId)
+          .pipe(Effect.orElseSucceed(() => "own" as const));
+        if (role === "worker") {
+          return yield* new OrchestratorMcpFailure({
+            code: "invalid_request",
+            message:
+              "A worker does not start workers. Do the work yourself, or say in worker_report what should run separately.",
+          });
+        }
+      }
       return yield* service.delegateTask(scope, input);
     }),
   ),

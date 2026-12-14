@@ -17,6 +17,7 @@ import {
 import { threadIssueKeysEqual } from "@t3tools/contracts";
 import { canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-definitions/registry";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
+import * as Memory from "../gabcode/memory/Memory.ts";
 import {
   normalizeThreadPullRequestKey,
   visibleThreadPullRequests,
@@ -1595,6 +1596,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   const taskFolderStore = yield* TaskFolderStore.TaskFolderStore;
   const worktreeSetupTracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
   const projectionStore = yield* ProjectionStoreV2;
+  const memory = yield* Memory.Memory;
+  // Messages that joined a main session's memory instead of starting a run: done, with no events.
+  const notedMessages = new Set<CommandId>();
   const effectOutbox = yield* EffectOutbox.EffectOutboxV2;
   const nextTurnItemOrdinal = (
     projection: Pick<OrchestrationV2ThreadProjection, "thread"> &
@@ -6753,6 +6757,32 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
   ) {
     yield* ensureWithinTurnInputLimit(command, command.text);
+    // Only the user's messages start a main session's turns (DESIGN 4.2): anything else sent to
+    // it, from a worker, another session, a schedule or a background notice, joins its memory.
+    // A continuation of one of the user's own turns is that turn, so it goes on.
+    if (
+      command.createdBy !== "user" &&
+      command.restartContinuationOfRunId === undefined &&
+      command.usageLimitContinuationOfRunId === undefined &&
+      command.manualContinuationOfRunId === undefined &&
+      command.steerFollowUpOfRunId === undefined &&
+      (yield* memory.roleOf(command.threadId).pipe(Effect.orElseSucceed(() => "own" as const))) ===
+        "main"
+    ) {
+      yield* memory
+        .note({
+          to: { kind: "session", threadId: command.threadId },
+          from: command.senderThreadId,
+          sourceId: `message:${command.messageId}`,
+          text:
+            command.notification === undefined
+              ? command.text
+              : `${command.notification.summary}\n${command.text}`,
+        })
+        .pipe(mapDispatchError(command));
+      notedMessages.add(command.commandId);
+      return;
+    }
     const keepRunIds = [
       command.manualContinuationOfRunId,
       command.restartContinuationOfRunId,
@@ -14006,7 +14036,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       };
     }
     const cohort = input.parentRun?.delegatedCompletion;
+    // A worker's result reaches a project's main session through memory (worker_report), never
+    // as a turn of its own (DESIGN 4.2).
+    const parentIsMain =
+      (yield* memory
+        .roleOf(input.parentProjection.thread.id)
+        .pipe(Effect.orElseSucceed(() => "own" as const))) === "main";
     if (
+      parentIsMain ||
       input.parentRun === undefined ||
       input.parentProjection.thread.archivedAt !== null ||
       input.parentProjection.thread.deletedAt !== null ||
@@ -15726,6 +15763,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       Effect.filterOrFail(
         (planned) =>
           planned.events.length > 0 ||
+          notedMessages.delete(command.commandId) ||
           // A pending restart may already have a stop marker from another command.
           pendingRestartStop !== undefined ||
           isUnobservedAcknowledgement(command) ||
@@ -16963,6 +17001,7 @@ export const layer: Layer.Layer<
   | CheckpointServiceV2
   | FileSystem.FileSystem
   | Path.Path
+  | Memory.Memory
   | CommandPolicyV2
   | CommandReceiptStoreV2
   | EffectOutbox.EffectOutboxV2

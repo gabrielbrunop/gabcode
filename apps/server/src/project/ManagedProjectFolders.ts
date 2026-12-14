@@ -69,7 +69,7 @@ export class ScratchProjectError extends Schema.TaggedError<ScratchProjectError>
 }
 
 /** Where No project threads keep their folders, whether or not this T3 home allows them. */
-export const scratchFolderRoot = (baseDir: string, path: Path.Path) =>
+export const scratchFolderRoot = (baseDir: string, path: Pick<Path.Path, "resolve">) =>
   path.resolve(baseDir, "scratch");
 
 export type ScratchError = ScratchUnavailableError | ScratchFolderError | ScratchProjectError;
