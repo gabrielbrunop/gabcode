@@ -28,6 +28,11 @@ const MemoryZoomTool = Tool.make("memory_zoom", {
   parameters: Schema.Struct({
     id: LineId,
     page: Schema.optional(Schema.Int.annotate({ description: "Page of a long entry, from 1." })),
+    project: Schema.optional(
+      Schema.String.annotate({
+        description: "Another project's name, to read its memory instead.",
+      }),
+    ),
   }),
   success: Schema.Struct({ text: Schema.String }),
 })
@@ -44,6 +49,11 @@ const MemorySearchTool = Tool.make("memory_search", {
     "Find where entries holding every given word are in the memory tree: each match's id, date and the path of lines from its view line down to it. Zoom along the path to read it.",
   parameters: Schema.Struct({
     query: Schema.String.annotate({ description: "Words that must all appear in the entry." }),
+    project: Schema.optional(
+      Schema.String.annotate({
+        description: "Another project's name, to read its memory instead.",
+      }),
+    ),
   }),
   success: Schema.Struct({ text: Schema.String }),
 })

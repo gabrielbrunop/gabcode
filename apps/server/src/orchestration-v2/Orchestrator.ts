@@ -113,6 +113,7 @@ import {
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FiberMap from "effect/FiberMap";
@@ -946,6 +947,9 @@ function isLiveRun(run: OrchestrationV2Run): boolean {
   return run.status === "preparing" || run.status === "starting" || run.status === "running";
 }
 
+const SENDS_PER_MINUTE = 20;
+const UNREAD_LIMIT = 20;
+
 function hasLiveRun(projection: Pick<OrchestrationV2ThreadProjection, "runs">): boolean {
   return projection.runs.some(isLiveRun);
 }
@@ -1599,6 +1603,83 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   const memory = yield* Memory.Memory;
   // Messages that joined a main session's memory instead of starting a run: done, with no events.
   const notedMessages = new Set<CommandId>();
+  // What each session sent other sessions in the last minute, for throttling (DESIGN 4.7).
+  const sessionSends = new Map<
+    ThreadId,
+    Array<{ readonly target: ThreadId; readonly text: string; readonly at: number }>
+  >();
+
+  /**
+   * Messages between sessions (DESIGN 4.7): an identical repeat within a minute is dropped, a
+   * sender gets `SENDS_PER_MINUTE` messages a minute, a session holds at most `UNREAD_LIMIT`
+   * queued messages from others, and a turn started by another session's message may answer
+   * only that session, so two agents never keep each other going without the user.
+   */
+  const checkSessionMessage = Effect.fn("Orchestrator.checkSessionMessage")(function* (
+    command: Extract<OrchestrationV2ServerCommand, { readonly type: "message.dispatch" }>,
+  ) {
+    const sender = command.senderThreadId;
+    if (
+      sender === undefined ||
+      command.createdBy === "user" ||
+      command.restartContinuationOfRunId !== undefined ||
+      command.usageLimitContinuationOfRunId !== undefined ||
+      command.manualContinuationOfRunId !== undefined ||
+      command.steerFollowUpOfRunId !== undefined
+    )
+      return "send" as const;
+    const now = yield* Clock.currentTimeMillis;
+    const recent = (sessionSends.get(sender) ?? []).filter((sent) => now - sent.at < 60_000);
+    sessionSends.set(sender, recent);
+    if (recent.some((sent) => sent.target === command.threadId && sent.text === command.text))
+      return "drop" as const;
+    const refuse = (reason: string) =>
+      Effect.fail(
+        new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: reason,
+        }),
+      );
+    if (recent.length >= SENDS_PER_MINUTE)
+      return yield* refuse(
+        `This session sent ${SENDS_PER_MINUTE} messages in the last minute; wait before sending more.`,
+      );
+    // A session that has no projection yet, such as a task being created, has no runs to check.
+    const { runs } = yield* projectionStore
+      .getThreadRecords(sender, ["runs"])
+      .pipe(Effect.orElseSucceed(() => ({ runs: [] as ReadonlyArray<OrchestrationV2Run> })));
+    const live = runs.filter(isLiveRun).at(-1);
+    if (live !== undefined) {
+      const { messages } = yield* projectionStore
+        .getThreadRecords(sender, ["messages"], { messageIds: [live.userMessageId] })
+        .pipe(Effect.orElseSucceed(() => ({ messages: [] as const })));
+      const trigger = messages[0];
+      if (
+        trigger !== undefined &&
+        trigger.createdBy !== "user" &&
+        trigger.senderThreadId !== undefined &&
+        trigger.senderThreadId !== command.threadId &&
+        // A main session acts for the user, so the work it hands a worker is the user's.
+        (yield* memory
+          .roleOf(trigger.senderThreadId)
+          .pipe(Effect.orElseSucceed(() => "own" as const))) !== "main"
+      ) {
+        return yield* refuse(
+          `This turn was started by a message from session ${trigger.senderThreadId}, so it may send messages only to that session. The user's next message lifts this.`,
+        );
+      }
+    }
+    const target = yield* projectionStore
+      .getThreadRecords(command.threadId, ["runs"])
+      .pipe(Effect.orElseSucceed(() => ({ runs: [] as ReadonlyArray<OrchestrationV2Run> })));
+    if (target.runs.filter((run) => run.status === "queued").length >= UNREAD_LIMIT)
+      return yield* refuse(
+        `Session ${command.threadId} already has ${UNREAD_LIMIT} unread messages queued; wait for it to read them.`,
+      );
+    recent.push({ target: command.threadId, text: command.text, at: now });
+    return "send" as const;
+  });
   const effectOutbox = yield* EffectOutbox.EffectOutboxV2;
   const nextTurnItemOrdinal = (
     projection: Pick<OrchestrationV2ThreadProjection, "thread"> &
@@ -6757,6 +6838,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
   ) {
     yield* ensureWithinTurnInputLimit(command, command.text);
+    if ((yield* checkSessionMessage(command)) === "drop") {
+      notedMessages.add(command.commandId);
+      return;
+    }
     // Only the user's messages start a main session's turns (DESIGN 4.2): anything else sent to
     // it, from a worker, another session, a schedule or a background notice, joins its memory.
     // A continuation of one of the user's own turns is that turn, so it goes on.

@@ -170,15 +170,27 @@ export class Memory extends Context.Service<
       threadId: ThreadId,
       newMessageId: string | null,
     ) => Effect.Effect<MemoryContext, MemoryStoreError | MemoryError>;
+    /** A line of the caller's memory, or of another project's when `project` names one. */
     readonly zoom: (input: {
       readonly threadId: ThreadId;
       readonly id: string;
       readonly page?: number | undefined;
+      readonly project?: string | undefined;
     }) => Effect.Effect<string, MemoryStoreError | MemoryError>;
     readonly search: (input: {
       readonly threadId: ThreadId;
       readonly query: string;
+      readonly project?: string | undefined;
     }) => Effect.Effect<string, MemoryStoreError | MemoryError>;
+    /** A project by its name, with its main session when it has one (DESIGN 4.7). */
+    readonly projectNamed: (name: string) => Effect.Effect<
+      {
+        readonly projectId: string;
+        readonly title: string;
+        readonly mainThreadId: string | undefined;
+      },
+      MemoryStoreError | MemoryError
+    >;
     readonly date: (seq: number) => Effect.Effect<string, MemoryStoreError | MemoryError>;
     readonly rebuild: (input: {
       readonly threadId: ThreadId;
@@ -1326,10 +1338,42 @@ const make = Effect.gen(function* () {
     Effect.forkDetach,
   );
 
+  const projectNamed: Memory["Service"]["projectNamed"] = Effect.fn("Memory.projectNamed")(
+    function* (name) {
+      const all = yield* projects
+        .list()
+        .pipe(Effect.mapError((cause) => new MemoryError({ message: String(cause) })));
+      const wanted = name.trim().toLowerCase();
+      const project = all.find((candidate) => candidate.title.toLowerCase() === wanted);
+      if (project === undefined) {
+        return yield* new MemoryError({
+          message: `There is no project named "${name}". Projects: ${all.map((candidate) => candidate.title).join(", ")}.`,
+        });
+      }
+      return {
+        projectId: project.projectId,
+        title: project.title,
+        mainThreadId: yield* store.mainThread(projectTimelineId(project.projectId)),
+      };
+    },
+  );
+
+  // Another project's memory is read on purpose, by name, and never copied (DESIGN 4.7).
+  const timelineToRead = Effect.fn("Memory.timelineToRead")(function* (
+    threadId: ThreadId,
+    project: string | undefined,
+  ) {
+    if (project === undefined || project.trim() === "")
+      return (yield* sessionOf(threadId)).timelineId;
+    const named = yield* projectNamed(project);
+    return yield* store.currentBranch(projectTimelineId(named.projectId));
+  });
+
   const zoom = Effect.fn("Memory.zoom")(function* (input: {
     readonly threadId: ThreadId;
     readonly id: string;
     readonly page?: number | undefined;
+    readonly project?: string | undefined;
   }) {
     const pinId = /^p\d+$/u.exec(input.id.trim())?.[0];
     if (pinId !== undefined) {
@@ -1339,7 +1383,7 @@ const make = Effect.gen(function* () {
       yield* usePins([pinId]);
       return `[${pin.id}] ${pin.title}${pin.removed ? " (removed by the user)" : ""}\n${pin.text}`;
     }
-    const { timelineId } = yield* sessionOf(input.threadId);
+    const timelineId = yield* timelineToRead(input.threadId, input.project);
     const entries = yield* loadEntries(timelineId);
     const line = yield* resolveLine(entries, timelineId, input.id);
     if (line.level === 0) {
@@ -1361,10 +1405,11 @@ const make = Effect.gen(function* () {
   const search = Effect.fn("Memory.search")(function* (input: {
     readonly threadId: ThreadId;
     readonly query: string;
+    readonly project?: string | undefined;
   }) {
     const words = input.query.split(/\s+/u).filter((word) => word !== "");
     if (words.length === 0) return "Give at least one word to search for.";
-    const { timelineId } = yield* sessionOf(input.threadId);
+    const timelineId = yield* timelineToRead(input.threadId, input.project);
     const positions = yield* store.searchTimeline({ timelineId, words, limit: SEARCH_LIMIT });
     if (positions.length === 0) return `No entry holds every word of "${input.query}".`;
     const entries = yield* loadEntries(timelineId);
@@ -1501,6 +1546,7 @@ const make = Effect.gen(function* () {
   });
 
   return Memory.of({
+    projectNamed,
     rewound,
     note,
     roleOf: Effect.fn("Memory.roleOf")(function* (threadId: ThreadId) {

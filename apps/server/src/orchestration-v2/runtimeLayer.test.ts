@@ -3508,6 +3508,42 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       return { send, runFor, end, startedRunIds, releasedAfter, awaitHeld };
     });
 
+  it.effect("limits messages between sessions: loops, repeats and unread queues (DESIGN 4.7)", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const asker = ThreadId.make("runtime-layer-loop-asker");
+      const helper = ThreadId.make("runtime-layer-loop-helper");
+      const bystander = ThreadId.make("runtime-layer-loop-bystander");
+      yield* queueTestThread(helper);
+      yield* queueTestThread(asker);
+      yield* queueTestThread(bystander);
+      const tell = (from: ThreadId, to: ThreadId, key: string, text = key) =>
+        orchestrator.dispatch({
+          type: "message.dispatch",
+          createdBy: "agent",
+          creationSource: "mcp",
+          senderThreadId: from,
+          commandId: CommandId.make(`loop:${key}`),
+          threadId: to,
+          messageId: MessageId.make(`loop:${key}`),
+          text,
+          attachments: [],
+          modelSelection,
+          dispatchMode: { type: "start_immediately" },
+        });
+      // The asker's message starts a turn in the helper.
+      yield* tell(asker, helper, "question", "What is the plan?");
+      // That turn may answer the asker, but may not draw a third session in.
+      yield* tell(helper, asker, "answer");
+      const refused = yield* tell(helper, bystander, "forward").pipe(Effect.flip);
+      assert.include(String(refused.cause), "may send messages only to that session");
+      // The same text to the same session within a minute is dropped, not sent twice.
+      const before = (yield* orchestrator.getThreadProjection(asker)).messages.length;
+      yield* tell(helper, asker, "answer-again", "answer");
+      assert.strictEqual((yield* orchestrator.getThreadProjection(asker)).messages.length, before);
+    }),
+  );
+
   it.effect("keeps held agent messages while the thread's worktree setup is unresolved", () =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;

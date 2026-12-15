@@ -33,16 +33,16 @@ const run = <E extends { readonly _tag: string; readonly message?: string }, R>(
   );
 
 export const layer = McpToolAccess.toLayer(MemoryToolkit, {
-  memory_zoom: McpToolAccess.readsAsCaller(({ id, page }) =>
+  memory_zoom: McpToolAccess.readsAsCaller(({ id, page, project }) =>
     Effect.gen(function* () {
       const memory = yield* Memory.Memory;
-      return yield* run(memory.zoom({ threadId: yield* callerThread, id, page }));
+      return yield* run(memory.zoom({ threadId: yield* callerThread, id, page, project }));
     }),
   ),
-  memory_search: McpToolAccess.readsAsCaller(({ query }) =>
+  memory_search: McpToolAccess.readsAsCaller(({ query, project }) =>
     Effect.gen(function* () {
       const memory = yield* Memory.Memory;
-      return yield* run(memory.search({ threadId: yield* callerThread, query }));
+      return yield* run(memory.search({ threadId: yield* callerThread, query, project }));
     }),
   ),
   memory_date: McpToolAccess.readsAsCaller(({ id }) =>

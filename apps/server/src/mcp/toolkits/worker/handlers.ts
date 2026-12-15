@@ -1,4 +1,7 @@
-import { OrchestratorMcpFailure, ThreadId } from "@t3tools/contracts";
+import { CommandId, MessageId, OrchestratorMcpFailure, ThreadId } from "@t3tools/contracts";
+import * as Clock from "effect/Clock";
+import * as Option from "effect/Option";
+import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Effect from "effect/Effect";
 
 import * as Memory from "../../../gabcode/memory/Memory.ts";
@@ -37,6 +40,60 @@ const requireMain = Effect.gen(function* () {
 });
 
 export const layer = McpToolAccess.toLayer(WorkerToolkit, {
+  session_tell: McpToolAccess.actsAsCaller(({ to, text }) =>
+    Effect.gen(function* () {
+      const memory = yield* Memory.Memory;
+      const threads = yield* ThreadManagementService.ThreadManagementService;
+      const from = yield* callerThread;
+      const project = yield* memory.projectNamed(to).pipe(Effect.option);
+      const key = `${from}:${yield* Clock.currentTimeMillis}`;
+      if (Option.isSome(project) && project.value.mainThreadId === undefined) {
+        // A project nobody has talked in yet has no main session; the message joins its memory.
+        yield* memory.note({
+          to: { kind: "project", projectId: project.value.projectId },
+          from,
+          sourceId: `gabcode:tell:${key}`,
+          text,
+        });
+        return { text: `Added to project ${project.value.title}'s memory.` };
+      }
+      const threadId = ThreadId.make(
+        Option.isSome(project) ? project.value.mainThreadId! : to.trim(),
+      );
+      yield* threads
+        .dispatch({
+          type: "message.dispatch",
+          commandId: CommandId.make(`gabcode:tell:${key}`),
+          threadId,
+          messageId: MessageId.make(`gabcode:tell:${key}`),
+          text,
+          attachments: [],
+          senderThreadId: from,
+          createdBy: "agent",
+          creationSource: "mcp",
+          deliveryIntent: "auto",
+          dispatchMode: { type: "queue_after_active" },
+        })
+        .pipe(
+          Effect.mapError(
+            (error) =>
+              new OrchestratorMcpFailure({
+                code: "invalid_request",
+                message: `Could not send to ${to}: ${"message" in error ? String(error.message) : String(error)}`,
+              }),
+          ),
+        );
+      return {
+        text: Option.isSome(project)
+          ? `Sent to project ${project.value.title}'s main session.`
+          : `Sent to session ${threadId}.`,
+      };
+    }).pipe(
+      Effect.mapError((error) =>
+        error._tag === "OrchestratorMcpFailure" ? error : toFailure(error),
+      ),
+    ),
+  ),
   worker_worktree_remove: McpToolAccess.actsAsCaller(({ threadId, discard }) =>
     Effect.gen(function* () {
       const workers = yield* Workers.Workers;
