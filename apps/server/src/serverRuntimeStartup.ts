@@ -21,6 +21,7 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
@@ -47,6 +48,7 @@ import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import { VcsAutomaticFetchInterval } from "./vcs/VcsAutomaticFetchInterval.ts";
 import { remoteRefreshFailureDelay } from "./vcs/VcsStatusBroadcaster.ts";
+import * as Memory from "./gabcode/memory/Memory.ts";
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
 import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
@@ -369,6 +371,20 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
               }).pipe(Effect.as(undefined)),
           }),
         );
+      if (launched !== undefined) {
+        // GabCode: the thread the app opens for the user is where they talk, so it is the
+        // project's main session, though the server created it.
+        const memory = yield* Effect.serviceOption(Memory.Memory);
+        if (Option.isSome(memory)) {
+          yield* memory.value.adoptAsMain(launched.threadId).pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("Could not make the bootstrap thread the main session", {
+                cause,
+              }),
+            ),
+          );
+        }
+      }
       bootstrapProjectId = project.id;
       bootstrapThreadId = launched?.threadId;
       bootstrapThreadCreated = launched !== undefined;

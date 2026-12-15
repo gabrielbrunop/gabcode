@@ -174,6 +174,26 @@ const layer = Memory.layer.pipe(
 );
 
 describe("Memory", () => {
+  it.effect("makes the thread the server opens for the user the main session, once", () =>
+    Effect.gen(function* () {
+      const memory = yield* Memory.Memory;
+      // The server creates it, so it is not the user's by its record alone.
+      const opened = otherThread("thread-opened", {
+        createdBy: "system",
+        creationSource: "server",
+      });
+      yield* insertItems([userMessage("o1", "Hello.")], opened);
+      yield* memory.adoptAsMain(opened.id);
+      assert.strictEqual(yield* memory.roleOf(opened.id), "main");
+
+      // A project keeps one main session: adopting another changes nothing.
+      const later = otherThread("thread-later", { createdBy: "system", creationSource: "server" });
+      yield* insertItems([userMessage("l1", "Hi.")], later);
+      yield* memory.adoptAsMain(later.id);
+      assert.strictEqual(yield* memory.roleOf(later.id), "worker");
+      assert.strictEqual(yield* memory.roleOf(opened.id), "main");
+    }).pipe(Effect.provide(layer)),
+  );
   it.effect("logs a session's turns and shows them in the view and the recent window", () =>
     Effect.gen(function* () {
       const memory = yield* Memory.Memory;

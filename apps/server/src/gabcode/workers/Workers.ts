@@ -582,16 +582,31 @@ const make = Effect.gen(function* () {
     );
   });
 
+  /** DESIGN 3.1: the user's message is logged as its turn starts, the agent's steps as it ends. */
+  const logTurn = (threadId: ThreadId) =>
+    memory
+      .ingest(threadId)
+      .pipe(
+        Effect.catchCause((cause) =>
+          Effect.logWarning("logging a turn to memory failed", { threadId, cause }),
+        ),
+      );
+
   const handle: Workers["Service"]["handle"] = (event) =>
-    (event.type !== "run.updated"
-      ? Effect.void
-      : TERMINAL.includes(event.payload.status)
-        ? onRunEnded(event.payload)
-        : event.payload.status === "running"
-          ? onRunStarted(event.payload)
-          : event.payload.status === "rolled_back"
-            ? memory.rewound(event.threadId)
-            : Effect.void
+    (event.type === "thread.archived" ||
+    event.type === "thread.unarchived" ||
+    event.type === "thread.deleted"
+      ? // The list leaves out archived threads, so a cleared worker leaves the panel.
+        PubSub.publish(changes, undefined)
+      : event.type !== "run.updated"
+        ? Effect.void
+        : TERMINAL.includes(event.payload.status)
+          ? Effect.andThen(logTurn(event.threadId), onRunEnded(event.payload))
+          : event.payload.status === "running"
+            ? Effect.andThen(logTurn(event.threadId), onRunStarted(event.payload))
+            : event.payload.status === "rolled_back"
+              ? memory.rewound(event.threadId)
+              : Effect.void
     ).pipe(
       Effect.catchCause((cause) =>
         Effect.logWarning("a worker's run reaction failed", { threadId: event.threadId, cause }),

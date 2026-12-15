@@ -288,6 +288,13 @@ export class Memory extends Context.Service<
      * without them, and the old branch stays readable (DESIGN 4.8).
      */
     readonly rewound: (threadId: ThreadId) => Effect.Effect<void, MemoryStoreError | MemoryError>;
+    /**
+     * Makes a thread its project's main session when the project has none and the thread has no
+     * role yet: for the thread the server opens for the user, which it creates itself.
+     */
+    readonly adoptAsMain: (
+      threadId: ThreadId,
+    ) => Effect.Effect<void, MemoryStoreError | MemoryError>;
     /** What a session is to its project, deciding it on first use. */
     readonly roleOf: (
       threadId: ThreadId,
@@ -1811,6 +1818,24 @@ const make = Effect.gen(function* () {
     suggestImportedPin,
     summarizeImported,
     importedCounts,
+    adoptAsMain: Effect.fn("Memory.adoptAsMain")(function* (threadId: ThreadId) {
+      yield* placeLock.withPermits(1)(
+        Effect.gen(function* () {
+          if (places.has(threadId)) return;
+          const thread = yield* projectionStore
+            .findThread(threadId)
+            .pipe(Effect.mapError((cause) => new MemoryError({ message: cause.message })));
+          if (thread === null) return;
+          const timeline = projectTimelineId(thread.projectId);
+          if ((yield* store.mainThread(timeline)) !== undefined) return;
+          yield* store.setMainThread({
+            projectTimelineId: timeline,
+            threadId,
+            recordedAt: yield* nowIso,
+          });
+        }),
+      );
+    }),
     roleOf: Effect.fn("Memory.roleOf")(function* (threadId: ThreadId) {
       return (yield* sessionOf(threadId)).role;
     }),
