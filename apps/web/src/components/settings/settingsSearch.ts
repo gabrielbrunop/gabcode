@@ -462,7 +462,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "environment-identification",
     title: msg("Environment identification"),
     to: "/settings/appearance",
-    searchTerms: [msg("dev nightly latest channel artwork pill label hide none")],
+    searchTerms: [msg("dev nightly latest channel pill label hide none")],
   },
   {
     id: "interface-font",
@@ -1384,7 +1384,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "pull-request-links-open-in-app",
-    title: msg("Open pull requests in T3 Code"),
+    title: msg("Open pull requests in GabCode"),
     to: "/settings/diffs",
     searchTerms: [
       `pr commit links ${SOURCE_CONTROL_HOST_LABELS} browser external click default pull request view panel`,

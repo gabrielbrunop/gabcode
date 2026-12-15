@@ -152,6 +152,18 @@ describe("ClientSettings quit confirmation", () => {
   });
 });
 
+describe("ClientSettings environment identification", () => {
+  it.each(["artwork", "nightly-artwork", "dev-artwork"])(
+    "reads the removed %s mode as the version pill",
+    (legacyValue) => {
+      const settings = decodeClientSettings({ environmentIdentificationMode: legacyValue });
+
+      expect(settings.environmentIdentificationMode).toBe("pill");
+      expect(encodeClientSettings(settings).environmentIdentificationMode).toBe("pill");
+    },
+  );
+});
+
 describe("provider enabled defaults", () => {
   it("resolves instance enabled state with explicit false winning", () => {
     const cursor = ProviderDriverKind.make("cursor");

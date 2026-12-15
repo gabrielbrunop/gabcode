@@ -71,6 +71,7 @@ vi.mock("../state/entities", () => ({
     runtime: null,
     latestRun: state.latestRun,
   }),
+  readProject: () => ({ id: "project", environmentId: "secondary", mainThreadId: null }),
   useProjects: () => [{ id: "project", environmentId: "secondary" }],
 }));
 vi.mock("../state/threadWorkspace", () => ({
