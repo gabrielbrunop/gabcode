@@ -98,7 +98,7 @@ const renderVariant = Effect.fn("iconExport.renderVariant")(function* (
     [paths.webFaviconIco, ico],
     [paths.webFavicon16Png, yield* render("rounded", 16)],
     [paths.webFavicon32Png, yield* render("rounded", 32)],
-    [paths.webAppleTouchPng, yield* render("square", 180)],
+    [paths.webAppleTouchPng, yield* render("rounded", 180)],
     [paths.webIcon192Png, yield* render("rounded", 192)],
     [paths.webIcon512Png, yield* render("rounded", 512)],
     [
