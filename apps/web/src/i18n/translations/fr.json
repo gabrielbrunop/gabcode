@@ -11824,6 +11824,8 @@
   "f2f10b73a12e46d2": "terminé",
   "66dd98c0a6a98867": "arrêté",
   "08718bcdbacbfb3e": "Impossible de joindre le worker",
+  "5db7adad3a13662f": "Répondez avec vos mots",
+  "a6dd28796bced087": "Workers terminés",
   "99287555dbd3009e": "1 worker en cours",
   "835f70966cae8b4a": [
     {
@@ -11832,7 +11834,17 @@
     },
     " workers en cours"
   ],
+  "c8b8f267340da005": [
+    "reprend",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "0be6b2546df12f66": "Arrêter",
+  "4f113bb0bc732b3d": "Effacer",
+  "74a70575448e22cd": "Répondre",
   "4640f697bfdc6447": "approbations",
   "cba84391fe8c5d31": "demandes de réponse",
   "ff97ee611373f57a": "fins de tâche",

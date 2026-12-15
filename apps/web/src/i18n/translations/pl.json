@@ -12782,6 +12782,8 @@
   "f2f10b73a12e46d2": "gotowe",
   "66dd98c0a6a98867": "zatrzymany",
   "08718bcdbacbfb3e": "Nie udało się połączyć z workerem",
+  "5db7adad3a13662f": "Odpowiedz własnymi słowami",
+  "a6dd28796bced087": "Workery zakończone",
   "99287555dbd3009e": "1 worker działa",
   "835f70966cae8b4a": [
     {
@@ -12790,7 +12792,17 @@
     },
     " workerów działa"
   ],
+  "c8b8f267340da005": [
+    "wznowi",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "0be6b2546df12f66": "Zatrzymaj",
+  "4f113bb0bc732b3d": "Wyczyść",
+  "74a70575448e22cd": "Odpowiedz",
   "4640f697bfdc6447": "zatwierdzenia",
   "cba84391fe8c5d31": "prośby o odpowiedź",
   "ff97ee611373f57a": "uzupełnienia",

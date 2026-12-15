@@ -11863,6 +11863,8 @@
   "f2f10b73a12e46d2": "fertig",
   "66dd98c0a6a98867": "gestoppt",
   "08718bcdbacbfb3e": "Der Worker ist nicht erreichbar",
+  "5db7adad3a13662f": "In eigenen Worten antworten",
+  "a6dd28796bced087": "Worker fertig",
   "99287555dbd3009e": "1 Worker läuft",
   "835f70966cae8b4a": [
     {
@@ -11871,7 +11873,17 @@
     },
     " Worker laufen"
   ],
+  "c8b8f267340da005": [
+    "weiter",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "0be6b2546df12f66": "Stoppen",
+  "4f113bb0bc732b3d": "Leeren",
+  "74a70575448e22cd": "Antworten",
   "4640f697bfdc6447": "Genehmigungen",
   "cba84391fe8c5d31": "Eingabeanfragen",
   "ff97ee611373f57a": "Abschlüsse",

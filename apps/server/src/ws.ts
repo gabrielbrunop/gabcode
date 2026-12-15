@@ -3247,6 +3247,7 @@ export const layerWsRpc = (
                     title: worker.title,
                     state: worker.state,
                     report: worker.report ?? null,
+                    limitResetAt: worker.limitResetAt ?? null,
                     questions: worker.questions.map((question) => ({
                       id: question.id,
                       question: question.question,

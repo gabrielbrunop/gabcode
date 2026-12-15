@@ -60,6 +60,7 @@ export const MemoryWorker = Schema.Struct({
   title: Schema.String,
   state: MemoryWorkerState,
   report: Schema.NullOr(Schema.String),
+  limitResetAt: Schema.NullOr(Schema.String),
   questions: Schema.Array(
     Schema.Struct({
       id: Schema.String,

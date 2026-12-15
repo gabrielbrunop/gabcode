@@ -11555,6 +11555,8 @@
   "f2f10b73a12e46d2": "done",
   "66dd98c0a6a98867": "stopped",
   "08718bcdbacbfb3e": "Could not reach the worker",
+  "5db7adad3a13662f": "Answer in your own words",
+  "a6dd28796bced087": "Workers finished",
   "99287555dbd3009e": "1 worker running",
   "835f70966cae8b4a": [
     {
@@ -11563,7 +11565,17 @@
     },
     " workers running"
   ],
+  "c8b8f267340da005": [
+    "continues",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "0be6b2546df12f66": "Stop",
+  "4f113bb0bc732b3d": "Clear",
+  "74a70575448e22cd": "Answer",
   "4640f697bfdc6447": "approvals",
   "cba84391fe8c5d31": "input requests",
   "ff97ee611373f57a": "completions",

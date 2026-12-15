@@ -211,6 +211,10 @@ export class MemoryStore extends Context.Service<
       readonly target: string;
       readonly recordedAt: string;
     }) => Effect.Effect<number, MemoryStoreError>;
+    /** Every timeline a project has had: its base, then each branch a rewind made, oldest first. */
+    readonly projectBranches: (
+      projectTimelineId: string,
+    ) => Effect.Effect<ReadonlyArray<string>, MemoryStoreError>;
     /** The timeline a project's main session writes to now: its latest branch, or its base. */
     readonly currentBranch: (projectTimelineId: string) => Effect.Effect<string, MemoryStoreError>;
     /**
@@ -731,6 +735,17 @@ const make = Effect.gen(function* () {
       LIMIT 1
     `.pipe(Effect.map((rows) => rows[0]?.timelineId ?? projectTimelineId));
 
+  const projectBranches: MemoryStore["Service"]["projectBranches"] = (projectTimelineId) =>
+    sql<{ readonly timelineId: string }>`
+      SELECT json_extract(payload_json, '$.timelineId') AS "timelineId"
+      FROM gabcode_memory_records
+      WHERE timeline_id = ${projectTimelineId} AND kind = 'branch'
+      ORDER BY record_seq ASC
+    `.pipe(
+      Effect.map((rows) => [projectTimelineId, ...rows.map((row) => row.timelineId)]),
+      Effect.mapError(sqlError("MemoryStore.projectBranches")),
+    );
+
   const currentBranch: MemoryStore["Service"]["currentBranch"] = (projectTimelineId) =>
     currentBranchIn(projectTimelineId).pipe(Effect.mapError(sqlError("MemoryStore.currentBranch")));
 
@@ -794,6 +809,7 @@ const make = Effect.gen(function* () {
       .pipe(Effect.mapError(sqlError("MemoryStore.rewindTimeline")));
 
   return MemoryStore.of({
+    projectBranches,
     currentBranch,
     rewindTimeline,
     mainThread,

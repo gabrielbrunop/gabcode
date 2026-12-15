@@ -341,6 +341,15 @@ describe("Memory", () => {
         ),
       );
 
+      // The rewound turn stays searchable and readable as an earlier branch.
+      const found = yield* memory.search({ threadId, query: "Plan B is done" });
+      assert.include(found, "on earlier branches");
+      const seq = /#(\d+) \(/u.exec(found.slice(found.indexOf("on earlier branches")))?.[1];
+      assert.isDefined(seq);
+      const opened = yield* memory.zoom({ threadId, id: `#${seq}` });
+      assert.include(opened, "Plan B is done.");
+      assert.include(opened, "on an earlier branch");
+
       // Rewinding again with nothing more rolled back changes nothing.
       yield* memory.rewound(threadId);
       assert.strictEqual(yield* store.currentBranch(project), `${project}:b1`);

@@ -8,6 +8,11 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { T, Var, msg, useGT, useMessages } from "gt-react";
 import { UsersIcon } from "lucide-react";
 import { useState } from "react";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { useClientSettings } from "../../hooks/useSettings";
+import { useThreadActions } from "../../hooks/useThreadActions";
+import { formatDayAwareTimestamp } from "../../timestampFormat";
+import { Input } from "../ui/input";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
@@ -30,12 +35,12 @@ const NO_WORKERS_ATOM: Atom.Atom<MemoryLiveResult> = Atom.make(
   AsyncResult.initial() as MemoryLiveResult,
 ).pipe(Atom.withLabel("workers-banner:off"));
 
-// Ended workers leave the panel; their reports are in the main session's memory.
-const SHOWN: ReadonlySet<MemoryWorkerState> = new Set(["working", "waiting", "limit", "stuck"]);
+const RUNNING: ReadonlySet<MemoryWorkerState> = new Set(["working", "waiting", "limit", "stuck"]);
 
 /**
- * The main session's worker panel (DESIGN 4.4): its project's running workers, their states, and
- * the questions they wait on, which the user can answer here like the main session can.
+ * The main session's worker panel (DESIGN 4.4, 4.5): its project's workers with their states and
+ * reports, and the questions they wait on, which the user can answer here like the main session
+ * can. An ended worker stays until its thread is archived.
  */
 export function useWorkersBanner(input: {
   readonly environmentId: EnvironmentId | null;
@@ -50,7 +55,7 @@ export function useWorkersBanner(input: {
   );
   const snapshot = enabled ? AsyncResult.getOrElse(query, () => null) : null;
   const workers = (snapshot?.workers ?? []).filter(
-    (worker) => worker.projectId === input.projectId && SHOWN.has(worker.state),
+    (worker) => worker.projectId === input.projectId,
   );
   if (!enabled || input.environmentId === null || workers.length === 0) return null;
   return {
@@ -60,12 +65,13 @@ export function useWorkersBanner(input: {
       : "info",
     group: "attention",
     icon: <UsersIcon />,
-    title: <WorkersTitle count={workers.length} />,
+    title: <WorkersTitle count={workers.filter((worker) => RUNNING.has(worker.state)).length} />,
     children: <WorkerList environmentId={input.environmentId} workers={workers} />,
   };
 }
 
 function WorkersTitle(props: { readonly count: number }) {
+  if (props.count === 0) return <T>Workers finished</T>;
   return props.count === 1 ? (
     <T>1 worker running</T>
   ) : (
@@ -81,6 +87,9 @@ function WorkerList(props: {
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
+  const { archiveThread } = useThreadActions();
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const act = useAtomCommand(serverEnvironment.actOnMemory, { label: "worker panel act" });
   const [busy, setBusy] = useState(false);
   const run = async (actInput: Parameters<typeof act>[0]["input"]) => {
@@ -107,16 +116,50 @@ function WorkerList(props: {
             <span className="shrink-0 text-muted-foreground">
               {messages(STATE_LABEL[worker.state])}
             </span>
-            <Button
-              size="xs"
-              variant="ghost"
-              className="ms-auto"
-              disabled={busy}
-              onClick={() => void run({ action: "stop_worker", threadId: worker.threadId })}
-            >
-              <T>Stop</T>
-            </Button>
+            {worker.state === "limit" && worker.limitResetAt !== null ? (
+              <span className="shrink-0 text-muted-foreground">
+                <T>
+                  continues{" "}
+                  <Var>
+                    {formatDayAwareTimestamp(
+                      worker.limitResetAt,
+                      timestampFormat,
+                      undefined,
+                      undefined,
+                      messages,
+                    )}
+                  </Var>
+                </T>
+              </span>
+            ) : null}
+            {RUNNING.has(worker.state) ? (
+              <Button
+                size="xs"
+                variant="ghost"
+                className="ms-auto"
+                disabled={busy}
+                onClick={() => void run({ action: "stop_worker", threadId: worker.threadId })}
+              >
+                <T>Stop</T>
+              </Button>
+            ) : (
+              <Button
+                size="xs"
+                variant="ghost"
+                className="ms-auto"
+                onClick={() =>
+                  void archiveThread(scopeThreadRef(props.environmentId, worker.threadId))
+                }
+              >
+                <T>Clear</T>
+              </Button>
+            )}
           </div>
+          {worker.report !== null && !RUNNING.has(worker.state) ? (
+            <p className="line-clamp-3 ps-3 text-sm whitespace-pre-wrap text-muted-foreground">
+              {worker.report}
+            </p>
+          ) : null}
           {worker.questions.map((question) => (
             <div key={question.id} className="flex flex-col gap-1 ps-3">
               <span className="text-sm">{question.question}</span>
@@ -135,6 +178,29 @@ function WorkerList(props: {
                   </Button>
                 ))}
               </div>
+              <form
+                className="flex gap-1"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const text = (drafts[question.id] ?? "").trim();
+                  if (text === "") return;
+                  void run({ action: "answer_worker", questionId: question.id, text }).then(() =>
+                    setDrafts((current) => ({ ...current, [question.id]: "" })),
+                  );
+                }}
+              >
+                <Input
+                  size="sm"
+                  value={drafts[question.id] ?? ""}
+                  placeholder={gt`Answer in your own words`}
+                  onChange={(event) =>
+                    setDrafts((current) => ({ ...current, [question.id]: event.target.value }))
+                  }
+                />
+                <Button size="xs" type="submit" disabled={busy}>
+                  <T>Answer</T>
+                </Button>
+              </form>
             </div>
           ))}
         </li>

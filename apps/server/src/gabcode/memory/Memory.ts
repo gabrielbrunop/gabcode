@@ -1369,6 +1369,25 @@ const make = Effect.gen(function* () {
     return yield* store.currentBranch(projectTimelineId(named.projectId));
   });
 
+  // A rewound project's earlier branches stay readable and searchable, out of the view (DESIGN 4.8).
+  const earlierBranches = Effect.fn("Memory.earlierBranches")(function* (timelineId: string) {
+    const base = /^(project:[^:]+(?::[^:]+)*?)(?::b\d+)?$/u.exec(timelineId)?.[1];
+    if (base === undefined || !timelineId.startsWith("project:")) return [];
+    return (yield* store.projectBranches(base)).filter((branch) => branch !== timelineId);
+  });
+
+  /** An entry only an earlier branch of this timeline's project holds. */
+  const earlierEntry = Effect.fn("Memory.earlierEntry")(function* (
+    timelineId: string,
+    seq: number,
+  ) {
+    if ((yield* store.positionOf(timelineId, seq)) !== undefined) return undefined;
+    for (const branch of yield* earlierBranches(timelineId)) {
+      if ((yield* store.positionOf(branch, seq)) !== undefined) return yield* store.entry(seq);
+    }
+    return undefined;
+  });
+
   const zoom = Effect.fn("Memory.zoom")(function* (input: {
     readonly threadId: ThreadId;
     readonly id: string;
@@ -1385,15 +1404,20 @@ const make = Effect.gen(function* () {
     }
     const timelineId = yield* timelineToRead(input.threadId, input.project);
     const entries = yield* loadEntries(timelineId);
-    const line = yield* resolveLine(entries, timelineId, input.id);
-    if (line.level === 0) {
-      const entry = entries[line.first]!;
+    const parsed = parseLineId(input.id);
+    const rewound =
+      parsed !== undefined && parsed.n === 1
+        ? yield* earlierEntry(timelineId, parsed.seq)
+        : undefined;
+    const line = rewound === undefined ? yield* resolveLine(entries, timelineId, input.id) : null;
+    if (line === null || line.level === 0) {
+      const entry = rewound ?? entries[line!.first]!;
       const pages = Math.max(1, Math.ceil(byteLength(entry.text) / PAGE));
       const page = Math.min(Math.max(input.page ?? 1, 1), pages);
       const body = Buffer.from(entry.text, "utf8")
         .subarray((page - 1) * PAGE, page * PAGE)
         .toString("utf8");
-      const header = `#${entry.seq} ${entry.kind}, ${entry.originalAt ?? entry.loggedAt}${pages > 1 ? `, page ${page} of ${pages}` : ""}`;
+      const header = `#${entry.seq} ${entry.kind}, ${entry.originalAt ?? entry.loggedAt}${pages > 1 ? `, page ${page} of ${pages}` : ""}${rewound === undefined ? "" : ", on an earlier branch (rewound)"}`;
       return `${header}\n${body}`;
     }
     const texts = lineTexts(entries, yield* loadNodes(entries));
@@ -1411,7 +1435,29 @@ const make = Effect.gen(function* () {
     if (words.length === 0) return "Give at least one word to search for.";
     const timelineId = yield* timelineToRead(input.threadId, input.project);
     const positions = yield* store.searchTimeline({ timelineId, words, limit: SEARCH_LIMIT });
-    if (positions.length === 0) return `No entry holds every word of "${input.query}".`;
+    const rewound: Array<MemoryEntry> = [];
+    for (const branch of yield* earlierBranches(timelineId)) {
+      const branchEntries = yield* loadEntries(branch);
+      for (const position of yield* store.searchTimeline({
+        timelineId: branch,
+        words,
+        limit: SEARCH_LIMIT,
+      })) {
+        const entry = branchEntries[position];
+        if (entry === undefined || rewound.some((found) => found.seq === entry.seq)) continue;
+        if ((yield* store.positionOf(timelineId, entry.seq)) === undefined) rewound.push(entry);
+      }
+    }
+    const rewoundText =
+      rewound.length === 0
+        ? ""
+        : `\non earlier branches (rewound; zoom #id to read):\n${rewound
+            .map((entry) => `  #${entry.seq} (${entry.originalAt ?? entry.loggedAt})`)
+            .join("\n")}`;
+    if (positions.length === 0)
+      return rewound.length === 0
+        ? `No entry holds every word of "${input.query}".`
+        : rewoundText.trimStart();
     const entries = yield* loadEntries(timelineId);
     const view = yield* viewState(timelineId, "view", entries.length);
     // Group matches under the view line that covers them; newest groups first.
@@ -1444,7 +1490,7 @@ const make = Effect.gen(function* () {
         out.push(`  #${entry.seq} (${date}): ${path.join(" > ")}`);
       });
     }
-    return out.join("\n");
+    return out.join("\n") + rewoundText;
   });
 
   const date = Effect.fn("Memory.date")(function* (seq: number) {

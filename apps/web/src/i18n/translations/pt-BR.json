@@ -11776,6 +11776,8 @@
   "f2f10b73a12e46d2": "concluído",
   "66dd98c0a6a98867": "parado",
   "08718bcdbacbfb3e": "Não foi possível falar com o worker",
+  "5db7adad3a13662f": "Responda com suas palavras",
+  "a6dd28796bced087": "Workers concluídos",
   "99287555dbd3009e": "1 worker em execução",
   "835f70966cae8b4a": [
     {
@@ -11784,7 +11786,17 @@
     },
     " workers em execução"
   ],
+  "c8b8f267340da005": [
+    "continua",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "0be6b2546df12f66": "Parar",
+  "4f113bb0bc732b3d": "Limpar",
+  "74a70575448e22cd": "Responder",
   "4640f697bfdc6447": "aprovações",
   "cba84391fe8c5d31": "pedidos de resposta",
   "ff97ee611373f57a": "conclusões",

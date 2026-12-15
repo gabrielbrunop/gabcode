@@ -49,6 +49,8 @@ export interface WorkerSummary {
   readonly title: string;
   readonly state: WorkerState;
   readonly report: string | undefined;
+  /** When a worker waiting for its usage limit continues. */
+  readonly limitResetAt: string | undefined;
   readonly questions: ReadonlyArray<{
     readonly id: string;
     readonly question: string;
@@ -433,12 +435,18 @@ const make = Effect.gen(function* () {
         .findThread(threadId)
         .pipe(Effect.mapError((cause) => new WorkerError({ message: cause.message })));
       if (thread === null || (projectId !== undefined && thread.projectId !== projectId)) continue;
+      // Archiving an ended worker's thread is how the user clears it from the panel.
+      const shell = yield* projections
+        .getThreadShell(threadId)
+        .pipe(Effect.mapError((cause) => new WorkerError({ message: cause.message })));
+      if (shell === null || shell.archivedAt != null) continue;
       summaries.push({
         threadId,
         projectId: thread.projectId,
         title: thread.title,
         state: worker.state,
         report: worker.lastReport,
+        limitResetAt: worker.state === "limit" ? (shell.usageLimitResetAt ?? undefined) : undefined,
         questions: [...current.questions.values()]
           .filter((question) => question.threadId === threadId && !question.answered)
           .map((question) => ({

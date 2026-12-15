@@ -11688,6 +11688,8 @@
   "f2f10b73a12e46d2": "klar",
   "66dd98c0a6a98867": "stoppad",
   "08718bcdbacbfb3e": "Kunde inte nå workern",
+  "5db7adad3a13662f": "Svara med egna ord",
+  "a6dd28796bced087": "Workers klara",
   "99287555dbd3009e": "1 worker körs",
   "835f70966cae8b4a": [
     {
@@ -11696,7 +11698,17 @@
     },
     " workers körs"
   ],
+  "c8b8f267340da005": [
+    "fortsätter",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "0be6b2546df12f66": "Stoppa",
+  "4f113bb0bc732b3d": "Rensa",
+  "74a70575448e22cd": "Svara",
   "4640f697bfdc6447": "godkännanden",
   "cba84391fe8c5d31": "inmatningsbegäranden",
   "ff97ee611373f57a": "slutföranden",
