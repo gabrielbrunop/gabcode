@@ -2946,15 +2946,6 @@
     "."
   ],
   "0eb6b4d6d8d550e8": ["Relay cannot provision the managed endpoint (", ["reason"], ")."],
-  "5cc574345ed372e2": [
-    "Relay refused the link: this account already has its maximum of ",
-    ["maxTunnels"],
-    " managed tunnels. Unlink an environment, or link a paid T3 Chat account in your GabCode Connect account settings on web or desktop. Pro raises the default limit to ",
-    ["pro"],
-    " and Premier to ",
-    ["premier"],
-    "."
-  ],
   "393dd3ea657c1ffd": [
     "Relay refused the link: this account already has its maximum of ",
     ["maxTunnels"],
@@ -2985,9 +2976,7 @@
   "fb761922741fe1c4": "Relay mobile device unregistration timed out.",
   "3f2f592f75954336": "Relay Live Activity registration timed out.",
   "0cf612f686bb2491": "Relay agent activity snapshot timed out.",
-  "aac81e62cf8cd19b": "Relay T3 Chat link lookup timed out.",
-  "fd16edb8e14be650": "Relay T3 Chat link request timed out.",
-  "3757a7e7e6614061": "Relay T3 Chat unlinking timed out.",
+  "b705a4f135c7712c": "Relay tunnel limit lookup timed out.",
   "ee5ae0984a30bebf": "Loading machine requests timed out.",
   "d9496b9763a7f3b3": "Adding the machine timed out.",
   "54466884913fc9fd": "Rejecting the machine timed out.",
@@ -3016,12 +3005,8 @@
   "ec24a20f52d9a3a9": "Could not register relay live activity:",
   "3b970dd08cd01ad7": "Could not read relay agent activity snapshot.",
   "07e22f29bc10acdc": "Could not read relay agent activity snapshot:",
-  "63e5559bcec057a3": "Could not read linked T3 Chat account.",
-  "023665709a4a8cce": "Could not read linked T3 Chat account:",
-  "95d4efeeb910db27": "Could not start T3 Chat linking.",
-  "2a84feba2a5a0f50": "Could not start T3 Chat linking:",
-  "2574c185a04794cc": "Could not unlink T3 Chat account.",
-  "9aede2e3f482a399": "Could not unlink T3 Chat account:",
+  "39adb6e18525934a": "Could not read the account's tunnel limit.",
+  "602af7722eefe97d": "Could not read the account's tunnel limit:",
   "3fee85a44fb6e14e": "Could not load machine requests.",
   "56aab9a5adf8bd92": "Could not load machine requests:",
   "64d07c90396d11ae": "Could not add the machine.",
@@ -3035,8 +3020,6 @@
   "9f36e564660168a4": "Timed out obtaining the GabCode Connect session token.",
   "143bc41d4aa4adff": "The GabCode Connect session token is unavailable.",
   "ef0f4008fb77d73d": "Sign in to GabCode Connect before deregistering an environment.",
-  "044386d3bbbb7811": "Sign in to GabCode Connect before linking T3 Chat.",
-  "c5e96ca322d32c5e": "Sign in to GabCode Connect before unlinking T3 Chat.",
   "298f8f10d02d9388": "Sign in to GabCode Connect before adding or rejecting a machine.",
   "c6d37e127c4d3181": "Sign in to GabCode Connect before loading relay data.",
   "44988e31bad50705": "Could not load GabCode Connect data.",
@@ -11631,69 +11614,6 @@
     "."
   ],
   "3bd17825c03a079e": "Remove from this device",
-  "dbaea60ba315d9b3": [
-    "Link a paid T3 Chat account for more GabCode Connect tunnels: up to ",
-    ["pro"],
-    " with Pro, ",
-    ["premier"],
-    " with Premier."
-  ],
-  "b585750ca136f35d": "Not linked",
-  "9a17753b519411c1": "You confirm the link on t3.chat.",
-  "1cfb37b6d2f91c9e": "Unlinking…",
-  "924e0352121dc0b3": "Unlink",
-  "e544353b2d8a5979": "Opening…",
-  "7a4db055ee56bc24": "Link T3 Chat",
-  "047c980f665d118c": [
-    "Premier · up to ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " tunnels"
-  ],
-  "4b8588ed7561704f": [
-    "Pro · up to ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " tunnels.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Upgrade on T3 Chat"
-    },
-    " ",
-    "to Premier for ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "."
-  ],
-  "b50f44cd6c5c9bfa": [
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Upgrade on T3 Chat"
-    },
-    " ",
-    "for more tunnels"
-  ],
-  "c62b030942233a2e": "Could not load T3 Chat link",
-  "cbcd9cc012cf4dce": "This GabCode Connect server does not support T3 Chat linking.",
-  "ac298836b1483a1a": [
-    "Confirm on",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "t3.chat"
-    },
-    ", then select Refresh."
-  ],
   "93332cf41f5b63ec": "Retry GabCode Connect",
   "ee691607b04f0d16": "Sign in to GabCode Connect",
   "e6c774f715d65012": "Link date unavailable",
@@ -11719,13 +11639,10 @@
     "” will be removed from this account."
   ],
   "be5d51d5e1f28576": "GabCode Connect access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.",
-  "7364ee75aca1673d": "Upgrade on T3 Chat",
   "b9ada46f4f4454a3": "Could not load GabCode Connect environments",
   "6e9c36110fff2893": "Loading environments…",
   "c42b29dcb182f8c0": "No GabCode Connect environments",
   "d9662581311b537e": "Link an environment from its local Settings to make it available through GabCode Connect.",
-  "48beca36dbecf6fa": "Could not start linking",
-  "242daa80a976a113": "Could not unlink T3 Chat",
   "2df00efd182dd34c": "GabCode Connect route added",
   "3012aa4f77a3c1cb": "Environment added",
   "30e93ebb30793bb7": [
@@ -11838,29 +11755,11 @@
     " locally."
   ],
   "f042fc0f38af7e57": "Download and install",
-  "07aba5247a9f1d38": [
-    "Link T3 Chat Pro for up to ",
-    ["pro"],
-    " tunnels, or Premier for up to ",
-    ["premier"],
-    "."
-  ],
-  "7904c3b668421c07": [
-    "Upgrade to T3 Chat Pro for up to ",
-    ["pro"],
-    " tunnels, or Premier for up to ",
-    ["premier"],
-    "."
-  ],
-  "7fec460e56c58317": ["Upgrade to T3 Chat Premier for up to ", ["premier"], " tunnels."],
   "72ed38b42795f9db": [["used"], " of ", ["limit"], " tunnels in use"],
   "7f5d4945fd35d367": "GabCode Connect tunnels in use",
-  "be7772d0ebb06b2d": "Switch to Tailscale or get more tunnels by linking your T3 Chat sub (sorry!)",
-  "a774184c3c531c9b": "Switch to Tailscale or get more tunnels by upgrading your T3 Chat sub (sorry!)",
-  "a9a310f1ecb28055": "Switch to Tailscale or deregister an environment you no longer use (sorry!)",
-  "2e8204f5adb9ab51": "Link T3 Chat",
-  "15d0b952ce2b6cf7": "Manage tunnels",
   "2851d4a61427a90d": "You're out of tunnels (they cost us money).",
+  "549b57b33a2159a5": "Switch to Tailscale or deregister an environment you no longer use (sorry!)",
+  "15d0b952ce2b6cf7": "Manage tunnels",
   "923433741e1c10a2": "Connected",
   "55deb73d09aefc3a": "Waiting for approval…",
   "54749e4dbf685fcb": "Reconnecting…",
@@ -18858,7 +18757,6 @@
   "579a261154e2db62": "Copy MCP URL",
   "4a1e6124e121d54f": "Copy trace ID",
   "ffd3cdd328e21c9d": "Copy",
-  "8693499e957364d1": "Get more tunnels",
   "903d91cbbe864b52": "No saved remote environments",
   "b7ea7dfbb8ca647c": "Su",
   "eaa3e59bdbab5a0c": "Mo",
@@ -21438,7 +21336,7 @@
   "9664d6196205ab00": "expose backend remote pairing local machine interfaces host restart",
   "e40a92cba662a890": "serve magicdns endpoint remote secure network",
   "da569a02e37e8e7a": "windows subsystem linux distro second server projects stop windows backend restart wsl only",
-  "8e35418e7d8df684": "managed tunnel cloud other devices remote tunnels limit t3 chat",
+  "2d94e0994ee95932": "managed tunnel cloud other devices remote tunnels limit",
   "cbd886a9eb4918dc": "MCP URL",
   "7d0153532b939385": "outside agents chatgpt claude codex hosted bot oauth server address copy",
   "deaeaf09195cc06b": "gabcode connect devices approve deny trust revoke pairing code security account",

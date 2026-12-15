@@ -3040,15 +3040,6 @@
     ["reason"],
     ")."
   ],
-  "5cc574345ed372e2": [
-    "Das Relay hat die Verknüpfung abgelehnt: Dieses Konto hat bereits das Maximum von ",
-    ["maxTunnels"],
-    " verwalteten Tunneln. Löse eine Umgebung oder verknüpfe ein kostenpflichtiges T3-Chat-Konto in deinen GabCode-Connect-Kontoeinstellungen im Web oder auf dem Desktop. Pro hebt das Standardlimit auf ",
-    ["pro"],
-    " an, Premier auf ",
-    ["premier"],
-    "."
-  ],
   "393dd3ea657c1ffd": [
     "Das Relay hat die Verknüpfung abgelehnt: Dieses Konto hat bereits das Maximum von ",
     ["maxTunnels"],
@@ -3083,9 +3074,7 @@
   "fb761922741fe1c4": "Zeitüberschreitung beim Abmelden des Mobilgeräts vom Relay.",
   "3f2f592f75954336": "Zeitüberschreitung bei der Registrierung der Live-Aktivität beim Relay.",
   "0cf612f686bb2491": "Zeitüberschreitung beim Abruf des Agentenaktivitäts-Snapshots vom Relay.",
-  "aac81e62cf8cd19b": "Zeitüberschreitung bei der Suche nach der T3-Chat-Verknüpfung über das Relay.",
-  "fd16edb8e14be650": "Zeitüberschreitung bei der T3-Chat-Verknüpfungsanfrage über das Relay.",
-  "3757a7e7e6614061": "Zeitüberschreitung beim Trennen von T3 Chat über das Relay.",
+  "b705a4f135c7712c": "Zeitüberschreitung beim Abrufen des Tunnel-Limits über das Relay.",
   "ee5ae0984a30bebf": "Zeitüberschreitung beim Laden der Rechneranfragen.",
   "d9496b9763a7f3b3": "Zeitüberschreitung beim Hinzufügen des Rechners.",
   "54466884913fc9fd": "Zeitüberschreitung beim Ablehnen des Rechners.",
@@ -3114,12 +3103,8 @@
   "ec24a20f52d9a3a9": "Die Live-Aktivität konnte nicht beim Relay registriert werden:",
   "3b970dd08cd01ad7": "Der Agentenaktivitäts-Snapshot des Relays konnte nicht gelesen werden.",
   "07e22f29bc10acdc": "Der Agentenaktivitäts-Snapshot des Relays konnte nicht gelesen werden:",
-  "63e5559bcec057a3": "Das verknüpfte T3-Chat-Konto konnte nicht gelesen werden.",
-  "023665709a4a8cce": "Das verknüpfte T3-Chat-Konto konnte nicht gelesen werden:",
-  "95d4efeeb910db27": "Die Verknüpfung mit T3 Chat konnte nicht gestartet werden.",
-  "2a84feba2a5a0f50": "Die Verknüpfung mit T3 Chat konnte nicht gestartet werden:",
-  "2574c185a04794cc": "Das T3-Chat-Konto konnte nicht getrennt werden.",
-  "9aede2e3f482a399": "Das T3-Chat-Konto konnte nicht getrennt werden:",
+  "39adb6e18525934a": "Das Tunnel-Limit des Kontos konnte nicht gelesen werden.",
+  "602af7722eefe97d": "Das Tunnel-Limit des Kontos konnte nicht gelesen werden:",
   "3fee85a44fb6e14e": "Rechneranfragen konnten nicht geladen werden.",
   "56aab9a5adf8bd92": "Rechneranfragen konnten nicht geladen werden:",
   "64d07c90396d11ae": "Der Rechner konnte nicht hinzugefügt werden.",
@@ -3133,8 +3118,6 @@
   "9f36e564660168a4": "Zeitüberschreitung beim Abrufen des Sitzungstokens für GabCode Connect.",
   "143bc41d4aa4adff": "Das Sitzungstoken für GabCode Connect ist nicht verfügbar.",
   "ef0f4008fb77d73d": "Melde dich bei GabCode Connect an, bevor du eine Umgebung abmeldest.",
-  "044386d3bbbb7811": "Melde dich bei GabCode Connect an, bevor du T3 Chat verknüpfst.",
-  "c5e96ca322d32c5e": "Melde dich bei GabCode Connect an, bevor du T3 Chat trennst.",
   "298f8f10d02d9388": "Melde dich bei GabCode Connect an, bevor du einen Rechner hinzufügst oder ablehnst.",
   "c6d37e127c4d3181": "Melde dich bei GabCode Connect an, bevor du Relay-Daten lädst.",
   "44988e31bad50705": "GabCode-Connect-Daten konnten nicht geladen werden.",
@@ -11933,69 +11916,6 @@
     "."
   ],
   "3bd17825c03a079e": "Von diesem Gerät entfernen",
-  "dbaea60ba315d9b3": [
-    "Verknüpfe ein kostenpflichtiges T3-Chat-Konto für mehr GabCode-Connect-Tunnel: bis zu ",
-    ["pro"],
-    " mit Pro, ",
-    ["premier"],
-    " mit Premier."
-  ],
-  "b585750ca136f35d": "Nicht verknüpft",
-  "9a17753b519411c1": "Du bestätigst die Verknüpfung auf t3.chat.",
-  "1cfb37b6d2f91c9e": "Verknüpfung wird gelöst…",
-  "924e0352121dc0b3": "Verknüpfung lösen",
-  "e544353b2d8a5979": "Wird geöffnet…",
-  "7a4db055ee56bc24": "T3 Chat verknüpfen",
-  "047c980f665d118c": [
-    "Premier · bis zu ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " Tunnel"
-  ],
-  "4b8588ed7561704f": [
-    "Pro · bis zu ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " Tunnel.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Auf T3 Chat upgraden"
-    },
-    " ",
-    "auf Premier für ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "."
-  ],
-  "b50f44cd6c5c9bfa": [
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Auf T3 Chat upgraden"
-    },
-    " ",
-    "für mehr Tunnel"
-  ],
-  "c62b030942233a2e": "T3-Chat-Verknüpfung konnte nicht geladen werden",
-  "cbcd9cc012cf4dce": "Dieser GabCode-Connect-Server unterstützt keine T3-Chat-Verknüpfung.",
-  "ac298836b1483a1a": [
-    "Bestätige auf",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "t3.chat"
-    },
-    " und wähle dann „Aktualisieren“."
-  ],
   "93332cf41f5b63ec": "GabCode Connect erneut versuchen",
   "ee691607b04f0d16": "Bei GabCode Connect anmelden",
   "e6c774f715d65012": "Verknüpfungsdatum nicht verfügbar",
@@ -12021,13 +11941,10 @@
     "“ wird aus diesem Konto entfernt."
   ],
   "be5d51d5e1f28576": "Der GabCode-Connect-Zugriff wird widerrufen, ein verwalteter Tunnel wird entfernt, und ein Host-Platz wird frei. Lokale Verbindungen auf deinen Geräten bleiben unverändert.",
-  "7364ee75aca1673d": "Auf T3 Chat upgraden",
   "b9ada46f4f4454a3": "GabCode-Connect-Umgebungen konnten nicht geladen werden",
   "6e9c36110fff2893": "Umgebungen werden geladen…",
   "c42b29dcb182f8c0": "Keine GabCode-Connect-Umgebungen",
   "d9662581311b537e": "Verknüpfe eine Umgebung in ihren lokalen Einstellungen, um sie über GabCode Connect verfügbar zu machen.",
-  "48beca36dbecf6fa": "Verknüpfung konnte nicht gestartet werden",
-  "242daa80a976a113": "Verknüpfung mit T3 Chat konnte nicht gelöst werden",
   "2df00efd182dd34c": "GabCode-Connect-Route hinzugefügt",
   "3012aa4f77a3c1cb": "Umgebung hinzugefügt",
   "30e93ebb30793bb7": [
@@ -12139,29 +12056,11 @@
     " herunter und installiert sie lokal."
   ],
   "f042fc0f38af7e57": "Herunterladen und installieren",
-  "07aba5247a9f1d38": [
-    "Verknüpfe T3 Chat Pro für bis zu ",
-    ["pro"],
-    " Tunnel oder Premier für bis zu ",
-    ["premier"],
-    "."
-  ],
-  "7904c3b668421c07": [
-    "Upgrade auf T3 Chat Pro für bis zu ",
-    ["pro"],
-    " Tunnel oder Premier für bis zu ",
-    ["premier"],
-    "."
-  ],
-  "7fec460e56c58317": ["Upgrade auf T3 Chat Premier für bis zu ", ["premier"], " Tunnel."],
   "72ed38b42795f9db": [["used"], " von ", ["limit"], " Tunneln in Gebrauch"],
   "7f5d4945fd35d367": "GabCode-Connect-Tunnel in Gebrauch",
-  "be7772d0ebb06b2d": "Wechsle zu Tailscale oder hol dir mehr Tunnel, indem du dein T3-Chat-Abo verknüpfst (sorry!)",
-  "a774184c3c531c9b": "Wechsle zu Tailscale oder hol dir mehr Tunnel mit einem Upgrade deines T3-Chat-Abos (sorry!)",
-  "a9a310f1ecb28055": "Wechsle zu Tailscale oder melde eine Umgebung ab, die du nicht mehr nutzt (sorry!)",
-  "2e8204f5adb9ab51": "T3 Chat verknüpfen",
-  "15d0b952ce2b6cf7": "Tunnel verwalten",
   "2851d4a61427a90d": "Du hast keine Tunnel mehr (sie kosten uns Geld).",
+  "549b57b33a2159a5": "Wechsle zu Tailscale oder melde eine Umgebung ab, die du nicht mehr nutzt (sorry!)",
+  "15d0b952ce2b6cf7": "Tunnel verwalten",
   "923433741e1c10a2": "Verbunden",
   "55deb73d09aefc3a": "Warte auf Genehmigung…",
   "54749e4dbf685fcb": "Verbinde neu…",
@@ -19138,7 +19037,6 @@
   "579a261154e2db62": "MCP-URL kopieren",
   "4a1e6124e121d54f": "Trace-ID kopieren",
   "ffd3cdd328e21c9d": "Kopieren",
-  "8693499e957364d1": "Mehr Tunnel erhalten",
   "903d91cbbe864b52": "Keine gespeicherten Remote-Umgebungen",
   "b7ea7dfbb8ca647c": "So",
   "eaa3e59bdbab5a0c": "Mo",
@@ -21761,7 +21659,7 @@
   "9664d6196205ab00": "backend freigeben remote kopplung lokaler rechner schnittstellen host neustart",
   "e40a92cba662a890": "serve magicdns endpunkt remote sicher netzwerk",
   "da569a02e37e8e7a": "windows subsystem linux distro zweiter server projekte stoppen windows backend neustart nur wsl",
-  "8e35418e7d8df684": "verwalteter tunnel cloud andere geräte remote tunnel limit t3 chat",
+  "2d94e0994ee95932": "verwalteter tunnel cloud andere geräte remote tunnel limit",
   "cbd886a9eb4918dc": "MCP-URL",
   "7d0153532b939385": "externe Agenten chatgpt claude codex gehostet Bot oauth Server Adresse kopieren",
   "deaeaf09195cc06b": "gabcode connect geräte genehmigen ablehnen vertrauen widerrufen kopplungscode sicherheit konto",

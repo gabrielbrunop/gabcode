@@ -12,6 +12,7 @@ import * as HookInbox from "./HookInbox.ts";
 const settings = {
   managedEndpointBaseDomain: "example.test",
   managedEndpointNamespace: "dev",
+  managedTunnelLimit: 3,
   cloudMintPrivateKey: Redacted.make("unused"),
 } as RelayConfiguration.RelayConfiguration["Service"];
 

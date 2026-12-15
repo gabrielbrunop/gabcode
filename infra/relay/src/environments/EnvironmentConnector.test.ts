@@ -75,6 +75,7 @@ const settings = RelayConfiguration.RelayConfiguration.of({
   cloudMintPublicKey: cloudKeyPair.publicKey,
   managedEndpointBaseDomain: "example.test",
   managedEndpointNamespace: undefined,
+  managedTunnelLimit: 3,
 });
 
 function signTestJwt(payload: object, typ: string, privateKey: string): string {

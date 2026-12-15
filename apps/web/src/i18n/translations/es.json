@@ -3014,15 +3014,6 @@
     "."
   ],
   "0eb6b4d6d8d550e8": ["El relay no puede aprovisionar el endpoint gestionado (", ["reason"], ")."],
-  "5cc574345ed372e2": [
-    "El relay rechazó el vínculo: esta cuenta ya tiene el máximo de ",
-    ["maxTunnels"],
-    " túneles gestionados. Desvincula un entorno o vincula una cuenta de pago de T3 Chat en los ajustes de tu cuenta de GabCode Connect en la web o en el escritorio. Pro sube el límite predeterminado a ",
-    ["pro"],
-    " y Premier a ",
-    ["premier"],
-    "."
-  ],
   "393dd3ea657c1ffd": [
     "El relay rechazó el vínculo: esta cuenta ya tiene el máximo de ",
     ["maxTunnels"],
@@ -3057,9 +3048,7 @@
   "fb761922741fe1c4": "Se agotó el tiempo de la baja del dispositivo móvil en el relay.",
   "3f2f592f75954336": "Se agotó el tiempo del registro de la Actividad en directo en el relay.",
   "0cf612f686bb2491": "Se agotó el tiempo de la instantánea de actividad de agentes del relay.",
-  "aac81e62cf8cd19b": "Se agotó el tiempo de la consulta del vínculo de T3 Chat en el relay.",
-  "fd16edb8e14be650": "Se agotó el tiempo de la solicitud de vínculo de T3 Chat en el relay.",
-  "3757a7e7e6614061": "Se agotó el tiempo al desvincular T3 Chat en el relay.",
+  "b705a4f135c7712c": "Se agotó el tiempo al consultar el límite de túneles en el relay.",
   "ee5ae0984a30bebf": "Se agotó el tiempo al cargar las solicitudes de equipos.",
   "d9496b9763a7f3b3": "Se agotó el tiempo al añadir el equipo.",
   "54466884913fc9fd": "Se agotó el tiempo al rechazar el equipo.",
@@ -3088,12 +3077,8 @@
   "ec24a20f52d9a3a9": "No se pudo registrar la Actividad en directo en el relay:",
   "3b970dd08cd01ad7": "No se pudo leer la instantánea de actividad de agentes del relay.",
   "07e22f29bc10acdc": "No se pudo leer la instantánea de actividad de agentes del relay:",
-  "63e5559bcec057a3": "No se pudo leer la cuenta de T3 Chat vinculada.",
-  "023665709a4a8cce": "No se pudo leer la cuenta de T3 Chat vinculada:",
-  "95d4efeeb910db27": "No se pudo iniciar la vinculación de T3 Chat.",
-  "2a84feba2a5a0f50": "No se pudo iniciar la vinculación de T3 Chat:",
-  "2574c185a04794cc": "No se pudo desvincular la cuenta de T3 Chat.",
-  "9aede2e3f482a399": "No se pudo desvincular la cuenta de T3 Chat:",
+  "39adb6e18525934a": "No se pudo leer el límite de túneles de la cuenta.",
+  "602af7722eefe97d": "No se pudo leer el límite de túneles de la cuenta:",
   "3fee85a44fb6e14e": "No se pudieron cargar las solicitudes de equipos.",
   "56aab9a5adf8bd92": "No se pudieron cargar las solicitudes de equipos:",
   "64d07c90396d11ae": "No se pudo añadir el equipo.",
@@ -3107,8 +3092,6 @@
   "9f36e564660168a4": "Se agotó el tiempo al obtener el token de sesión de GabCode Connect.",
   "143bc41d4aa4adff": "El token de sesión de GabCode Connect no está disponible.",
   "ef0f4008fb77d73d": "Inicia sesión en GabCode Connect antes de dar de baja un entorno.",
-  "044386d3bbbb7811": "Inicia sesión en GabCode Connect antes de vincular T3 Chat.",
-  "c5e96ca322d32c5e": "Inicia sesión en GabCode Connect antes de desvincular T3 Chat.",
   "298f8f10d02d9388": "Inicia sesión en GabCode Connect antes de añadir o rechazar un equipo.",
   "c6d37e127c4d3181": "Inicia sesión en GabCode Connect antes de cargar los datos del relay.",
   "44988e31bad50705": "No se pudieron cargar los datos de GabCode Connect.",
@@ -11819,69 +11802,6 @@
     "."
   ],
   "3bd17825c03a079e": "Quitar de este dispositivo",
-  "dbaea60ba315d9b3": [
-    "Vincula una cuenta de pago de T3 Chat para tener más túneles de GabCode Connect: hasta ",
-    ["pro"],
-    " con Pro y ",
-    ["premier"],
-    " con Premier."
-  ],
-  "b585750ca136f35d": "No vinculado",
-  "9a17753b519411c1": "Confirmas el vínculo en t3.chat.",
-  "1cfb37b6d2f91c9e": "Desvinculando…",
-  "924e0352121dc0b3": "Desvincular",
-  "e544353b2d8a5979": "Abriendo…",
-  "7a4db055ee56bc24": "Vincular T3 Chat",
-  "047c980f665d118c": [
-    "Premier · hasta ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " túneles"
-  ],
-  "4b8588ed7561704f": [
-    "Pro · hasta ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " túneles.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Mejora en T3 Chat"
-    },
-    " ",
-    "a Premier para tener ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "."
-  ],
-  "b50f44cd6c5c9bfa": [
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Mejora en T3 Chat"
-    },
-    " ",
-    "para tener más túneles"
-  ],
-  "c62b030942233a2e": "No se pudo cargar el vínculo con T3 Chat",
-  "cbcd9cc012cf4dce": "Este servidor de GabCode Connect no permite vincular T3 Chat.",
-  "ac298836b1483a1a": [
-    "Confirma en",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "t3.chat"
-    },
-    " y selecciona Actualizar."
-  ],
   "93332cf41f5b63ec": "Reintentar GabCode Connect",
   "ee691607b04f0d16": "Iniciar sesión en GabCode Connect",
   "e6c774f715d65012": "Fecha de vinculación no disponible",
@@ -11907,13 +11827,10 @@
     "» se quitará de esta cuenta."
   ],
   "be5d51d5e1f28576": "Se revocará el acceso a GabCode Connect, se quitará cualquier túnel gestionado y quedará disponible una plaza de host. Las conexiones locales de tus dispositivos no cambian.",
-  "7364ee75aca1673d": "Mejora en T3 Chat",
   "b9ada46f4f4454a3": "No se pudieron cargar los entornos de GabCode Connect",
   "6e9c36110fff2893": "Cargando entornos…",
   "c42b29dcb182f8c0": "No hay entornos de GabCode Connect",
   "d9662581311b537e": "Vincula un entorno desde sus ajustes locales para que esté disponible a través de GabCode Connect.",
-  "48beca36dbecf6fa": "No se pudo iniciar la vinculación",
-  "242daa80a976a113": "No se pudo desvincular T3 Chat",
   "2df00efd182dd34c": "Ruta de GabCode Connect añadida",
   "3012aa4f77a3c1cb": "Entorno añadido",
   "30e93ebb30793bb7": [
@@ -12025,29 +11942,11 @@
     " en local."
   ],
   "f042fc0f38af7e57": "Descargar e instalar",
-  "07aba5247a9f1d38": [
-    "Vincula T3 Chat Pro para tener hasta ",
-    ["pro"],
-    " túneles, o Premier para hasta ",
-    ["premier"],
-    "."
-  ],
-  "7904c3b668421c07": [
-    "Mejora a T3 Chat Pro para tener hasta ",
-    ["pro"],
-    " túneles, o a Premier para hasta ",
-    ["premier"],
-    "."
-  ],
-  "7fec460e56c58317": ["Mejora a T3 Chat Premier para tener hasta ", ["premier"], " túneles."],
   "72ed38b42795f9db": [["used"], " de ", ["limit"], " túneles en uso"],
   "7f5d4945fd35d367": "Túneles de GabCode Connect en uso",
-  "be7772d0ebb06b2d": "Cámbiate a Tailscale o consigue más túneles vinculando tu suscripción de T3 Chat (¡lo sentimos!)",
-  "a774184c3c531c9b": "Cámbiate a Tailscale o consigue más túneles mejorando tu suscripción de T3 Chat (¡lo sentimos!)",
-  "a9a310f1ecb28055": "Cámbiate a Tailscale o da de baja un entorno que ya no uses (¡lo sentimos!)",
-  "2e8204f5adb9ab51": "Vincular T3 Chat",
-  "15d0b952ce2b6cf7": "Gestionar túneles",
   "2851d4a61427a90d": "Te has quedado sin túneles (nos cuestan dinero).",
+  "549b57b33a2159a5": "Cámbiate a Tailscale o da de baja un entorno que ya no uses (¡lo sentimos!)",
+  "15d0b952ce2b6cf7": "Gestionar túneles",
   "923433741e1c10a2": "Conectado",
   "55deb73d09aefc3a": "Esperando aprobación…",
   "54749e4dbf685fcb": "Reconectando…",
@@ -19082,7 +18981,6 @@
   "579a261154e2db62": "Copiar URL de MCP",
   "4a1e6124e121d54f": "Copiar ID de traza",
   "ffd3cdd328e21c9d": "Copiar",
-  "8693499e957364d1": "Obtener más túneles",
   "903d91cbbe864b52": "No hay entornos remotos guardados",
   "b7ea7dfbb8ca647c": "Do",
   "eaa3e59bdbab5a0c": "Lu",
@@ -21684,7 +21582,7 @@
   "9664d6196205ab00": "exponer backend remoto emparejamiento máquina local interfaces host reiniciar",
   "e40a92cba662a890": "serve magicdns endpoint remoto seguro red",
   "da569a02e37e8e7a": "windows subsistema linux distro segundo servidor proyectos detener backend de windows reiniciar solo wsl",
-  "8e35418e7d8df684": "túnel gestionado nube otros dispositivos remoto túneles límite t3 chat",
+  "2d94e0994ee95932": "túnel gestionado nube otros dispositivos remoto túneles límite",
   "cbd886a9eb4918dc": "URL de MCP",
   "7d0153532b939385": "agentes externos chatgpt claude codex alojado bot oauth servidor dirección copiar",
   "deaeaf09195cc06b": "gabcode connect dispositivos aprobar denegar confiar revocar código de emparejamiento seguridad cuenta",

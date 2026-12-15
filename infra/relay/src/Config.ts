@@ -40,18 +40,21 @@ export const legacyTunnelGraceMinutesConfig = Config.option(
   ),
 );
 
+const RELAY_MANAGED_TUNNEL_LIMIT = "RELAY_MANAGED_TUNNEL_LIMIT";
+
+// Host machines each account may tunnel through the relay, unless its own override says otherwise.
+// The relay's operator pays for these tunnels, so the cap keeps one account from running up the bill.
+export const managedTunnelLimitConfig = Config.schema(
+  Schema.NumberFromString.pipe(Schema.check(Schema.isInt(), Schema.isGreaterThan(0))),
+  RELAY_MANAGED_TUNNEL_LIMIT,
+).pipe(Config.withDefault(3));
+
 export interface ApnsCredentials {
   readonly teamId: string;
   readonly keyId: string;
   readonly privateKey: Redacted.Redacted<string>;
   readonly bundleId: string;
   readonly environment: ApnsEnvironment;
-}
-
-export interface T3ChatSettings {
-  readonly baseUrl: string;
-  // Shared with T3 Chat: signs link tokens and authenticates relay calls.
-  readonly linkSecret: Redacted.Redacted<string>;
 }
 
 export class RelayConfiguration extends Context.Service<
@@ -73,7 +76,7 @@ export class RelayConfiguration extends Context.Service<
     readonly managedEndpointCleanupMode?: ManagedEndpointCleanupMode;
     readonly legacyManagedEndpointCleanupMode?: ManagedEndpointCleanupMode;
     readonly legacyTunnelGraceMinutes?: number;
-    readonly t3Chat?: T3ChatSettings;
+    readonly managedTunnelLimit: number;
   }
 >()("t3code-relay/Config/RelayConfiguration") {}
 

@@ -10,11 +10,10 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { ne } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { DEFAULT_MANAGED_TUNNEL_LIMIT, type RelayT3ChatPlan } from "@t3tools/contracts/relay";
 
+import { RelayConfiguration } from "../Config.ts";
 import * as RelayDb from "../db.ts";
 import { relayManagedEndpointAllocations } from "../persistence/schema.ts";
-import * as T3ChatAccounts from "../t3chat/T3ChatAccounts.ts";
 import * as ManagedTunnelLimits from "./ManagedTunnelLimits.ts";
 
 const BACKFILL_MIGRATION = "20261028062605_backfill_withdrawn_tunnel_allocations";
@@ -82,63 +81,35 @@ function makeFakeDb(input: FakeDbInput) {
   } as unknown as RelayDb.RelayDb["Service"];
 }
 
-const t3ChatLayer = (plan: RelayT3ChatPlan | "lookup-fails", lookups?: Array<string>) =>
-  Layer.mock(T3ChatAccounts.T3ChatAccounts, {
-    available: true,
-    getLink: ({ userId }) => {
-      lookups?.push(userId);
-      return plan === "lookup-fails"
-        ? Effect.fail(
-            new T3ChatAccounts.T3ChatRequestFailed({
-              operation: "get-link",
-              cause: new Error("down"),
-            }),
-          )
-        : Effect.succeed({ email: "theo@example.com", plan });
-    },
-  });
+const DEFAULT_LIMIT = 3;
 
-const reserve = (
-  input: Omit<FakeDbInput, "otherSlots"> & {
-    readonly activeTunnels: number;
-    readonly plan: RelayT3ChatPlan | "lookup-fails";
-    readonly lookups?: Array<string>;
-  },
-) =>
+// The limit service reads only the default cap from the relay's configuration.
+const configLayer = Layer.succeed(RelayConfiguration, {
+  managedTunnelLimit: DEFAULT_LIMIT,
+} as RelayConfiguration["Service"]);
+
+const limitsLayer = (db: RelayDb.RelayDb["Service"]) =>
+  ManagedTunnelLimits.layer.pipe(
+    Layer.provide(Layer.succeed(RelayDb.RelayDb, db)),
+    Layer.provide(configLayer),
+  );
+
+const reserve = (input: Omit<FakeDbInput, "otherSlots"> & { readonly activeTunnels: number }) =>
   Effect.gen(function* () {
     const limits = yield* ManagedTunnelLimits.ManagedTunnelLimits;
     return yield* limits.withCapacity({ userId: "user-1", environmentId: "env-new" }, Effect.void);
   }).pipe(
-    Effect.provide(
-      ManagedTunnelLimits.layer.pipe(
-        Layer.provide(
-          Layer.succeed(
-            RelayDb.RelayDb,
-            makeFakeDb({ ...input, otherSlots: () => input.activeTunnels }),
-          ),
-        ),
-        Layer.provide(t3ChatLayer(input.plan, input.lookups)),
-      ),
-    ),
+    Effect.provide(limitsLayer(makeFakeDb({ ...input, otherSlots: () => input.activeTunnels }))),
   );
 
-const getOverride = (override?: number) =>
+const getLimit = (override?: number) =>
   Effect.gen(function* () {
     const limits = yield* ManagedTunnelLimits.ManagedTunnelLimits;
-    return yield* limits.getOverride({ userId: "user-1" });
+    return yield* limits.getLimit({ userId: "user-1" });
   }).pipe(
     Effect.provide(
-      ManagedTunnelLimits.layer.pipe(
-        Layer.provide(
-          Layer.succeed(
-            RelayDb.RelayDb,
-            makeFakeDb({
-              otherSlots: () => 0,
-              ...(override === undefined ? {} : { override }),
-            }),
-          ),
-        ),
-        Layer.provide(t3ChatLayer("free")),
+      limitsLayer(
+        makeFakeDb({ otherSlots: () => 0, ...(override === undefined ? {} : { override }) }),
       ),
     ),
   );
@@ -146,7 +117,7 @@ const getOverride = (override?: number) =>
 describe("ManagedTunnelLimits", () => {
   it.effect("rejects concurrent reservations past the limit", () => {
     const reserved: Array<string> = [];
-    const attempts = DEFAULT_MANAGED_TUNNEL_LIMIT + 2;
+    const attempts = DEFAULT_LIMIT + 2;
 
     return Effect.gen(function* () {
       const limits = yield* ManagedTunnelLimits.ManagedTunnelLimits;
@@ -162,23 +133,14 @@ describe("ManagedTunnelLimits", () => {
         { concurrency: "unbounded" },
       );
 
-      expect(reserved).toHaveLength(DEFAULT_MANAGED_TUNNEL_LIMIT);
+      expect(reserved).toHaveLength(DEFAULT_LIMIT);
       expect(
         results.filter(
           (result) =>
             result._tag === "Failure" && result.failure._tag === "ManagedTunnelLimitExceeded",
         ),
       ).toHaveLength(2);
-    }).pipe(
-      Effect.provide(
-        ManagedTunnelLimits.layer.pipe(
-          Layer.provide(
-            Layer.succeed(RelayDb.RelayDb, makeFakeDb({ otherSlots: () => reserved.length })),
-          ),
-          Layer.provide(t3ChatLayer("free")),
-        ),
-      ),
-    );
+    }).pipe(Effect.provide(limitsLayer(makeFakeDb({ otherSlots: () => reserved.length }))));
   });
 
   it.effect("counts each allocation by its tunnel and link state", () =>
@@ -370,31 +332,30 @@ describe("ManagedTunnelLimits", () => {
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 
-  it.effect("raises the cap to the linked T3 Chat plan's limit", () =>
+  it.effect("caps accounts without an override at the relay's default", () =>
     Effect.gen(function* () {
-      for (const [plan, limit] of [
-        ["pro", 10],
-        ["premier", 100],
-      ] as const) {
-        yield* reserve({ activeTunnels: limit - 1, plan });
-        const error = yield* Effect.flip(reserve({ activeTunnels: limit, plan }));
-        expect(error).toMatchObject({ _tag: "ManagedTunnelLimitExceeded", maxTunnels: limit });
-      }
+      yield* reserve({ activeTunnels: DEFAULT_LIMIT - 1 });
+      const error = yield* Effect.flip(reserve({ activeTunnels: DEFAULT_LIMIT }));
+      expect(error).toMatchObject({
+        _tag: "ManagedTunnelLimitExceeded",
+        maxTunnels: DEFAULT_LIMIT,
+      });
+      expect(yield* getLimit()).toBe(DEFAULT_LIMIT);
     }),
   );
 
   it.effect("treats a manual override as the exact cap", () =>
     Effect.gen(function* () {
-      const lookups: Array<string> = [];
       for (const override of [1, 200]) {
-        const error = yield* Effect.flip(
-          reserve({ override, activeTunnels: override, plan: "premier", lookups }),
-        );
+        yield* reserve({ override, activeTunnels: override - 1 });
+        const error = yield* Effect.flip(reserve({ override, activeTunnels: override }));
         expect(error).toMatchObject({ _tag: "ManagedTunnelLimitExceeded", maxTunnels: override });
-        expect(yield* getOverride(override)).toBe(override);
+        expect(yield* getLimit(override)).toBe(override);
       }
-      expect(yield* getOverride()).toBeNull();
-      expect(lookups).toEqual([]);
     }),
+  );
+
+  it.effect("relinks an environment that already holds a slot, even past the cap", () =>
+    reserve({ override: 1, activeTunnels: 5, ownSlot: true }),
   );
 });

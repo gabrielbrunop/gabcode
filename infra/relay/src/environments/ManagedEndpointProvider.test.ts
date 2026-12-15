@@ -28,6 +28,7 @@ const config = RelayConfiguration.RelayConfiguration.of({
   cloudMintPublicKey: "cloud-public-key",
   managedEndpointBaseDomain: "t3code.test",
   managedEndpointNamespace: "dev_julius",
+  managedTunnelLimit: 3,
 });
 
 interface TunnelCall {
@@ -388,7 +389,7 @@ function makeTunnelLimits(
         }
         return yield* reserve;
       }),
-    getOverride: () => Effect.die("unused"),
+    getLimit: () => Effect.die("unused"),
   });
 }
 

@@ -549,7 +549,6 @@
   "infra/relay/src/hooks/HeldHooks.test.ts",
   "infra/relay/src/hooks/HookForwarder.test.ts",
   "infra/relay/src/http/Api.test.ts",
-  "infra/relay/src/t3chat/T3ChatAccounts.test.ts",
   "infra/task-cache/src/Cache.test.ts",
   "oxlint-plugin-t3code/rules/no-wall-clock-in-tests.test.ts",
   "packages/client-runtime/src/connection/onboarding.ssh.test.ts",

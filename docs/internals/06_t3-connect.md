@@ -78,12 +78,12 @@ The displayed code helps the user identify the machine. It grants no access. The
 the approval once, before the normal link operation. If that attempt fails, the user must approve
 a new request. This keeps a past approval from restoring a link after the user removes it.
 
-## T3 Chat plan cap link
+## Managed tunnel cap
 
-T3 Chat uses WorkOS rather than Clerk, so accounts link by user consent via a shared secret. T3 Chat
-owns the link and plan state; the relay stores no copy and queries T3 Chat only when an account hits
-its default cap for a new environment, failing closed to the default cap without disrupting existing
-slots.
+Each account may hold `RELAY_MANAGED_TUNNEL_LIMIT` managed tunnels (default 3), because the relay's
+operator pays for them. A row in `relay_managed_tunnel_limits` replaces that cap for one account. An
+environment that already holds a slot can always relink, so lowering a cap blocks only new
+environments.
 
 ## OAuth traps
 

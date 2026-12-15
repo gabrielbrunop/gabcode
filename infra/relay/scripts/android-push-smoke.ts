@@ -94,6 +94,7 @@ const main = Effect.gen(function* () {
     cloudMintPublicKey: "",
     managedEndpointBaseDomain: undefined,
     managedEndpointNamespace: undefined,
+    managedTunnelLimit: 3,
   };
   const result = yield* FcmClient.FcmClient.pipe(
     Effect.flatMap((client) =>

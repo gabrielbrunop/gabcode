@@ -30,9 +30,9 @@ Environments use their machine's name. To rename one on every device, choose **R
 
 By default, any device signed into your GabCode Connect account can connect. Turn on **Require approval for new devices** in **Settings → Sharing & access** on the host so new devices must present a short code (valid 10 minutes) that you approve from an existing device or via `gabcode auth connect-device approve <code>`. Revoke devices anytime in **Settings → Sharing & access** or `gabcode auth connect-device revoke <code>`.
 
-### More machines with T3 Chat
+### Machine limit
 
-Free GabCode Connect accounts can link up to **3 host machines** (phones and browsers don't count). Link a paid T3 Chat account from your account menu → **T3 Chat → Link T3 Chat** to raise the limit to **10** (Pro) or **100** (Premier).
+Each GabCode Connect account can link up to **3 host machines** (phones and browsers don't count), because every tunnel costs money to run. To free a slot, deregister a machine you no longer use from your account menu → **GabCode Connect**. To reach more machines, pair them over a [LAN or private network](#pair-over-a-lan-or-private-network) such as [Tailscale](#tailscale-https).
 
 ## Pair over a LAN or private network
 

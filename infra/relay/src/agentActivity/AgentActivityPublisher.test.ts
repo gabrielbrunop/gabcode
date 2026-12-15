@@ -436,6 +436,7 @@ describe("AgentActivityPublisher", () => {
           cloudMintPublicKey: "cloud-public-key",
           managedEndpointBaseDomain: undefined,
           managedEndpointNamespace: undefined,
+          managedTunnelLimit: 3,
         }),
       );
       const deliveriesLayer = ApnsDeliveries.layer.pipe(

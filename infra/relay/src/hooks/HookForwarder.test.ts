@@ -52,6 +52,7 @@ const settings: RelayConfiguration.RelayConfiguration["Service"] = {
   cloudMintPublicKey: mintKeys.publicKey,
   managedEndpointBaseDomain: "example.test",
   managedEndpointNamespace: "dev",
+  managedTunnelLimit: 3,
 };
 
 const environmentId = "env-hook";

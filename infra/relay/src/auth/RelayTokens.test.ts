@@ -36,6 +36,7 @@ const config = RelayConfiguration.RelayConfiguration.of({
   cloudMintPublicKey: keyPair.publicKey,
   managedEndpointBaseDomain: undefined,
   managedEndpointNamespace: undefined,
+  managedTunnelLimit: 3,
 });
 
 const layer = RelayTokens.layer.pipe(

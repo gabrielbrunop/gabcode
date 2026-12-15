@@ -51,6 +51,7 @@ const config = RelayConfiguration.RelayConfiguration.of({
   cloudMintPublicKey: relayKeys.publicKey,
   managedEndpointBaseDomain: undefined,
   managedEndpointNamespace: undefined,
+  managedTunnelLimit: 3,
 });
 
 function sign(payload: object, typ: string, privateKey: string): string {

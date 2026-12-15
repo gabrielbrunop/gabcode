@@ -2995,15 +2995,6 @@
     "."
   ],
   "0eb6b4d6d8d550e8": ["Reläet kan inte etablera den hanterade slutpunkten (", ["reason"], ")."],
-  "5cc574345ed372e2": [
-    "Reläet nekade länken: kontot har redan sitt maximala antal på ",
-    ["maxTunnels"],
-    " hanterade tunnlar. Ta bort länken till en miljö, eller länka ett betalt T3 Chat-konto i kontoinställningarna för GabCode Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
-    ["pro"],
-    " och Premier till ",
-    ["premier"],
-    "."
-  ],
   "393dd3ea657c1ffd": [
     "Reläet nekade länken: kontot har redan sitt maximala antal på ",
     ["maxTunnels"],
@@ -3038,9 +3029,7 @@
   "fb761922741fe1c4": "Tidsgränsen nåddes vid avregistrering av mobil enhet hos reläet.",
   "3f2f592f75954336": "Tidsgränsen nåddes vid registrering av liveaktivitet hos reläet.",
   "0cf612f686bb2491": "Tidsgränsen nåddes för reläets ögonblicksbild av agentaktivitet.",
-  "aac81e62cf8cd19b": "Tidsgränsen nåddes vid uppslag av T3 Chat-länk hos reläet.",
-  "fd16edb8e14be650": "Tidsgränsen nåddes för begäran om T3 Chat-länk hos reläet.",
-  "3757a7e7e6614061": "Tidsgränsen nåddes vid borttagning av T3 Chat-länk hos reläet.",
+  "b705a4f135c7712c": "Tidsgränsen nåddes vid uppslag av tunnelgränsen hos reläet.",
   "ee5ae0984a30bebf": "Tidsgränsen nåddes när datorbegäranden lästes in.",
   "d9496b9763a7f3b3": "Tidsgränsen nåddes när datorn lades till.",
   "54466884913fc9fd": "Tidsgränsen nåddes när datorn avvisades.",
@@ -3069,12 +3058,8 @@
   "ec24a20f52d9a3a9": "Kunde inte registrera liveaktivitet hos reläet:",
   "3b970dd08cd01ad7": "Kunde inte läsa reläets ögonblicksbild av agentaktivitet.",
   "07e22f29bc10acdc": "Kunde inte läsa reläets ögonblicksbild av agentaktivitet:",
-  "63e5559bcec057a3": "Kunde inte läsa länkat T3 Chat-konto.",
-  "023665709a4a8cce": "Kunde inte läsa länkat T3 Chat-konto:",
-  "95d4efeeb910db27": "Kunde inte starta länkning av T3 Chat.",
-  "2a84feba2a5a0f50": "Kunde inte starta länkning av T3 Chat:",
-  "2574c185a04794cc": "Kunde inte ta bort länken till T3 Chat-kontot.",
-  "9aede2e3f482a399": "Kunde inte ta bort länken till T3 Chat-kontot:",
+  "39adb6e18525934a": "Kunde inte läsa kontots tunnelgräns.",
+  "602af7722eefe97d": "Kunde inte läsa kontots tunnelgräns:",
   "3fee85a44fb6e14e": "Det gick inte att läsa in datorbegäranden.",
   "56aab9a5adf8bd92": "Det gick inte att läsa in datorbegäranden:",
   "64d07c90396d11ae": "Det gick inte att lägga till datorn.",
@@ -3088,8 +3073,6 @@
   "9f36e564660168a4": "Tidsgränsen nåddes när sessionstoken för GabCode Connect skulle hämtas.",
   "143bc41d4aa4adff": "Sessionstoken för GabCode Connect är inte tillgänglig.",
   "ef0f4008fb77d73d": "Logga in på GabCode Connect innan du avregistrerar en miljö.",
-  "044386d3bbbb7811": "Logga in på GabCode Connect innan du länkar T3 Chat.",
-  "c5e96ca322d32c5e": "Logga in på GabCode Connect innan du tar bort länken till T3 Chat.",
   "298f8f10d02d9388": "Logga in på GabCode Connect innan du lägger till eller avvisar en dator.",
   "c6d37e127c4d3181": "Logga in på GabCode Connect innan du läser in reläets data.",
   "44988e31bad50705": "Kunde inte läsa in data från GabCode Connect.",
@@ -11759,69 +11742,6 @@
     " för att avregistrera den där."
   ],
   "3bd17825c03a079e": "Ta bort från den här enheten",
-  "dbaea60ba315d9b3": [
-    "Länka ett betalt T3 Chat-konto för fler GabCode Connect-tunnlar: upp till ",
-    ["pro"],
-    " med Pro, ",
-    ["premier"],
-    " med Premier."
-  ],
-  "b585750ca136f35d": "Inte länkat",
-  "9a17753b519411c1": "Du bekräftar länken på t3.chat.",
-  "1cfb37b6d2f91c9e": "Tar bort länk…",
-  "924e0352121dc0b3": "Ta bort länk",
-  "e544353b2d8a5979": "Öppnar…",
-  "7a4db055ee56bc24": "Länka T3 Chat",
-  "047c980f665d118c": [
-    "Premier · upp till ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " tunnlar"
-  ],
-  "4b8588ed7561704f": [
-    "Pro · upp till ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " tunnlar.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Uppgradera på T3 Chat"
-    },
-    " ",
-    "till Premier för ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "."
-  ],
-  "b50f44cd6c5c9bfa": [
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Uppgradera på T3 Chat"
-    },
-    " ",
-    "för fler tunnlar"
-  ],
-  "c62b030942233a2e": "Kunde inte läsa in T3 Chat-länken",
-  "cbcd9cc012cf4dce": "Den här GabCode Connect-servern stöder inte länkning till T3 Chat.",
-  "ac298836b1483a1a": [
-    "Bekräfta på",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "t3.chat"
-    },
-    " och välj sedan Uppdatera."
-  ],
   "93332cf41f5b63ec": "Försök med GabCode Connect igen",
   "ee691607b04f0d16": "Logga in på GabCode Connect",
   "e6c774f715d65012": "Länkdatumet är inte tillgängligt",
@@ -11847,13 +11767,10 @@
     "” tas bort från det här kontot."
   ],
   "be5d51d5e1f28576": "Åtkomsten till GabCode Connect återkallas, eventuella hanterade tunnlar tas bort och en värdplats blir ledig. Lokala anslutningar på dina enheter ändras inte.",
-  "7364ee75aca1673d": "Uppgradera på T3 Chat",
   "b9ada46f4f4454a3": "Kunde inte läsa in GabCode Connect-miljöer",
   "6e9c36110fff2893": "Läser in miljöer…",
   "c42b29dcb182f8c0": "Inga GabCode Connect-miljöer",
   "d9662581311b537e": "Länka en miljö från dess lokala inställningar för att göra den tillgänglig via GabCode Connect.",
-  "48beca36dbecf6fa": "Kunde inte starta länkningen",
-  "242daa80a976a113": "Kunde inte ta bort länken till T3 Chat",
   "2df00efd182dd34c": "GabCode Connect-rutt tillagd",
   "3012aa4f77a3c1cb": "Miljön lades till",
   "30e93ebb30793bb7": [
@@ -11965,29 +11882,11 @@
     " lokalt."
   ],
   "f042fc0f38af7e57": "Ladda ned och installera",
-  "07aba5247a9f1d38": [
-    "Länka T3 Chat Pro för upp till ",
-    ["pro"],
-    " tunnlar eller Premier för upp till ",
-    ["premier"],
-    "."
-  ],
-  "7904c3b668421c07": [
-    "Uppgradera till T3 Chat Pro för upp till ",
-    ["pro"],
-    " tunnlar eller Premier för upp till ",
-    ["premier"],
-    "."
-  ],
-  "7fec460e56c58317": ["Uppgradera till T3 Chat Premier för upp till ", ["premier"], " tunnlar."],
   "72ed38b42795f9db": [["used"], " av ", ["limit"], " tunnlar används"],
   "7f5d4945fd35d367": "GabCode Connect-tunnlar som används",
-  "be7772d0ebb06b2d": "Byt till Tailscale eller få fler tunnlar genom att länka ditt T3 Chat-abonnemang (förlåt!)",
-  "a774184c3c531c9b": "Byt till Tailscale eller få fler tunnlar genom att uppgradera ditt T3 Chat-abonnemang (förlåt!)",
-  "a9a310f1ecb28055": "Byt till Tailscale eller avregistrera en miljö som du inte längre använder (förlåt!)",
-  "2e8204f5adb9ab51": "Länka T3 Chat",
-  "15d0b952ce2b6cf7": "Hantera tunnlar",
   "2851d4a61427a90d": "Du har slut på tunnlar (de kostar oss pengar).",
+  "549b57b33a2159a5": "Byt till Tailscale eller avregistrera en miljö som du inte längre använder (förlåt!)",
+  "15d0b952ce2b6cf7": "Hantera tunnlar",
   "923433741e1c10a2": "Ansluten",
   "55deb73d09aefc3a": "Väntar på godkännande…",
   "54749e4dbf685fcb": "Återansluter…",
@@ -18957,7 +18856,6 @@
   "579a261154e2db62": "Kopiera MCP-URL",
   "4a1e6124e121d54f": "Kopiera spårnings-ID",
   "ffd3cdd328e21c9d": "Kopiera",
-  "8693499e957364d1": "Skaffa fler tunnlar",
   "903d91cbbe864b52": "Inga sparade fjärrmiljöer",
   "b7ea7dfbb8ca647c": "Sö",
   "eaa3e59bdbab5a0c": "Må",
@@ -21573,7 +21471,7 @@
   "9664d6196205ab00": "exponera backend fjärr parkoppling lokal dator gränssnitt värd starta om",
   "e40a92cba662a890": "serve magicdns slutpunkt fjärr säkert nätverk",
   "da569a02e37e8e7a": "windows subsystem linux distro andra server projekt stoppa windows backend starta om bara wsl",
-  "8e35418e7d8df684": "hanterad tunnel moln andra enheter fjärr tunnlar gräns t3 chat",
+  "2d94e0994ee95932": "hanterad tunnel moln andra enheter fjärr tunnlar gräns",
   "cbd886a9eb4918dc": "MCP-URL",
   "7d0153532b939385": "externa agenter chatgpt claude codex molnbaserad bot oauth server adress kopiera",
   "deaeaf09195cc06b": "gabcode connect enheter godkänn neka lita på återkalla parkopplingskod säkerhet konto",

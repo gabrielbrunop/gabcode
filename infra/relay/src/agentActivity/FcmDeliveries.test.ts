@@ -81,6 +81,7 @@ const config = {
   cloudMintPublicKey: "unused",
   managedEndpointBaseDomain: undefined,
   managedEndpointNamespace: undefined,
+  managedTunnelLimit: 3,
 } satisfies RelayConfiguration.RelayConfiguration["Service"];
 
 function harness() {

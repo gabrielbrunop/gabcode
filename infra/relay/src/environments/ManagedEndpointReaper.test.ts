@@ -238,6 +238,7 @@ function harness(input?: {
     cloudMintPublicKey: "cloud-public-key",
     managedEndpointBaseDomain: "example.test",
     managedEndpointNamespace: input?.namespace ?? "prod",
+    managedTunnelLimit: 3,
     managedEndpointCleanupMode: input?.cleanupMode ?? "enabled",
     legacyManagedEndpointCleanupMode: input?.legacyCleanupMode ?? "off",
     ...(input?.legacyTunnelGraceMinutes === undefined

@@ -27,7 +27,7 @@ Yes. The source code is under the [MIT License](https://github.com/gabrielbrunop
 
 ## Can I connect more than 3 machines with GabCode Connect?
 
-Yes. Link a paid T3 Chat account from your account menu → **T3 Chat → Link T3 Chat**: T3 Chat Pro raises the limit to 10 machines, and Premier raises it to 100. See [More machines with T3 Chat](./remote-access.md#more-machines-with-t3-chat).
+Not through GabCode Connect: each account can link up to 3 host machines, because every tunnel costs money to run. Pair the others over a LAN or Tailscale instead. See [Machine limit](./remote-access.md#machine-limit).
 
 ## Why is my Claude 5-hour limit draining so fast?
 

@@ -3640,15 +3640,6 @@
     ["reason"],
     ")."
   ],
-  "5cc574345ed372e2": [
-    "Relay odmówiło powiązania: to konto ma już maksimum ",
-    ["maxTunnels"],
-    " zarządzanych tuneli. Usuń powiązanie jakiegoś środowiska albo powiąż płatne konto T3 Chat w ustawieniach konta GabCode Connect w wersji webowej lub desktopowej. Pro podnosi domyślny limit do ",
-    ["pro"],
-    ", a Premier do ",
-    ["premier"],
-    "."
-  ],
   "393dd3ea657c1ffd": [
     "Relay odmówiło powiązania: to konto ma już maksimum ",
     ["maxTunnels"],
@@ -3679,9 +3670,7 @@
   "fb761922741fe1c4": "Wyrejestrowanie urządzenia mobilnego z relay przekroczyło limit czasu.",
   "3f2f592f75954336": "Rejestracja Live Activity w relay przekroczyła limit czasu.",
   "0cf612f686bb2491": "Pobieranie migawki aktywności agenta z relay przekroczyło limit czasu.",
-  "aac81e62cf8cd19b": "Wyszukiwanie powiązania T3 Chat w relay przekroczyło limit czasu.",
-  "fd16edb8e14be650": "Żądanie powiązania T3 Chat w relay przekroczyło limit czasu.",
-  "3757a7e7e6614061": "Usuwanie powiązania T3 Chat z relay przekroczyło limit czasu.",
+  "b705a4f135c7712c": "Przekroczono limit czasu odczytu limitu tuneli relaya.",
   "ee5ae0984a30bebf": "Przekroczono czas wczytywania żądań komputerów.",
   "d9496b9763a7f3b3": "Przekroczono czas dodawania komputera.",
   "54466884913fc9fd": "Przekroczono czas odrzucania komputera.",
@@ -3710,12 +3699,8 @@
   "ec24a20f52d9a3a9": "Nie udało się zarejestrować Live Activity w relay:",
   "3b970dd08cd01ad7": "Nie udało się odczytać migawki aktywności agenta z relay.",
   "07e22f29bc10acdc": "Nie udało się odczytać migawki aktywności agenta z relay:",
-  "63e5559bcec057a3": "Nie udało się odczytać powiązanego konta T3 Chat.",
-  "023665709a4a8cce": "Nie udało się odczytać powiązanego konta T3 Chat:",
-  "95d4efeeb910db27": "Nie udało się rozpocząć powiązania T3 Chat.",
-  "2a84feba2a5a0f50": "Nie udało się rozpocząć powiązania T3 Chat:",
-  "2574c185a04794cc": "Nie udało się usunąć powiązania konta T3 Chat.",
-  "9aede2e3f482a399": "Nie udało się usunąć powiązania konta T3 Chat:",
+  "39adb6e18525934a": "Nie udało się odczytać limitu tuneli konta.",
+  "602af7722eefe97d": "Nie udało się odczytać limitu tuneli konta:",
   "3fee85a44fb6e14e": "Nie udało się wczytać żądań komputerów.",
   "56aab9a5adf8bd92": "Nie udało się wczytać żądań komputerów:",
   "64d07c90396d11ae": "Nie udało się dodać komputera.",
@@ -3729,8 +3714,6 @@
   "9f36e564660168a4": "Przekroczono limit czasu podczas uzyskiwania tokena sesji GabCode Connect.",
   "143bc41d4aa4adff": "Token sesji GabCode Connect jest niedostępny.",
   "ef0f4008fb77d73d": "Zaloguj się do GabCode Connect przed wyrejestrowaniem środowiska.",
-  "044386d3bbbb7811": "Zaloguj się do GabCode Connect przed powiązaniem T3 Chat.",
-  "c5e96ca322d32c5e": "Zaloguj się do GabCode Connect przed usunięciem powiązania T3 Chat.",
   "298f8f10d02d9388": "Zaloguj się do GabCode Connect, zanim dodasz lub odrzucisz komputer.",
   "c6d37e127c4d3181": "Zaloguj się do GabCode Connect przed załadowaniem danych relay.",
   "44988e31bad50705": "Nie udało się załadować danych GabCode Connect.",
@@ -12853,69 +12836,6 @@
     "."
   ],
   "3bd17825c03a079e": "Usuń z tego urządzenia",
-  "dbaea60ba315d9b3": [
-    "Powiąż płatne konto T3 Chat, aby mieć więcej tuneli GabCode Connect: do ",
-    ["pro"],
-    " z Pro, ",
-    ["premier"],
-    " z Premier."
-  ],
-  "b585750ca136f35d": "Niepowiązane",
-  "9a17753b519411c1": "Powiązanie potwierdzisz na t3.chat.",
-  "1cfb37b6d2f91c9e": "Odwiązywanie…",
-  "924e0352121dc0b3": "Odwiąż",
-  "e544353b2d8a5979": "Otwieranie…",
-  "7a4db055ee56bc24": "Powiąż T3 Chat",
-  "047c980f665d118c": [
-    "Premier · do ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " tuneli"
-  ],
-  "4b8588ed7561704f": [
-    "Pro · do ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " tuneli.",
-    " ",
-    {
-      "t": "a",
-      "i": 2,
-      "c": "Ulepsz w T3 Chat"
-    },
-    " ",
-    "do Premier za ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "."
-  ],
-  "b50f44cd6c5c9bfa": [
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Ulepsz w T3 Chat"
-    },
-    " ",
-    "po więcej tuneli"
-  ],
-  "c62b030942233a2e": "Nie udało się wczytać powiązania T3 Chat",
-  "cbcd9cc012cf4dce": "Ten serwer GabCode Connect nie obsługuje powiązania z T3 Chat.",
-  "ac298836b1483a1a": [
-    "Potwierdź na",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "t3.chat"
-    },
-    ", a potem wybierz Odśwież."
-  ],
   "93332cf41f5b63ec": "Ponów GabCode Connect",
   "ee691607b04f0d16": "Zaloguj się do GabCode Connect",
   "e6c774f715d65012": "Data powiązania niedostępna",
@@ -12941,13 +12861,10 @@
     "” zostanie usunięte z tego konta."
   ],
   "be5d51d5e1f28576": "Dostęp GabCode Connect zostanie cofnięty, każdy zarządzany tunel zostanie usunięty, a miejsce hosta stanie się dostępne. Lokalne połączenia na Twoich urządzeniach nie zostaną zmienione.",
-  "7364ee75aca1673d": "Ulepsz w T3 Chat",
   "b9ada46f4f4454a3": "Nie udało się wczytać środowisk GabCode Connect",
   "6e9c36110fff2893": "Wczytywanie środowisk…",
   "c42b29dcb182f8c0": "Brak środowisk GabCode Connect",
   "d9662581311b537e": "Powiąż środowisko z jego lokalnych Ustawień, aby było dostępne przez GabCode Connect.",
-  "48beca36dbecf6fa": "Nie udało się rozpocząć powiązania",
-  "242daa80a976a113": "Nie udało się odwiązać T3 Chat",
   "2df00efd182dd34c": "Trasa GabCode Connect dodana",
   "3012aa4f77a3c1cb": "Środowisko dodane",
   "30e93ebb30793bb7": [
@@ -13059,29 +12976,11 @@
     " lokalnie."
   ],
   "f042fc0f38af7e57": "Pobierz i zainstaluj",
-  "07aba5247a9f1d38": [
-    "Powiąż T3 Chat Pro, aby mieć do ",
-    ["pro"],
-    " tuneli, albo Premier, aby mieć do ",
-    ["premier"],
-    "."
-  ],
-  "7904c3b668421c07": [
-    "Ulepsz do T3 Chat Pro, aby mieć do ",
-    ["pro"],
-    " tuneli, albo do Premier, aby mieć do ",
-    ["premier"],
-    "."
-  ],
-  "7fec460e56c58317": ["Ulepsz do T3 Chat Premier, aby mieć do ", ["premier"], " tuneli."],
   "72ed38b42795f9db": [["used"], " z ", ["limit"], " tuneli w użyciu"],
   "7f5d4945fd35d367": "Tunele GabCode Connect w użyciu",
-  "be7772d0ebb06b2d": "Przejdź na Tailscale albo zdobądź więcej tuneli, powiązując swoją subskrypcję T3 Chat (przepraszamy!)",
-  "a774184c3c531c9b": "Przejdź na Tailscale albo zdobądź więcej tuneli, ulepszając swoją subskrypcję T3 Chat (przepraszamy!)",
-  "a9a310f1ecb28055": "Przejdź na Tailscale albo wyrejestruj środowisko, z którego już nie korzystasz (przepraszamy!)",
-  "2e8204f5adb9ab51": "Powiąż T3 Chat",
-  "15d0b952ce2b6cf7": "Zarządzaj tunelami",
   "2851d4a61427a90d": "Skończyły Ci się tunele (kosztują nas pieniądze).",
+  "549b57b33a2159a5": "Przejdź na Tailscale albo wyrejestruj środowisko, z którego już nie korzystasz (przepraszamy!)",
+  "15d0b952ce2b6cf7": "Zarządzaj tunelami",
   "923433741e1c10a2": "Połączono",
   "55deb73d09aefc3a": "Oczekiwanie na zatwierdzenie…",
   "54749e4dbf685fcb": "Ponowne łączenie…",
@@ -20497,7 +20396,6 @@
   "579a261154e2db62": "Skopiuj adres URL MCP",
   "4a1e6124e121d54f": "Skopiuj Trace ID",
   "ffd3cdd328e21c9d": "Kopiuj",
-  "8693499e957364d1": "Uzyskaj więcej tuneli",
   "903d91cbbe864b52": "Brak zapisanych zdalnych środowisk",
   "b7ea7dfbb8ca647c": "Nd",
   "eaa3e59bdbab5a0c": "Pn",
@@ -23186,7 +23084,7 @@
   "9664d6196205ab00": "eksponuj backend zdalne parowanie lokalna maszyna interfejsy host restart",
   "e40a92cba662a890": "serve magicdns punkt końcowy zdalny bezpieczna sieć",
   "da569a02e37e8e7a": "windows subsystem linux dystrybucja drugi serwer projekty stop windows backend restart tylko wsl",
-  "8e35418e7d8df684": "zarządzany tunel chmura inne urządzenia zdalne tunele limit t3 chat",
+  "2d94e0994ee95932": "zarządzany tunel chmura inne urządzenia zdalne tunele limit",
   "cbd886a9eb4918dc": "URL MCP",
   "7d0153532b939385": "zewnętrzni agenci chatgpt claude codex hostowany bot oauth serwer adres kopiuj",
   "deaeaf09195cc06b": "gabcode connect urządzenia zatwierdź odrzuć zaufanie cofnij kod parowania bezpieczeństwo konto",
