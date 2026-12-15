@@ -29,7 +29,7 @@ jobs:
     env:
       STAGE: pr-${{ github.event.pull_request.number }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      PLANETSCALE_ORGANIZATION: ${{ vars.PLANETSCALE_ORGANIZATION }}
+      # Unset deploys without Axiom: no datasets, no tracing settings for clients.
       AXIOM_ORG_ID: ${{ vars.AXIOM_ORG_ID }}
       RELAY_API_ZONE_NAME: ${{ vars.RELAY_API_ZONE_NAME }}
       RELAY_TUNNEL_ZONE_NAME: ${{ vars.RELAY_TUNNEL_ZONE_NAME }}
@@ -70,15 +70,25 @@ jobs:
             args:
               - --filter=t3code-relay...
 
+      - name: Install cloudflared
+        # The migration step reaches Postgres through the database's Cloudflare Tunnel.
+        env:
+          CLOUDFLARED_VERSION: 2026.12.0
+          CLOUDFLARED_SHA256: 55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/cloudflared" \
+            "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64"
+          echo "${CLOUDFLARED_SHA256}  $RUNNER_TEMP/cloudflared" | sha256sum --check
+          sudo install -m 0755 "$RUNNER_TEMP/cloudflared" /usr/local/bin/cloudflared
+
       - name: Deploy preview stage
         run: vp run --filter t3code-relay deploy --stage "$STAGE" --yes --no-input
         env:
           T3CODE_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client-config.env
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          PLANETSCALE_API_TOKEN_ID: ${{ secrets.PLANETSCALE_API_TOKEN_ID }}
-          PLANETSCALE_API_TOKEN: ${{ secrets.PLANETSCALE_API_TOKEN }}
+          RELAY_DATABASE_PASSWORD: ${{ secrets.RELAY_DATABASE_PASSWORD }}
+          RELAY_DATABASE_MIGRATOR_PASSWORD: ${{ secrets.RELAY_DATABASE_MIGRATOR_PASSWORD }}
           AXIOM_TOKEN: ${{ secrets.AXIOM_TOKEN }}
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
           # Unset leaves the Clerk account-deletion webhook route off.
           CLERK_WEBHOOK_SIGNING_SECRET: ${{ secrets.CLERK_WEBHOOK_SIGNING_SECRET }}
-          # Unset by default, so previews keep the T3 Chat link off.

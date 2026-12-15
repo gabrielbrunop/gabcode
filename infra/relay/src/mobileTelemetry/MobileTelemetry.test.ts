@@ -45,6 +45,8 @@ interface Harness {
   ) => Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError>;
   /** The source maps bucket, by key. */
   readonly objects?: Readonly<Record<string, string>>;
+  /** A deploy without Axiom. */
+  readonly withoutSink?: boolean;
 }
 
 const makeHarness = (options: Harness = {}) => {
@@ -62,8 +64,10 @@ const makeHarness = (options: Harness = {}) => {
     Layer.provide(
       Layer.mergeAll(
         Layer.succeed(MobileTelemetry.MobileTelemetrySettings, {
-          axiomToken: Redacted.make("axiom-ingest-token"),
-          destinations,
+          axiom:
+            options.withoutSink === true
+              ? undefined
+              : { token: Redacted.make("axiom-ingest-token"), destinations },
         }),
         Layer.succeed(MobileTelemetry.MobileTelemetryRateLimiter, {
           allow: () => Effect.succeed(true),
@@ -186,6 +190,15 @@ describe("MobileTelemetry", () => {
           body,
         })),
       );
+    }),
+  );
+
+  it.effect("acknowledges and drops reports on a deploy without Axiom", () =>
+    Effect.gen(function* () {
+      const harness = makeHarness({ withoutSink: true });
+      const response = yield* harness.send(ingest("logs", encodeJson({ resourceLogs: [] })));
+      expect(response.status).toBe(200);
+      expect(harness.sent).toEqual([]);
     }),
   );
 

@@ -59,8 +59,13 @@ interface AxiomDestination {
 export class MobileTelemetrySettings extends Context.Service<
   MobileTelemetrySettings,
   {
-    readonly axiomToken: Redacted.Redacted<string>;
-    readonly destinations: Readonly<Record<RelayMobileTelemetrySignal, AxiomDestination>>;
+    /** Absent on deploys without Axiom: reports are acknowledged and dropped. */
+    readonly axiom:
+      | {
+          readonly token: Redacted.Redacted<string>;
+          readonly destinations: Readonly<Record<RelayMobileTelemetrySignal, AxiomDestination>>;
+        }
+      | undefined;
   }
 >()("t3code-relay/mobileTelemetry/MobileTelemetry/MobileTelemetrySettings") {}
 
@@ -229,13 +234,14 @@ const make = Effect.gen(function* () {
   });
 
   const forward = Effect.fn("relay.mobile_telemetry.forward")(function* (
+    token: Redacted.Redacted<string>,
     destination: AxiomDestination,
     body: Uint8Array,
   ) {
     const response = yield* httpClient.execute(
       HttpClientRequest.post(destination.url, {
         headers: {
-          authorization: `Bearer ${Redacted.value(settings.axiomToken)}`,
+          authorization: `Bearer ${Redacted.value(token)}`,
           "x-axiom-dataset": destination.dataset,
         },
       }).pipe(HttpClientRequest.bodyUint8Array(body, "application/json")),
@@ -271,6 +277,13 @@ const make = Effect.gen(function* () {
       });
     }
 
+    const axiom = settings.axiom;
+    if (axiom === undefined) {
+      yield* outcome("dropped_no_sink");
+      // An OTLP success, so expo-observe neither retries nor backs off.
+      return HttpServerResponse.text("{}", { status: 200, contentType: "application/json" });
+    }
+
     const read = yield* (
       hasNoBody(request)
         ? Effect.succeed(new Uint8Array(0))
@@ -295,7 +308,9 @@ const make = Effect.gen(function* () {
           )) ?? read.success)
         : read.success;
 
-    const upstream = yield* forward(settings.destinations[signal], body).pipe(Effect.result);
+    const upstream = yield* forward(axiom.token, axiom.destinations[signal], body).pipe(
+      Effect.result,
+    );
     if (Result.isFailure(upstream)) {
       yield* outcome("upstream_unavailable");
       return errorResponse(502, "upstream_unavailable");

@@ -1,15 +1,24 @@
 import type { PgClient } from "@effect/sql-pg/PgClient";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Drizzle from "@alchemy.run/drizzle";
-import * as Planetscale from "@alchemy.run/planetscale";
 import * as Alchemy from "alchemy";
+import * as Output from "alchemy/Output";
 import * as RemovalPolicy from "alchemy/RemovalPolicy";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
+import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import * as Schema from "effect/Schema";
 
-import { relayDatabaseMode } from "./dbConfig.ts";
+import {
+  RELAY_DATABASE_ORIGIN,
+  RELAY_DATABASE_OWNER_STAGE,
+  relayDatabaseHostname,
+  relayDatabaseNames,
+} from "./dbConfig.ts";
+import { RelayApiZone, RelayDeploymentConfig } from "./zone.ts";
 
 export class RelayDb extends Context.Service<
   RelayDb,
@@ -35,55 +44,101 @@ export class RelayTransactions extends Context.Service<
   );
 }
 
-export const PlanetscaleDatabase = Effect.gen(function* () {
+export class ServiceTokenSecretUnavailableError extends Schema.TaggedError<ServiceTokenSecretUnavailableError>()(
+  "ServiceTokenSecretUnavailableError",
+  {},
+) {
+  override get message(): string {
+    return "Cloudflare returned no secret for the relay database's Access service token; bump its clientSecretVersion to issue a new one.";
+  }
+}
+
+export const RelaySchema = Drizzle.Schema("RelaySchema", {
+  schema: "./src/persistence/schema.ts",
+  out: "./migrations/postgres",
+  dialect: "postgres",
+});
+
+/** The prod stage's tunnel, hostname and Access application; other stages only reach them. */
+const RelayDatabaseTunnel = Effect.fn("RelayDb.databaseTunnel")(function* (hostname: string) {
+  const zone = yield* RelayApiZone;
+  // Replacing the tunnel would change the token the cluster's connector runs with.
+  const tunnel = yield* Cloudflare.Tunnel.Tunnel("RelayDatabaseTunnel", {
+    ingress: [{ hostname, service: RELAY_DATABASE_ORIGIN }, { service: "http_status:404" }],
+  }).pipe(RemovalPolicy.retain());
+  yield* Cloudflare.DNS.Record("RelayDatabaseHostname", {
+    zoneId: zone.zoneId,
+    name: hostname,
+    type: "CNAME",
+    content: Output.map(tunnel.tunnelId, (id) => `${id}.cfargotunnel.com`),
+    proxied: true,
+    comment: "GabCode relay database, through Cloudflare Tunnel",
+  });
+  // Other stages reach the same hostname with their own tokens, admitted by this one rule.
+  yield* Cloudflare.Access.Application("RelayDatabaseAccessApplication", {
+    type: "self_hosted",
+    domain: hostname,
+    policies: [{ decision: "non_identity", include: ["anyValidServiceToken"] }],
+  });
+  return tunnel;
+});
+
+/**
+ * Postgres runs on the operator's own cluster and has no public port. Its one way in is a
+ * Cloudflare Tunnel whose hostname Access opens to service tokens only; Hyperdrive and the
+ * deploy's migration step each present this stage's token.
+ */
+export const RelayDatabaseAccess = Effect.gen(function* () {
   const { stage } = yield* Alchemy.Stack;
-  const schema = yield* Drizzle.Schema("RelaySchema", {
-    schema: "./src/persistence/schema.ts",
-    out: "./migrations/postgres",
-    dialect: "postgres",
+  const { relayApiZoneName } = yield* RelayDeploymentConfig;
+  const hostname = relayDatabaseHostname(relayApiZoneName);
+
+  const tunnel =
+    stage === RELAY_DATABASE_OWNER_STAGE ? yield* RelayDatabaseTunnel(hostname) : undefined;
+
+  const serviceToken = yield* Cloudflare.Access.ServiceToken("RelayDatabaseServiceToken", {
+    // An expired token takes the relay down, so it lasts until rotated on purpose.
+    duration: "forever",
   });
+  const clientSecret = serviceToken.clientSecret.pipe(
+    Output.mapEffect((secret) =>
+      secret === undefined
+        ? Effect.die(new ServiceTokenSecretUnavailableError())
+        : Effect.succeed(secret),
+    ),
+  );
 
-  const mode = relayDatabaseMode(stage);
-  const database =
-    mode === "shared-database"
-      ? yield* Planetscale.PostgresDatabase("RelayPostgresDatabase", {
-          name: "t3coderelay",
-          region: { slug: "us-west" },
-          clusterSize: "PS_320",
-          migrations: { dir: schema.out, table: "relay_migrations" },
-          replicas: 2,
-        }).pipe(RemovalPolicy.retain())
-      : yield* Planetscale.PostgresDatabase.ref("RelayPostgresDatabase", {
-          stage: "prod",
-        });
-  const branch =
-    mode === "stage-branch"
-      ? yield* Planetscale.PostgresBranch("RelayPostgresBranch", {
-          database,
-          migrations: { dir: schema.out, table: "relay_migrations" },
-        })
-      : undefined;
-
-  const runtimeRole = yield* Planetscale.PostgresRole("RelayPostgresRuntimeRole", {
-    database,
-    ...(branch ? { branch } : {}),
-    inheritedRoles: ["pg_read_all_data", "pg_write_all_data"],
-  });
-
-  return { branch, database, runtimeRole };
+  return {
+    hostname,
+    tunnel,
+    clientId: Output.map(serviceToken.clientId, Redacted.make),
+    clientSecret,
+  };
 });
 
 export const RelayHyperdrive = Effect.gen(function* () {
   const { stage } = yield* Alchemy.Stack;
-  const { runtimeRole } = yield* PlanetscaleDatabase;
+  const access = yield* RelayDatabaseAccess;
+  const names = relayDatabaseNames(stage);
+  const password = yield* Config.Redacted("RELAY_DATABASE_PASSWORD");
   return yield* Cloudflare.Hyperdrive.Connection("RelayHyperdrive", {
     // Hyperdrive pools connections itself, so a PgBouncer in front of Postgres only adds work.
-    // Hyperdrive opens every connection the limit allows, and Postgres burns more CPU per query
-    // as backends grow: 150 cost ~10 points of CPU, while about 54 were busy at peak.
-    origin: runtimeRole.origin,
+    // It opens every connection the limit allows; production's Postgres allows 100 in all.
+    origin: Output.map(
+      Output.all(access.clientId, access.clientSecret),
+      ([accessClientId, accessClientSecret]) => ({
+        scheme: "postgres" as const,
+        host: access.hostname,
+        database: names.database,
+        user: names.runtimeUser,
+        password,
+        accessClientId,
+        accessClientSecret,
+      }),
+    ),
     caching: {
       disabled: true,
     },
-    originConnectionLimit: relayDatabaseMode(stage) === "shared-database" ? 80 : 40,
+    originConnectionLimit: stage === RELAY_DATABASE_OWNER_STAGE ? 60 : 10,
   });
 });

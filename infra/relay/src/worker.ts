@@ -132,8 +132,8 @@ export const layer = Api.make(
       },
       // Requests run several Postgres queries in sequence. At the user's edge
       // each one paid the round trip to the database (~300 ms from JNB); next
-      // to PlanetScale `us-west` the request pays that distance once.
-      placement: { region: "aws:us-west-2" },
+      // to the database in Oracle's São Paulo region the request pays that distance once.
+      placement: { region: "aws:sa-east-1" },
       domain: relayPublicDomain,
       observability: RELAY_WORKER_OBSERVABILITY,
     })),
@@ -194,20 +194,6 @@ export const layer = Api.make(
     const analyticsAccountId = yield* observability.analyticsToken.accountId;
     const analyticsTokenValue = yield* observability.analyticsToken.value;
     const hyperdriveId = yield* relayHyperdrive.hyperdriveId;
-    const { database: planetscaleDatabase, branch: planetscaleBranch } =
-      yield* RelayDb.PlanetscaleDatabase;
-    const planetscaleOrganization = yield* planetscaleDatabase.organization;
-    const planetscaleDatabaseName = yield* planetscaleDatabase.name;
-    const planetscaleBranchName = planetscaleBranch
-      ? yield* planetscaleBranch.name
-      : yield* planetscaleDatabase.defaultBranch;
-    // A read-only service token; stages without one skip the CPU reading.
-    const planetscaleMetricsTokenId = yield* Config.option(
-      Config.String("PLANETSCALE_METRICS_TOKEN_ID"),
-    );
-    const planetscaleMetricsToken = yield* Config.option(
-      Config.Redacted("PLANETSCALE_METRICS_TOKEN"),
-    );
     // Keep Worker custom-domain reconciliation ordered after API zone provisioning.
     yield* yield* relayApiZone.zoneId;
     const managedEndpointDnsBinding = yield* Cloudflare.DNS.ReadWriteDns(managedEndpointZone);
@@ -263,13 +249,27 @@ export const layer = Api.make(
       },
     );
     const mobileSourceMaps = yield* Cloudflare.R2.ReadBucket(observability.mobileSourceMaps);
-    const mobileTelemetryToken = yield* observability.mobileTelemetryIngestToken.token;
-    const mobileTracesUrl = yield* observability.traces.otelTracesEndpoint;
-    const mobileTracesDataset = yield* observability.traces.name;
-    const mobileLogsUrl = yield* observability.mobileLogs.otelLogsEndpoint;
-    const mobileLogsDataset = yield* observability.mobileLogs.name;
-    const mobileMetricsUrl = yield* observability.mobileMetrics.otelMetricsEndpoint;
-    const mobileMetricsDataset = yield* observability.mobileMetrics.name;
+    // Outputs yield their runtime accessors here, at init; the accessors run per request.
+    const axiom = observability.axiom;
+    const mobileTelemetryAxiom = axiom
+      ? Effect.all({
+          token: yield* axiom.mobileTelemetryIngestToken.token,
+          destinations: Effect.all({
+            traces: Effect.all({
+              url: yield* axiom.traces.otelTracesEndpoint,
+              dataset: yield* axiom.traces.name,
+            }),
+            logs: Effect.all({
+              url: yield* axiom.mobileLogs.otelLogsEndpoint,
+              dataset: yield* axiom.mobileLogs.name,
+            }),
+            metrics: Effect.all({
+              url: yield* axiom.mobileMetrics.otelMetricsEndpoint,
+              dataset: yield* axiom.mobileMetrics.name,
+            }),
+          }),
+        })
+      : Effect.undefined;
 
     const alchemyRuntimeContext: Alchemy.BaseRuntimeContext = yield* Cloudflare.Worker;
 
@@ -497,12 +497,7 @@ export const layer = Api.make(
             MobileTelemetry.MobileTelemetrySettings,
             Effect.gen(function* () {
               return MobileTelemetry.MobileTelemetrySettings.of({
-                axiomToken: yield* mobileTelemetryToken,
-                destinations: {
-                  traces: { url: yield* mobileTracesUrl, dataset: yield* mobileTracesDataset },
-                  logs: { url: yield* mobileLogsUrl, dataset: yield* mobileLogsDataset },
-                  metrics: { url: yield* mobileMetricsUrl, dataset: yield* mobileMetricsDataset },
-                },
+                axiom: yield* mobileTelemetryAxiom,
               });
             }),
           ),
@@ -625,26 +620,13 @@ export const layer = Api.make(
                 : Effect.logWarning("Failed to clean up inactive managed tunnels", { cause }),
             ),
           ),
-          Effect.gen(function* () {
-            const planetscale =
-              Option.isSome(planetscaleMetricsTokenId) && Option.isSome(planetscaleMetricsToken)
-                ? {
-                    organization: yield* planetscaleOrganization,
-                    database: yield* planetscaleDatabaseName,
-                    branch: yield* planetscaleBranchName,
-                    tokenId: planetscaleMetricsTokenId.value,
-                    token: planetscaleMetricsToken.value,
-                  }
-                : undefined;
-            yield* DatabaseHealth.sample({
-              planetscale,
-              hyperdrive: Effect.all({
-                accountId: analyticsAccountId,
-                apiToken: analyticsTokenValue,
-                configId: hyperdriveId,
-              }),
-            });
-          }).pipe(Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext)),
+          DatabaseHealth.sample(
+            Effect.all({
+              accountId: analyticsAccountId,
+              apiToken: analyticsTokenValue,
+              configId: hyperdriveId,
+            }),
+          ).pipe(Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext)),
           AgentActivityPublisher.AgentActivityPublisher.pipe(
             Effect.flatMap((publisher) => publisher.endIdleLiveActivities),
             Effect.catchCause((cause) =>
@@ -704,12 +686,14 @@ export const layer = Api.make(
         ),
         Layer.provideMerge(
           Layer.unwrap(
-            Effect.map(RelayObservability, (observability) =>
-              Axiom.Telemetry({
-                serviceName: "t3code-relay",
-                token: observability.workerIngestToken,
-                traces: observability.traces,
-              }),
+            Effect.map(RelayObservability, ({ axiom }) =>
+              axiom
+                ? Axiom.Telemetry({
+                    serviceName: "t3code-relay",
+                    token: axiom.workerIngestToken,
+                    traces: axiom.traces,
+                  })
+                : Layer.empty,
             ),
           ),
         ),

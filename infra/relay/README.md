@@ -82,17 +82,28 @@ vp run --filter t3code-relay deploy
 ```
 
 The stack provisions the Cloudflare Worker and queues, managed endpoint resources, database
-connectivity, and relay tracing resources. Copy [`infra/relay/.env.example`](./.env.example) to
+connectivity, deploy-time migrations, and, when Axiom is configured, relay tracing resources. Copy [`infra/relay/.env.example`](./.env.example) to
 `infra/relay/.env` and fill in the deployment-specific values before deploying. Alchemy loads that
 file from the relay directory. Runtime secrets include Clerk, APNs, and optional FCM credentials. Set
 `APNS_ENABLED=false` for an Android-only development deployment without Apple credentials. Production adopts
 the configured API and tunnel DNS zones as retained Cloudflare resources. Personal stages reference
 the production-owned zones.
 
-The `prod` Alchemy stage owns the retained PlanetScale database and is the shared hosted relay for
-stable and nightly clients. Every other stage references that database and provisions an isolated
-PlanetScale branch and runtime role for local development, so deploy `prod` before creating
-developer stages:
+The relay's Postgres runs on the Gab Cloud cluster, in the `gabcode` tenant of
+[gab-cloud-infra/platform](https://github.com/gab-cloud-infra/platform). It has no public port: the
+`prod` stage owns a Cloudflare Tunnel, the `relay-db.<RELAY_API_ZONE_NAME>` hostname and an Access
+application that admits service tokens only. Each stage creates its own non-expiring service token,
+which Hyperdrive and the deploy's migration step present. Production uses the `relay` database;
+every other stage shares `relay_dev`, so a preview never touches production rows.
+
+Migrations run at deploy time ([`src/migrations.ts`](./src/migrations.ts)): `cloudflared access tcp`
+opens the tunnel on a local port and Drizzle applies `migrations/postgres` as the schema's owner.
+Deploys therefore need `cloudflared` on `PATH`.
+
+The first `prod` deploy creates the tunnel and then fails at the migration step, because nothing
+serves the tunnel yet. Put the stack's `databaseTunnelToken` output into the cluster's
+`gabcode-relay-db-tunnel` Secret (see the platform's `clusters/production/gabcode/README.md`), wait
+for the connector to come up, and deploy again. Deploy `prod` before creating developer stages:
 
 ```sh
 vp run --filter t3code-relay deploy -- --stage prod
@@ -126,15 +137,12 @@ deploy personal non-production stages locally with any stage name other than `pr
 The repository must define these Actions variables shared by relay deployments:
 
 - `CLOUDFLARE_ACCOUNT_ID`
-- `PLANETSCALE_ORGANIZATION`
-- `AXIOM_ORG_ID`
+- `AXIOM_ORG_ID`, optional; unset deploys without Axiom
 
 The repository must define these Actions secrets shared by relay deployments:
 
 - `CLOUDFLARE_API_TOKEN`
-- `PLANETSCALE_API_TOKEN_ID`
-- `PLANETSCALE_API_TOKEN`
-- `AXIOM_TOKEN`
+- `AXIOM_TOKEN`, only with `AXIOM_ORG_ID`
 
 The `production` GitHub environment must define these Actions variables:
 
@@ -157,13 +165,16 @@ The `production` GitHub environment must define these Actions variables:
 
 The `production` GitHub environment must define these Actions secrets:
 
+- `RELAY_DATABASE_PASSWORD` and `RELAY_DATABASE_MIGRATOR_PASSWORD`, the passwords of the
+  `relay_service` and `relay_migrator` roles in the cluster's `gabcode-relay-db-*` Secrets
 - `CLERK_SECRET_KEY`
 - `APNS_PRIVATE_KEY`
 - `FCM_SERVICE_ACCOUNT` when Android push is enabled
 
 The account-scoped repository credentials are consumed by Alchemy while provisioning relay stages; they
-are not bound into the relay Worker. The production deployment uses an Axiom personal access token,
-so `AXIOM_ORG_ID` must accompany `AXIOM_TOKEN`. The release workflow reads the production relay's
+are not bound into the relay Worker. With Axiom on, the deployment uses an Axiom personal access
+token, so `AXIOM_ORG_ID` must accompany `AXIOM_TOKEN`. The `relay-preview` environment sets the two
+database passwords to the `relay_dev` role's password. The release workflow reads the production relay's
 derived public URL and Clerk publishable key from the same environment for downstream desktop, CLI,
 and hosted web builds.
 

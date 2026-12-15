@@ -6,6 +6,7 @@ import * as Axiom from "@alchemy.run/axiom";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Output from "alchemy/Output";
 import * as Cause from "effect/Cause";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
@@ -28,7 +29,11 @@ const relayRecentSpansQuery = (dataset: string) =>
     `| limit 200`,
   ].join("\n");
 
-export const RelayObservability = Effect.gen(function* () {
+/**
+ * Axiom datasets, ingest tokens, views and monitors. They exist only on deploys that set
+ * AXIOM_ORG_ID; without them the relay keeps Cloudflare's own Worker logs and drops telemetry.
+ */
+const RelayAxiom = Effect.gen(function* () {
   const { stage } = yield* Alchemy.Stack;
   const traces = yield* Axiom.Dataset("RelayTracesDataset", {
     name: relayResourceNameForStage("t3-code-relay-traces", stage),
@@ -88,6 +93,32 @@ export const RelayObservability = Effect.gen(function* () {
     ),
   });
 
+  yield* Axiom.View("RelayRecentSpansView", {
+    name: relayResourceNameForStage("t3-code-relay-recent-spans", stage),
+    description: "Recent relay HTTP request spans.",
+    datasets: [traces.name],
+    aplQuery: Output.map(traces.name, relayRecentSpansQuery),
+  });
+
+  yield* RelayMonitoring(traces);
+  yield* MobileMonitoring(mobileLogs, traces);
+
+  return {
+    traces,
+    workerIngestToken,
+    mobileIngestToken,
+    clientIngestToken,
+    mobileLogs,
+    mobileMetrics,
+    mobileTelemetryIngestToken,
+  } as const;
+});
+
+export const RelayObservability = Effect.gen(function* () {
+  const { stage } = yield* Alchemy.Stack;
+  const axiomOrgId = yield* Config.option(Config.NonEmptyString("AXIOM_ORG_ID"));
+  const axiom = Option.isSome(axiomOrgId) ? yield* RelayAxiom : undefined;
+
   // Read by the database health cron for Hyperdrive pool sizes.
   const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment;
   const analyticsToken = yield* Cloudflare.ApiToken.AccountApiToken("RelayAnalyticsToken", {
@@ -107,27 +138,7 @@ export const RelayObservability = Effect.gen(function* () {
     forceDestroy: stage !== "prod",
   });
 
-  yield* Axiom.View("RelayRecentSpansView", {
-    name: relayResourceNameForStage("t3-code-relay-recent-spans", stage),
-    description: "Recent relay HTTP request spans.",
-    datasets: [traces.name],
-    aplQuery: Output.map(traces.name, relayRecentSpansQuery),
-  });
-
-  yield* RelayMonitoring(traces);
-  yield* MobileMonitoring(mobileLogs, traces);
-
-  return {
-    traces,
-    workerIngestToken,
-    mobileIngestToken,
-    clientIngestToken,
-    mobileLogs,
-    mobileMetrics,
-    mobileTelemetryIngestToken,
-    mobileSourceMaps,
-    analyticsToken,
-  } as const;
+  return { axiom, mobileSourceMaps, analyticsToken } as const;
 });
 
 const mobileSourceMapsBucketName = (stage: string) =>

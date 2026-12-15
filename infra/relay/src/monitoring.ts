@@ -192,7 +192,7 @@ const relayMonitors: ReadonlyArray<RelayMonitor> = [
     severity: "page",
     name: "GabCode Connect relay: database queries waiting",
     description:
-      "p90 of the replay-proof insert over 10 min, in ms: queries queue for a Hyperdrive connection or a CPU-bound primary. Healthy: ~28 ms, never above 45 since 2026-12-08. 2026-12-07 outage: seconds.",
+      "p90 of the replay-proof insert over 10 min, in ms: queries queue for a Hyperdrive connection or a CPU-bound Postgres. Healthy: ~28 ms, never above 45 since 2026-12-08. 2026-12-07 outage: seconds.",
     query: (dataset) =>
       `['${dataset}']\n| where name == "relay.dpop_proofs.consume"\n| summarize p90 = percentile(duration, 90), n = count()\n| where n >= 500\n| project p90_ms = p90 / 1000000`,
     operator: "Above",
@@ -201,24 +201,11 @@ const relayMonitors: ReadonlyArray<RelayMonitor> = [
     triggerFromNRuns: 2,
   },
   {
-    id: "RelayDatabaseCpuMonitor",
-    severity: "page",
-    name: "GabCode Connect relay: database CPU high",
-    description:
-      "Average primary Postgres CPU over 15 min, read from PlanetScale every 5 min. PlanetScale calls ~70% healthy; at 100% every query waits, as in the 2026-12-07 outage.",
-    query: (dataset) =>
-      `['${dataset}']\n| where ${DATABASE_HEALTH}\n| summarize cpu_pct = avg(${databaseHealthValue("primary_cpu_pct")})`,
-    operator: "Above",
-    threshold: 85,
-    rangeMinutes: 15,
-    triggerFromNRuns: 2,
-  },
-  {
     id: "RelayHyperdriveWaitingMonitor",
     severity: "page",
     name: "GabCode Connect relay: Hyperdrive clients waiting",
     description:
-      "Lowest 5-min peak of clients waiting for a Hyperdrive connection over 15 min (at least two readings), so one burst cannot page; it needs queueing in every reading. Healthy: under 10; bursts of hundreds for under a minute are normal. Repeated means the origin connection limit is too low or the primary too slow; see the database CPU alert.",
+      "Lowest 5-min peak of clients waiting for a Hyperdrive connection over 15 min (at least two readings), so one burst cannot page; it needs queueing in every reading. Healthy: under 10; bursts of hundreds for under a minute are normal. Repeated means the origin connection limit is too low or Postgres too slow; check its CPU on the cluster's Grafana.",
     query: (dataset) =>
       `['${dataset}']\n| where ${DATABASE_HEALTH}\n| extend w = ${databaseHealthValue("hyperdrive_waiting_clients_max")}\n| summarize readings = countif(isnotnull(w)), lowest = min(w)\n| extend waiting = iff(readings >= 2, lowest, 0.0)\n| project waiting`,
     operator: "AboveOrEqual",
@@ -230,9 +217,9 @@ const relayMonitors: ReadonlyArray<RelayMonitor> = [
     severity: "warn",
     name: "GabCode Connect relay: database metrics missing",
     description:
-      "Primary CPU readings in 30 min. Healthy: 6. Zero means the CPU alert is blind: usually the PlanetScale metrics token (PLANETSCALE_METRICS_TOKEN, 90-day expiry) expired. Create a new one with read_metrics_endpoints and update both GitHub secrets.",
+      "Hyperdrive pool readings in 30 min. Healthy: 6. Zero means the Hyperdrive alert is blind: the database health cron stopped, or the relay's analytics token lost access.",
     query: (dataset) =>
-      `['${dataset}']\n| where ${DATABASE_HEALTH} and isnotnull(${databaseHealthValue("primary_cpu_pct")})\n| summarize readings = count()`,
+      `['${dataset}']\n| where ${DATABASE_HEALTH} and isnotnull(${databaseHealthValue("hyperdrive_pool_size_max")})\n| summarize readings = count()`,
     operator: "Below",
     threshold: 1,
     rangeMinutes: 30,
@@ -349,8 +336,8 @@ const relayDashboardCharts = (dataset: string): ReadonlyArray<QueryChart> => {
     ),
     timeSeries(
       "database-health",
-      "Primary CPU (%) and Hyperdrive clients waiting",
-      `${source}\n| where ${DATABASE_HEALTH}\n| summarize cpu_pct = avg(${databaseHealthValue("primary_cpu_pct")}), waiting_clients = max(${databaseHealthValue("hyperdrive_waiting_clients_max")}), pool_size = max(${databaseHealthValue("hyperdrive_pool_size_max")}) by bin_auto(_time)`,
+      "Hyperdrive clients waiting",
+      `${source}\n| where ${DATABASE_HEALTH}\n| summarize waiting_clients = max(${databaseHealthValue("hyperdrive_waiting_clients_max")}), pool_size = max(${databaseHealthValue("hyperdrive_pool_size_max")}) by bin_auto(_time)`,
     ),
     timeSeries(
       "push",
