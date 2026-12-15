@@ -13,6 +13,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as PubSub from "effect/PubSub";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
@@ -20,6 +21,8 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import * as Orchestrator from "../../orchestration-v2/Orchestrator.ts";
+import * as ProjectService from "../../project/ProjectService.ts";
+import * as GitVcsDriver from "../../vcs/GitVcsDriver.ts";
 import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
 import { forkParked } from "../../serverActivation.ts";
 import * as Memory from "../memory/Memory.ts";
@@ -27,6 +30,8 @@ import { MemoryStore, type MemoryStoreError } from "../memory/Store.ts";
 import {
   foldWorkers,
   isProgress,
+  isRunning,
+  scopesOverlap,
   RESTART_NOTE,
   STUCK,
   type WorkerEvent,
@@ -78,6 +83,26 @@ export class Workers extends Context.Service<
       /** The main session that answered, or the user when absent. */
       readonly fromThreadId?: ThreadId | undefined;
     }) => Effect.Effect<void, Failure>;
+    /**
+     * Deletes an ended worker's worktree folder (DESIGN 4.3). Its branch goes too when merged, or
+     * always with `discard`; an unmerged branch otherwise stays, for a pull request under review.
+     */
+    readonly removeWorktree: (input: {
+      readonly threadId: ThreadId;
+      readonly discard: boolean;
+    }) => Effect.Effect<string, Failure>;
+    /** Refuses a scope that overlaps a running worker's in the shared project folder. */
+    readonly checkScope: (input: {
+      readonly projectId: string;
+      readonly paths: ReadonlyArray<string>;
+    }) => Effect.Effect<void, Failure>;
+    /** Records what a new worker will change, and whether it has a worktree of its own. */
+    readonly recordScope: (input: {
+      readonly threadId: ThreadId;
+      readonly projectId: string;
+      readonly paths: ReadonlyArray<string>;
+      readonly worktree: boolean;
+    }) => Effect.Effect<void, Failure>;
     /** Ends a worker's task without a report: the user or the main agent stopped it. */
     readonly stop: (threadId: ThreadId) => Effect.Effect<void, Failure>;
     readonly list: (projectId: string) => Effect.Effect<ReadonlyArray<WorkerSummary>, Failure>;
@@ -87,6 +112,9 @@ export class Workers extends Context.Service<
     readonly handle: (event: OrchestrationV2DomainEvent) => Effect.Effect<void>;
   }
 >()("t3/gabcode/workers/Workers") {}
+
+// Messages the engine sends a worker itself; their turns continue the task, they do not reopen it.
+const ENGINE_MESSAGES = ["gabcode:worker:restart:", "gabcode:worker:fallback:"];
 
 const TERMINAL: ReadonlyArray<OrchestrationV2Run["status"]> = [
   "completed",
@@ -100,6 +128,8 @@ const make = Effect.gen(function* () {
   const store = yield* MemoryStore;
   const engine = yield* Orchestrator.OrchestratorV2;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
+  const git = yield* GitVcsDriver.GitVcsDriver;
+  const projects = yield* ProjectService.ProjectService;
   const changes = yield* PubSub.unbounded<void>();
   // Worker events are read-modify-write over the fold, so they take turns.
   const lock = yield* Semaphore.make(1);
@@ -165,6 +195,11 @@ const make = Effect.gen(function* () {
           text: `report from worker "${thread.title}": ${input.text}`,
         });
         yield* append({ type: "reported", threadId: input.threadId, at, text: input.text });
+        yield* dropIfUnchanged(input.threadId).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("dropping an unchanged worktree failed", { cause }),
+          ),
+        );
       }),
     );
 
@@ -279,12 +314,113 @@ const make = Effect.gen(function* () {
       }),
     );
 
+  const worktreeOf = Effect.fn("Workers.worktreeOf")(function* (threadId: ThreadId) {
+    const thread = yield* projections
+      .findThread(threadId)
+      .pipe(Effect.mapError((cause) => new WorkerError({ message: cause.message })));
+    if (thread === null || thread.worktreePath === null) return undefined;
+    const project = yield* projects
+      .getById(thread.projectId, { includeDeleted: true })
+      .pipe(Effect.mapError((cause) => new WorkerError({ message: String(cause) })));
+    if (Option.isNone(project)) return undefined;
+    return {
+      path: thread.worktreePath,
+      branch: thread.branch,
+      root: project.value.workspaceRoot,
+    };
+  });
+
+  // Callers hold the lock.
+  const dropWorktree = Effect.fn("Workers.dropWorktree")(function* (
+    threadId: ThreadId,
+    discard: boolean,
+  ) {
+    const worktree = yield* worktreeOf(threadId);
+    if (worktree === undefined) {
+      yield* append({ type: "worktreeRemoved", threadId, at: yield* nowIso, branchKept: false });
+      return "The worker has no worktree.";
+    }
+    const failed = (cause: unknown) => new WorkerError({ message: String(cause) });
+    yield* git
+      .removeWorktree({ cwd: worktree.root, path: worktree.path, force: discard })
+      .pipe(Effect.mapError(failed));
+    let branchKept = false;
+    if (worktree.branch !== null) {
+      // `git branch -d` refuses an unmerged branch, which is the rule: it stays for review.
+      branchKept = yield* git
+        .deleteLocalBranch({ cwd: worktree.root, refName: worktree.branch, force: discard })
+        .pipe(
+          Effect.as(false),
+          Effect.orElseSucceed(() => true),
+        );
+    }
+    yield* append({ type: "worktreeRemoved", threadId, at: yield* nowIso, branchKept });
+    return branchKept
+      ? `Removed ${worktree.path}. Branch ${worktree.branch} is not merged, so it stays.`
+      : `Removed ${worktree.path}${worktree.branch === null ? "" : ` and branch ${worktree.branch}`}.`;
+  });
+
+  const removeWorktree: Workers["Service"]["removeWorktree"] = (input) =>
+    lock.withPermits(1)(
+      Effect.gen(function* () {
+        const worker = (yield* fold).workers.get(input.threadId);
+        if (worker === undefined || !worker.worktree)
+          return yield* new WorkerError({ message: `Worker ${input.threadId} has no worktree.` });
+        if (isRunning(worker.state))
+          return yield* new WorkerError({
+            message: `Worker ${input.threadId} is still at its task. Stop it or wait for its report first.`,
+          });
+        return yield* dropWorktree(input.threadId, input.discard);
+      }),
+    );
+
+  /** A worktree worker that ends having changed nothing loses its worktree and branch at once. */
+  const dropIfUnchanged = Effect.fn("Workers.dropIfUnchanged")(function* (threadId: ThreadId) {
+    const worker = (yield* fold).workers.get(threadId);
+    if (worker === undefined || !worker.worktree || worker.baseCommit === undefined) return;
+    const worktree = yield* worktreeOf(threadId);
+    if (worktree === undefined) return;
+    const status = yield* git.statusDetails(worktree.path).pipe(Effect.option);
+    const head = yield* git
+      .resolveCommit({ cwd: worktree.path, revision: "HEAD" })
+      .pipe(Effect.option);
+    if (Option.isNone(status) || Option.isNone(head)) return;
+    if (status.value.hasWorkingTreeChanges || head.value.commitSha !== worker.baseCommit) return;
+    yield* dropWorktree(threadId, true);
+  });
+
+  const checkScope: Workers["Service"]["checkScope"] = Effect.fn("Workers.checkScope")(
+    function* (input) {
+      if (input.paths.length === 0) return;
+      for (const [threadId, worker] of (yield* fold).workers) {
+        if (worker.projectId !== input.projectId || worker.worktree || !isRunning(worker.state))
+          continue;
+        if (!scopesOverlap(worker.scope, input.paths)) continue;
+        return yield* new WorkerError({
+          message: `Worker ${threadId} is changing ${worker.scope.join(", ")}, which overlaps this scope. Wait for its report, narrow the scope, or give this worker its own worktree.`,
+        });
+      }
+    },
+  );
+
+  const recordScope: Workers["Service"]["recordScope"] = (input) =>
+    lock.withPermits(1)(
+      Effect.gen(function* () {
+        yield* append({ type: "scoped", at: yield* nowIso, ...input });
+      }),
+    );
+
   const stop: Workers["Service"]["stop"] = (threadId) =>
     lock.withPermits(1)(
       Effect.gen(function* () {
         const worker = (yield* fold).workers.get(threadId);
         if (worker !== undefined && (worker.state === "done" || worker.state === "stopped")) return;
         yield* append({ type: "stopped", threadId, at: yield* nowIso });
+        yield* dropIfUnchanged(threadId).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("dropping an unchanged worktree failed", { cause }),
+          ),
+        );
       }),
     );
 
@@ -342,8 +478,14 @@ const make = Effect.gen(function* () {
         const at = yield* nowIso;
         if (worker?.handledRuns.has(run.id) === true) return;
         if (run.status === "interrupted" || run.status === "cancelled") {
-          if (worker?.state !== "done")
+          if (worker?.state !== "done") {
             yield* append({ type: "stopped", threadId: run.threadId, at });
+            yield* dropIfUnchanged(run.threadId).pipe(
+              Effect.catchCause((cause) =>
+                Effect.logWarning("dropping an unchanged worktree failed", { cause }),
+              ),
+            );
+          }
           return;
         }
         const state = worker?.state ?? "working";
@@ -380,10 +522,50 @@ const make = Effect.gen(function* () {
     );
   });
 
+  /** A turn the engine did not start itself reopens a worker whose task had ended. */
+  const onRunStarted = Effect.fn("Workers.onRunStarted")(function* (run: OrchestrationV2Run) {
+    if ((yield* memory.roleOf(run.threadId)) !== "worker") return;
+    yield* lock.withPermits(1)(
+      Effect.gen(function* () {
+        const worker = (yield* fold).workers.get(run.threadId);
+        if (worker?.worktree === true && worker.baseCommit === undefined) {
+          const worktree = yield* worktreeOf(run.threadId);
+          const head =
+            worktree === undefined
+              ? Option.none()
+              : yield* git
+                  .resolveCommit({ cwd: worktree.path, revision: "HEAD" })
+                  .pipe(Effect.option);
+          if (Option.isSome(head)) {
+            yield* append({
+              type: "based",
+              threadId: run.threadId,
+              at: yield* nowIso,
+              commit: head.value.commitSha,
+            });
+          }
+        }
+        if (ENGINE_MESSAGES.some((prefix) => run.userMessageId.startsWith(prefix))) return;
+        const state = worker?.state;
+        if (state !== "done" && state !== "stopped" && state !== "stuck") return;
+        yield* append({
+          type: "reopened",
+          threadId: run.threadId,
+          at: yield* nowIso,
+          runId: run.id,
+        });
+      }),
+    );
+  });
+
   const handle: Workers["Service"]["handle"] = (event) =>
-    (event.type === "run.updated" && TERMINAL.includes(event.payload.status)
-      ? onRunEnded(event.payload)
-      : Effect.void
+    (event.type !== "run.updated"
+      ? Effect.void
+      : TERMINAL.includes(event.payload.status)
+        ? onRunEnded(event.payload)
+        : event.payload.status === "running"
+          ? onRunStarted(event.payload)
+          : Effect.void
     ).pipe(
       Effect.catchCause((cause) =>
         Effect.logWarning("a worker's run reaction failed", { threadId: event.threadId, cause }),
@@ -415,6 +597,9 @@ const make = Effect.gen(function* () {
     ask,
     answer,
     stop,
+    removeWorktree,
+    checkScope,
+    recordScope,
     list,
     changes: Stream.fromPubSub(changes),
     start,

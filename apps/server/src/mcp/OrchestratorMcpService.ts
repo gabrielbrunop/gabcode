@@ -122,6 +122,7 @@ import * as ThreadManagementService from "../orchestration-v2/ThreadManagementSe
 import { placeholderThreadTitle } from "../orchestration-v2/placeholderThreadTitle.ts";
 import { firstLineTitle } from "./firstLineTitle.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
+import * as Memory from "../gabcode/memory/Memory.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import { userFacingDispatchErrorMessage } from "../orchestration-v2/UserFacingErrors.ts";
@@ -1521,6 +1522,34 @@ const make = Effect.gen(function* () {
   const projects = yield* ProjectService.ProjectService;
   const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
   const gitDriver = yield* GitVcsDriver.GitVcsDriver;
+  const memory = yield* Effect.serviceOption(Memory.Memory);
+
+  // A project's workers get numbered branches, gabcode/<project>-w<n>, so the main session and the
+  // user can tell which worker made which branch (DESIGN 4.3).
+  const workerBranch = Effect.fn("OrchestratorMcpService.workerBranch")(function* (
+    callerThreadId: ThreadId,
+    project: { readonly title: string; readonly workspaceRoot: string },
+  ) {
+    if (Option.isNone(memory)) return {};
+    const role = yield* memory.value
+      .roleOf(callerThreadId)
+      .pipe(Effect.orElseSucceed(() => "own" as const));
+    if (role !== "main") return {};
+    const slug =
+      project.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "project";
+    const prefix = `gabcode/${slug}-w`;
+    const taken = yield* gitDriver
+      .listLocalBranchNames(project.workspaceRoot)
+      .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
+    const numbers = taken
+      .filter((name) => name.startsWith(prefix))
+      .map((name) => Number(name.slice(prefix.length)))
+      .filter((n) => Number.isInteger(n));
+    return { branch: `${prefix}${Math.max(0, ...numbers) + 1}` };
+  });
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const remoteDelegation = yield* RemoteDelegation.RemoteDelegation;
 
@@ -3353,6 +3382,7 @@ const make = Effect.gen(function* () {
           type: "worktree",
           baseRef: branchAtBase ? branch : base.commitSha,
           startFromOrigin: false,
+          ...(yield* workerBranch(scope.thread.threadId, project)),
         };
       }
       const parentNodeId = parentRun.rootNodeId;

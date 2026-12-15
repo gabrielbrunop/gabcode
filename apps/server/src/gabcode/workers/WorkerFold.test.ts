@@ -1,7 +1,7 @@
 import { ThreadId, type OrchestrationV2TurnItem } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 
-import { foldWorkers, isProgress, type WorkerEvent } from "./WorkerFold.ts";
+import { foldWorkers, isProgress, scopesOverlap, type WorkerEvent } from "./WorkerFold.ts";
 
 const worker = ThreadId.make("worker-1");
 const at = "2026-12-14T10:00:00.000Z";
@@ -94,5 +94,46 @@ describe("isProgress", () => {
     expect(isProgress([], [item({ type: "assistant_message", text: "Working on it" })])).toBe(
       false,
     );
+  });
+});
+
+describe("scopesOverlap", () => {
+  it("overlaps on the same path, a path inside a folder, and the whole folder", () => {
+    expect(scopesOverlap(["src/parser"], ["src/parser/lexer.ts"])).toBe(true);
+    expect(scopesOverlap(["./docs/"], ["docs"])).toBe(true);
+    expect(scopesOverlap(["."], ["README.md"])).toBe(true);
+  });
+
+  it("does not overlap on a shared name prefix or disjoint folders", () => {
+    expect(scopesOverlap(["src/parse"], ["src/parser"])).toBe(false);
+    expect(scopesOverlap(["web"], ["server"])).toBe(false);
+    expect(scopesOverlap([], ["src"])).toBe(false);
+  });
+});
+
+describe("reopening", () => {
+  it("a new message gives an ended worker its task back, with a fresh progress count", () => {
+    const fold = foldWorkers([
+      { type: "restarted", threadId: worker, at, runId: "r1", progress: false },
+      { type: "reported", threadId: worker, at, text: "done" },
+      { type: "reopened", threadId: worker, at, runId: "r2" },
+    ]);
+    expect(fold.workers.get(worker)).toMatchObject({
+      state: "working",
+      idleRestarts: 0,
+      reports: 1,
+    });
+  });
+
+  it("keeps a worker's scope and worktree through its states", () => {
+    const fold = foldWorkers([
+      { type: "scoped", threadId: worker, at, projectId: "p", paths: ["src"], worktree: true },
+      { type: "reported", threadId: worker, at, text: "done" },
+    ]);
+    expect(fold.workers.get(worker)).toMatchObject({
+      projectId: "p",
+      scope: ["src"],
+      worktree: true,
+    });
   });
 });

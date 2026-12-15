@@ -203,6 +203,12 @@ export const OrchestratorMcpDelegateTaskInput = Schema.Struct({
         "'shared' (default): parent checkout. 'worktree': new prepared checkout from the parent commit, for a separate checkout or PR per child. Uncommitted edits stay out.",
     }),
   ),
+  scope: Schema.optional(
+    Schema.Array(Schema.String).annotate({
+      description:
+        "Paths, relative to the project folder, that the task will change. A task whose paths overlap a running worker's is refused, unless it gets its own worktree.",
+    }),
+  ),
   mode: Schema.optional(
     Schema.Literals(["async", "wait"]).annotate({
       description:

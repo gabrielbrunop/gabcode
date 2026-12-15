@@ -1,4 +1,4 @@
-import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import { OrchestratorMcpFailure, ThreadId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
 import * as Memory from "../../../gabcode/memory/Memory.ts";
@@ -24,7 +24,34 @@ const toFailure = (error: { readonly _tag: string; readonly message?: string }) 
     ? new OrchestratorMcpFailure({ code: "invalid_request", message: error.message ?? "" })
     : unavailable();
 
+const requireMain = Effect.gen(function* () {
+  const memory = yield* Memory.Memory;
+  const threadId = yield* callerThread;
+  if ((yield* memory.roleOf(threadId)) !== "main") {
+    return yield* new OrchestratorMcpFailure({
+      code: "invalid_request",
+      message: "Only the project's main session manages its workers.",
+    });
+  }
+  return threadId;
+});
+
 export const layer = McpToolAccess.toLayer(WorkerToolkit, {
+  worker_worktree_remove: McpToolAccess.actsAsCaller(({ threadId, discard }) =>
+    Effect.gen(function* () {
+      const workers = yield* Workers.Workers;
+      yield* requireMain;
+      const text = yield* workers.removeWorktree({
+        threadId: ThreadId.make(threadId),
+        discard: discard === true,
+      });
+      return { text };
+    }).pipe(
+      Effect.mapError((error) =>
+        error._tag === "OrchestratorMcpFailure" ? error : toFailure(error),
+      ),
+    ),
+  ),
   worker_report: McpToolAccess.actsAsCaller(({ text }) =>
     Effect.gen(function* () {
       const workers = yield* Workers.Workers;

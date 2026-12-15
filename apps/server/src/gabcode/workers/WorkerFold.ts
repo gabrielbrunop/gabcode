@@ -26,6 +26,19 @@ export type WorkerEvent = { readonly threadId: ThreadId; readonly at: string } &
       readonly by: "user" | "main" | "fallback";
     }
   | { readonly type: "stopped" }
+  /** What a worker was started to change; `worktree` when it works in a worktree of its own. */
+  | {
+      readonly type: "scoped";
+      readonly projectId: string;
+      readonly paths: ReadonlyArray<string>;
+      readonly worktree: boolean;
+    }
+  /** The commit a worktree worker started from, to tell later whether it changed anything. */
+  | { readonly type: "based"; readonly commit: string }
+  /** The worker's worktree folder is gone; `branchKept` when its unmerged branch stays. */
+  | { readonly type: "worktreeRemoved"; readonly branchKept: boolean }
+  /** A new message from the user or the main session gave an ended worker its task back. */
+  | { readonly type: "reopened"; readonly runId: string }
   | { readonly type: "restarted"; readonly runId: string; readonly progress: boolean }
   | { readonly type: "limited"; readonly runId: string }
   | { readonly type: "stuck"; readonly runId: string }
@@ -49,6 +62,10 @@ export interface WorkerRecord {
   readonly idleRestarts: number;
   /** Runs whose end was already acted on. */
   readonly handledRuns: ReadonlySet<string>;
+  readonly projectId: string | undefined;
+  readonly scope: ReadonlyArray<string>;
+  readonly worktree: boolean;
+  readonly baseCommit: string | undefined;
 }
 
 export interface WorkerFold {
@@ -62,6 +79,10 @@ const FRESH: WorkerRecord = {
   lastReport: undefined,
   idleRestarts: 0,
   handledRuns: new Set(),
+  projectId: undefined,
+  scope: [],
+  worktree: false,
+  baseCommit: undefined,
 };
 
 export function foldWorkers(events: ReadonlyArray<WorkerEvent>): WorkerFold {
@@ -99,6 +120,23 @@ export function foldWorkers(events: ReadonlyArray<WorkerEvent>): WorkerFold {
       }
       case "stopped":
         workers.set(event.threadId, { ...worker, state: "stopped" });
+        break;
+      case "scoped":
+        workers.set(event.threadId, {
+          ...worker,
+          projectId: event.projectId,
+          scope: event.paths,
+          worktree: event.worktree,
+        });
+        break;
+      case "based":
+        workers.set(event.threadId, { ...worker, baseCommit: event.commit });
+        break;
+      case "worktreeRemoved":
+        workers.set(event.threadId, { ...worker, worktree: false });
+        break;
+      case "reopened":
+        workers.set(event.threadId, { ...worker, state: "working", idleRestarts: 0 });
         break;
       case "restarted":
         workers.set(event.threadId, {
@@ -183,3 +221,25 @@ export function isProgress(
     return own !== undefined && !seen.has(own);
   });
 }
+
+const normalized = (path: string) =>
+  path
+    .replace(/\\/g, "/")
+    .replace(/^\.\/+/, "")
+    .replace(/\/+$/, "");
+
+/** Two scopes overlap when a path of one is a path of the other or lies inside it. */
+export function scopesOverlap(a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolean {
+  const inside = (path: string, folder: string) =>
+    folder === "" || folder === "." || path === folder || path.startsWith(`${folder}/`);
+  return a.some((left) =>
+    b.some((right) => {
+      const [x, y] = [normalized(left), normalized(right)];
+      return inside(x, y) || inside(y, x);
+    }),
+  );
+}
+
+/** Workers still at their task, whose files may still change. */
+export const isRunning = (state: WorkerState) =>
+  state === "working" || state === "waiting" || state === "limit";

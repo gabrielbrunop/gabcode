@@ -40,6 +40,7 @@ import * as TextGeneration from "../../textGeneration/TextGeneration.ts";
 import { cleanLine, entryTask, mergeTask, RULER_TRIES, tooLongTask } from "./Compaction.ts";
 import { entriesOfTurnItem, isSettledTurnItem, type StoredAttachmentInfo } from "./Entries.ts";
 import { agentInstructions, MAIN_SESSION_NOTE, WORKER_NOTE } from "./Instructions.ts";
+import { foldWorkers, isRunning, type WorkerEvent } from "../workers/WorkerFold.ts";
 import {
   byteLength,
   fitsOneLine,
@@ -928,15 +929,41 @@ const make = Effect.gen(function* () {
       pinsInSight(foldPins(yield* store.pinEvents), session.projectId, yield* nowMs),
     );
     const pinsBytes = byteLength(pinsText);
+    const workersText = yield* workersSection(session.projectId);
     const text = [
       agentInstructions(session.projectName),
       `## Memory view\n${viewText === "" ? "(empty: this is the project's first message)" : viewText}`,
       ...(pinsText === "" ? [] : [pinsText]),
       `## Meter\nview ${viewBytes} bytes, pins ${pinsBytes} bytes, recent window ${recentBytes} bytes`,
       `## Latest entries, word for word\n${recentText === "" ? "(none)" : recentText}`,
+      ...(workersText === "" ? [] : [workersText]),
       session.role === "worker" ? WORKER_NOTE : MAIN_SESSION_NOTE,
     ].join("\n\n");
     return { text, viewBytes, recentBytes } satisfies MemoryContext;
+  });
+
+  /**
+   * The project's workers that every agent must know about (DESIGN 4.3): those still at their
+   * task, with what they change, and ended ones whose worktree branch is still to land.
+   */
+  const workersSection = Effect.fn("Memory.workersSection")(function* (projectId: string) {
+    const { workers } = foldWorkers(
+      (yield* store.records(["worker"])).map((row) => row.payload as WorkerEvent),
+    );
+    const lines: Array<string> = [];
+    for (const [threadId, worker] of workers) {
+      if (worker.projectId !== projectId) continue;
+      const listed = isRunning(worker.state) || worker.state === "stuck" || worker.worktree;
+      if (!listed || worker.state === "stopped") continue;
+      const thread = yield* projectionStore
+        .findThread(threadId)
+        .pipe(Effect.orElseSucceed(() => null));
+      if (thread === null || thread.deletedAt !== null) continue;
+      const scope = worker.scope.length === 0 ? "" : `, changing ${worker.scope.join(", ")}`;
+      const branch = worker.worktree && thread.branch !== null ? `, branch ${thread.branch}` : "";
+      lines.push(`- ${threadId} "${thread.title}": ${worker.state}${scope}${branch}`);
+    }
+    return lines.length === 0 ? "" : `## Workers of this project\n${lines.join("\n")}`;
   });
 
   /** A line of the caller's timeline from its id, checked against the tree's alignment. */

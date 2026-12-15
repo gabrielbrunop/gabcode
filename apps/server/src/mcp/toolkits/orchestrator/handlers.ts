@@ -4,6 +4,8 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
 import * as Memory from "../../../gabcode/memory/Memory.ts";
+import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as Workers from "../../../gabcode/workers/Workers.ts";
 import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
 import * as PeerLinkRequests from "../../../peer/PeerLinkRequests.ts";
 import * as PeerLinks from "../../../peer/PeerLinks.ts";
@@ -42,19 +44,55 @@ const handlers = {
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
       // Workers are started from the project's main session, never by another worker (DESIGN 4.3).
       const memory = yield* Effect.serviceOption(Memory.Memory);
-      if (scope.thread !== undefined && Option.isSome(memory)) {
-        const role = yield* memory.value
-          .roleOf(scope.thread.threadId)
-          .pipe(Effect.orElseSucceed(() => "own" as const));
-        if (role === "worker") {
-          return yield* new OrchestratorMcpFailure({
-            code: "invalid_request",
-            message:
-              "A worker does not start workers. Do the work yourself, or say in worker_report what should run separately.",
-          });
-        }
+      const workers = yield* Effect.serviceOption(Workers.Workers);
+      const role =
+        scope.thread === undefined || Option.isNone(memory)
+          ? ("own" as const)
+          : yield* memory.value
+              .roleOf(scope.thread.threadId)
+              .pipe(Effect.orElseSucceed(() => "own" as const));
+      if (role === "worker") {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message:
+            "A worker does not start workers. Do the work yourself, or say in worker_report what should run separately.",
+        });
       }
-      return yield* service.delegateTask(scope, input);
+      const worktree = input.isolation === "worktree";
+      const paths = input.scope ?? [];
+      const projectId =
+        role !== "main" || scope.thread === undefined
+          ? undefined
+          : ((yield* (yield* ThreadManagementService.ThreadManagementService)
+              .getThreadShell(scope.thread.threadId)
+              .pipe(Effect.orElseSucceed(() => null)))?.projectId ?? undefined);
+      // Scopes apply among workers sharing the project folder (DESIGN 4.3).
+      if (role === "main" && Option.isSome(workers) && projectId !== undefined && !worktree) {
+        yield* workers.value
+          .checkScope({ projectId, paths })
+          .pipe(
+            Effect.mapError(
+              (error) =>
+                new OrchestratorMcpFailure({ code: "invalid_request", message: error.message }),
+            ),
+          );
+      }
+      const started = yield* service.delegateTask(scope, input);
+      if (
+        role === "main" &&
+        Option.isSome(workers) &&
+        projectId !== undefined &&
+        started.childThreadId !== null
+      ) {
+        yield* workers.value
+          .recordScope({ threadId: started.childThreadId, projectId, paths, worktree })
+          .pipe(
+            Effect.catch((cause) =>
+              Effect.logWarning("recording a worker's scope failed", { cause }),
+            ),
+          );
+      }
+      return started;
     }),
   ),
   task_status: McpToolAccess.actsAsCaller(({ taskId }) =>

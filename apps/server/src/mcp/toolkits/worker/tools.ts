@@ -67,4 +67,26 @@ const WorkerAnswerTool = Tool.make("worker_answer", {
   .annotate(Tool.OpenWorld, false)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
-export const WorkerToolkit = Toolkit.make(WorkerReportTool, WorkerAskTool, WorkerAnswerTool);
+const WorkerWorktreeRemoveTool = Tool.make("worker_worktree_remove", {
+  ...shared,
+  description:
+    "Delete an ended worker's worktree folder. Its branch goes too when merged; an unmerged branch stays (a pull request under review) unless `discard` drops it with its work.",
+  parameters: Schema.Struct({
+    threadId: Schema.String,
+    discard: Schema.optional(Schema.Boolean),
+  }),
+  success: Schema.Struct({ text: Schema.String }),
+})
+  .annotate(Tool.Title, "Remove a worker's worktree")
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.Idempotent, false)
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+export const WorkerToolkit = Toolkit.make(
+  WorkerReportTool,
+  WorkerAskTool,
+  WorkerAnswerTool,
+  WorkerWorktreeRemoveTool,
+);
