@@ -1106,7 +1106,7 @@ server.listen(Number(flag("--port") ?? 0), host, () => {
           "--port",
           "0",
           "--base-dir",
-          `${home}/.t3`,
+          `${home}/.gabcode`,
         ]),
       );
       const externalPort = Number(
