@@ -130,6 +130,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.scheduledTasksSubscribe]: "scheduledTasks",
   [WS_METHODS.memorySubscribe]: "memory",
   [WS_METHODS.memoryAct]: "memory",
+  [WS_METHODS.memoryImportPrepare]: "memory",
+  [WS_METHODS.memoryImportCommit]: "memory",
   [WS_METHODS.scheduledTasksUpsert]: "scheduledTasks",
   [WS_METHODS.scheduledTasksSetEnabled]: "scheduledTasks",
   [WS_METHODS.scheduledTasksDelete]: "scheduledTasks",

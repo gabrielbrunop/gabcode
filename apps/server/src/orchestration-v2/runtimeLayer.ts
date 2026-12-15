@@ -16,6 +16,8 @@ import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as Memory from "../gabcode/memory/Memory.ts";
 import * as MemoryStore from "../gabcode/memory/Store.ts";
 import * as Workers from "../gabcode/workers/Workers.ts";
+import * as MemoryImport from "../gabcode/import/Import.ts";
+import * as ImportSources from "../gabcode/import/Sources.ts";
 import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as AgentSessionImporter from "../project/AgentSessionImporter.ts";
@@ -446,6 +448,16 @@ export const layerProduction = Layer.mergeAll(
   layerAgentSessionScannerProvided,
   layerAgentSessionImporterProvided,
   Workers.layer.pipe(Layer.provide(Layer.merge(layerOrchestratorProvided, MemoryStore.layer))),
+  MemoryImport.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        ImportSources.layer,
+        MemoryStore.layer,
+        ProjectStore.layer,
+        MemoryImport.layerNewProjects.pipe(Layer.provide(layerManagedProjectFoldersProvided)),
+      ),
+    ),
+  ),
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),

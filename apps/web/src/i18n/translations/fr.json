@@ -17976,8 +17976,84 @@
   "25a4a012dd886310": "Ce nom est déjà utilisé plus haut.",
   "00d8e3b4b0df9b81": "Saisissez une valeur ou retirez-la.",
   "5528dc2da8d80128": "Secret",
-  "3a456ac5b2d9e712": "Tous les projets",
+  "085b00f33973d017": "Déterminer d'après le dossier",
+  "2f0f3d7f6ff82bbd": "Transcriptions Claude Code",
+  "100e2e37253faf48": "Export de données Claude",
+  "0c247da00732ffd5": "Export de données ChatGPT",
+  "ea5baf2ba5f91ded": "Mémoires gabmem",
+  "4dadfd53c05bfc14": "Fichiers d'import GabCode",
+  "e20a7f101b3093df": "Choisir le dossier à importer",
+  "7a0519cb192a9918": "Lecture…",
+  "1aa16a200e84a6ce": "Vérifier l'import",
+  "39a4511367bff6f6": "Impossible de lire l'import",
+  "f42a4297946aa014": "Impossible d'importer",
   "5273ef452cafc480": "Un projet supprimé",
+  "fbecd088fa73cff9": "Importer",
+  "f5b1c07e0f39801a": "Les anciennes discussions de Claude Code, Claude ou ChatGPT, ou les mémoires de gabmem, rejoignent la mémoire avec leurs dates d'origine. Réimporter n'ajoute que ce qui est nouveau.",
+  "180a160f89d51b43": "Source",
+  "85099bc966f7ab2e": "Source de l'import",
+  "98b28d934fd1a647": "Dossier",
+  "75ee5a9599f60e0c": "Le dossier d'un export, un dossier de transcriptions ou le dépôt gabmem.",
+  "1b18f2c8010a123a": "Les conversations rejoignent la mémoire de ce projet. Les mémoires gabmem choisissent leurs propres projets.",
+  "f476f887e73fabbf": "Projet de destination",
+  "e7a959a057e284f6": "Vérifier avant d'importer",
+  "5a15022515105f6f": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " entrées importées"
+  ],
+  "50b6256a916f31f7": "Tout est résumé et classé.",
+  "2409a85ab25c5472": [
+    "Résumé en arrière-plan : ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " entrées à résumer,",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " mémoires à classer. Les tours ne l'attendent jamais."
+  ],
+  "58695764b07fd6bb": "Remonter",
+  "27175fda6a81c84f": "Choisir ce dossier",
+  "28037faff5db56db": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " conversations avec ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ",
+    "entrées, ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " épingles et ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " mémoires qu'un modèle classera. ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " déjà importées sont ignorées."
+  ],
+  "2019989d14c29910": "Secrets probables. Ceux cochés sont masqués avant que rien n'entre en mémoire.",
+  "e30b840393c5dc4c": "Importer",
+  "eae58180a746ce5a": "Choisir…",
+  "4e5c4baea573fd9c": "Vérifier…",
+  "3a456ac5b2d9e712": "Tous les projets",
   "e4244585956ff72f": "Où l’épingle s’applique",
   "7a4c78ac08a28ff8": "Impossible de modifier la mémoire",
   "99e2d7d1311cd862": "Épingler une nouvelle instruction",
@@ -20985,7 +21061,6 @@
   "f3a5f4bcd1a42c23": "Thème ajouté, mais il n’a pas pu être sélectionné. Réessayez.",
   "2d5c2ae988aab0e2": "Ce fichier de thème n’est pas valide.",
   "e0dba26c06830eb7": "Choisir des fichiers",
-  "7a0519cb192a9918": "Lecture…",
   "d9faaa2e9a656592": "Déposez des fichiers .json T3 Code ou VS Code",
   "d9b33fc9ec6e71e5": "Ajouter un thème",
   "bd980445dcea2bc1": "ou importer un fichier",

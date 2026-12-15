@@ -2586,6 +2586,18 @@ export function createServerEnvironmentAtoms<R, E>(
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),
+    prepareMemoryImport: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:memory:import-prepare",
+      tag: WS_METHODS.memoryImportPrepare,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    commitMemoryImport: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:memory:import-commit",
+      tag: WS_METHODS.memoryImportCommit,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
     deleteScheduledTask: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:delete",
       tag: WS_METHODS.scheduledTasksDelete,

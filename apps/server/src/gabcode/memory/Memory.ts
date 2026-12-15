@@ -9,7 +9,8 @@ import {
   isProviderNativeSubagentThread,
   type ChatAttachment,
   type ModelSelection,
-  type ThreadId,
+  ProjectId,
+  ThreadId,
 } from "@t3tools/contracts";
 import type { MemoryPinEdit } from "@t3tools/provider-core/server/textGeneration";
 import * as Clock from "effect/Clock";
@@ -37,8 +38,22 @@ import { scratchFolderRoot } from "../../project/ManagedProjectFolders.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 
 import * as TextGeneration from "../../textGeneration/TextGeneration.ts";
-import { cleanLine, entryTask, mergeTask, RULER_TRIES, tooLongTask } from "./Compaction.ts";
-import { entriesOfTurnItem, isSettledTurnItem, type StoredAttachmentInfo } from "./Entries.ts";
+import {
+  batchLines,
+  cleanLine,
+  entryBatchTask,
+  entryTask,
+  IMPORT_BATCH,
+  mergeTask,
+  RULER_TRIES,
+  tooLongTask,
+} from "./Compaction.ts";
+import {
+  entriesOfTurnItem,
+  isSettledTurnItem,
+  type EntryDraft,
+  type StoredAttachmentInfo,
+} from "./Entries.ts";
 import { agentInstructions, MAIN_SESSION_NOTE, WORKER_NOTE } from "./Instructions.ts";
 import { foldWorkers, isRunning, type WorkerEvent } from "../workers/WorkerFold.ts";
 import {
@@ -277,6 +292,36 @@ export class Memory extends Context.Service<
     readonly roleOf: (
       threadId: ThreadId,
     ) => Effect.Effect<SessionRole, MemoryStoreError | MemoryError>;
+    /**
+     * Adds an import to a project's timeline as one block, after what is there, keeping each
+     * entry's original date (DESIGN 3.11). Entries logged before are skipped. Returns the seqs of
+     * the entries, in order.
+     */
+    readonly importBlock: (input: {
+      readonly projectId: string;
+      readonly drafts: ReadonlyArray<EntryDraft & { readonly originalAt: string }>;
+    }) => Effect.Effect<ReadonlyArray<number>, MemoryStoreError>;
+    /** Offers an imported memory as a shared pin; the user answers it like any suggestion. */
+    readonly suggestImportedPin: (input: {
+      readonly seq: number;
+      readonly text: string;
+    }) => Effect.Effect<void, MemoryStoreError>;
+    /**
+     * Writes the level-0 lines of up to IMPORT_BATCH imported entries of a project in one model
+     * call, then merges in the background. Returns how many were written.
+     */
+    readonly summarizeImported: (
+      projectId: string,
+    ) => Effect.Effect<number, MemoryStoreError | MemoryError>;
+    /** Imported entries, and those of them whose line is still to be written. */
+    readonly importedCounts: Effect.Effect<
+      {
+        readonly entries: number;
+        readonly toSummarize: number;
+        readonly projects: ReadonlyArray<string>;
+      },
+      MemoryStoreError
+    >;
     /** Records that an agent followed these pins; returns the ids that are not pins. */
     readonly pinsUsed: (
       ids: ReadonlyArray<string>,
@@ -561,6 +606,8 @@ const make = Effect.gen(function* () {
       if (fresh.length === 0) return;
       const at = yield* nowIso;
       for (const entry of fresh) {
+        // An import's secrets were reviewed before it was logged (DESIGN 3.11).
+        if (entry.originalAt !== null) continue;
         let index = 0;
         for (const found of scanSecrets(entry.text)) {
           // Offsets only: a suspicion record must not hold the secret it points at.
@@ -689,8 +736,13 @@ const make = Effect.gen(function* () {
     cview: ViewState,
   ) {
     const texts = lineTexts(entries, nodes);
+    // Imported entries are summarized in batches in the background; turns never wait for them.
     const missing = entries.flatMap((entry, index) =>
-      fitsOneLine(entry) || nodes.has(nodeKey(entries, { first: index, level: 0 })) ? [] : [index],
+      entry.originalAt !== null ||
+      fitsOneLine(entry) ||
+      nodes.has(nodeKey(entries, { first: index, level: 0 }))
+        ? []
+        : [index],
     );
     const instructions = agentInstructions(session.projectName);
     const pinFold = foldPins(yield* store.pinEvents);
@@ -1576,6 +1628,166 @@ const make = Effect.gen(function* () {
     );
   });
 
+  /** A project's memory as a session of no thread: where its imports are summarized. */
+  const projectSession = Effect.fn("Memory.projectSession")(function* (projectId: string) {
+    const project = Option.getOrUndefined(
+      yield* projects
+        .get(ProjectId.make(projectId), { includeDeleted: true })
+        .pipe(Effect.mapError((cause) => new MemoryError({ message: cause.message }))),
+    );
+    if (project === undefined)
+      return yield* new MemoryError({ message: `Project ${projectId} does not exist.` });
+    const { settings } = resolveProjectSettings(
+      yield* serverSettings.getSettings,
+      project.projectId,
+    );
+    return {
+      threadId: project.mainThreadId ?? ThreadId.make(`project:${projectId}`),
+      role: "main",
+      timelineId: yield* store.currentBranch(projectTimelineId(projectId)),
+      projectId,
+      projectName: project.title,
+      cwd: project.workspaceRoot ?? serverConfig.cwd,
+      modelSelection: resolveMemoryModelSelection(settings),
+      viewBudget: { high: settings.memoryViewBytes, low: Math.floor(settings.memoryViewBytes / 2) },
+      recentBytes: settings.memoryRecentBytes,
+    } satisfies MemorySession;
+  });
+
+  const importBlock: Memory["Service"]["importBlock"] = Effect.fn("Memory.importBlock")(
+    function* (input) {
+      const timelineId = yield* store.currentBranch(projectTimelineId(input.projectId));
+      yield* store.appendEntries({
+        sessionId: "import",
+        timelineId,
+        loggedAt: yield* nowIso,
+        drafts: input.drafts,
+      });
+      const logged = yield* store.entriesFromSources(input.drafts.map((draft) => draft.sourceId));
+      yield* PubSub.publish(changes, undefined);
+      return logged.map((entry) => entry.seq);
+    },
+  );
+
+  const suggestImportedPin: Memory["Service"]["suggestImportedPin"] = (input) =>
+    pinLock.withPermits(1)(
+      Effect.gen(function* () {
+        const at = yield* nowMs;
+        yield* appendPinEvents([
+          {
+            type: "suggested",
+            suggestionId: `i${input.seq}`,
+            edit: "add",
+            pinId: null,
+            text: input.text,
+            title: pinTitle(input.text),
+            scope: "shared",
+            sourceSeq: input.seq,
+            at,
+          },
+        ]);
+      }),
+    );
+
+  /** Imported entries of a timeline whose level-0 line a model must still write. */
+  const unsummarizedImports = (
+    entries: ReadonlyArray<MemoryEntry>,
+    nodes: ReadonlyMap<string, unknown>,
+  ) =>
+    entries.flatMap((entry, index) =>
+      entry.originalAt === null ||
+      fitsOneLine(entry) ||
+      nodes.has(nodeKey(entries, { first: index, level: 0 }))
+        ? []
+        : [index],
+    );
+
+  const summarizeImported: Memory["Service"]["summarizeImported"] = Effect.fn(
+    "Memory.summarizeImported",
+  )(
+    function* (projectId) {
+      const session = yield* projectSession(projectId);
+      const current = yield* context(session);
+      const batch = unsummarizedImports(current.entries, current.nodes).slice(0, IMPORT_BATCH);
+      if (batch.length === 0) return 0;
+      const cview = yield* settleView(
+        current.timelineId,
+        "cview",
+        CVIEW_BUDGET,
+        current.entries,
+        current.nodes,
+      );
+      const texts = lineTexts(current.entries, current.nodes);
+      const reply = yield* jobs.withPermits(1)(
+        textGeneration.generateMemoryLine({
+          cwd: session.cwd,
+          modelSelection: session.modelSelection,
+          prompt: entryBatchTask({
+            instructions: agentInstructions(session.projectName),
+            contextLines: compactionContext(current.entries, cview, texts, batch[0]!),
+            entries: batch.map((index) => ({
+              entryId: lineId(current.entries, { first: index, level: 0 }),
+              kind: current.entries[index]!.kind,
+              text: current.entries[index]!.text,
+            })),
+          }),
+        }),
+      );
+      const lines = batchLines(reply.line);
+      let written = 0;
+      for (const [position, index] of batch.entries()) {
+        const entry = current.entries[index]!;
+        let text = lines.get(position + 1);
+        // A line past the ruler is written again on its own, with the cut marked.
+        if (text !== undefined && byteLength(text) > NODE) {
+          text = (yield* writeLine(
+            session,
+            entryTask({
+              instructions: agentInstructions(session.projectName),
+              contextLines: compactionContext(current.entries, cview, texts, index),
+              entryId: lineId(current.entries, { first: index, level: 0 }),
+              kind: entry.kind,
+              text: entry.text,
+            }),
+          )).line;
+        }
+        if (text === undefined) continue;
+        yield* recordNode({
+          key: nodeKey(current.entries, { first: index, level: 0 }),
+          first: entry.seq,
+          n: 1,
+          last: entry.seq,
+          text,
+          model: session.modelSelection.model,
+        });
+        written += 1;
+      }
+      if (written > 0) yield* compactInBackground(session);
+      return written;
+    },
+    Effect.mapError((cause) =>
+      cause._tag === "TextGenerationError" || cause._tag === "ServerSettingsError"
+        ? new MemoryError({ message: `Could not summarize imported entries: ${cause.message}` })
+        : cause,
+    ),
+  );
+
+  const importedCounts: Memory["Service"]["importedCounts"] = Effect.gen(function* () {
+    let entries = 0;
+    let toSummarize = 0;
+    const pending: Array<string> = [];
+    for (const projectId of yield* store.importedProjects) {
+      const timelineId = yield* store.currentBranch(projectTimelineId(projectId));
+      const timeline = yield* loadEntries(timelineId);
+      const imported = timeline.filter((entry) => entry.originalAt !== null).length;
+      const missing = unsummarizedImports(timeline, yield* loadNodes(timeline)).length;
+      entries += imported;
+      toSummarize += missing;
+      if (missing > 0) pending.push(projectId);
+    }
+    return { entries, toSummarize, projects: pending };
+  });
+
   const note: Memory["Service"]["note"] = Effect.fn("Memory.note")(function* (input) {
     const timelineId =
       input.to.kind === "project"
@@ -1595,6 +1807,10 @@ const make = Effect.gen(function* () {
     projectNamed,
     rewound,
     note,
+    importBlock,
+    suggestImportedPin,
+    summarizeImported,
+    importedCounts,
     roleOf: Effect.fn("Memory.roleOf")(function* (threadId: ThreadId) {
       return (yield* sessionOf(threadId)).role;
     }),

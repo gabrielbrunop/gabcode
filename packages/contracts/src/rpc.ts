@@ -489,6 +489,9 @@ import {
 } from "./scheduledTask.ts";
 import {
   MemoryActInput,
+  MemoryImportCommitInput,
+  MemoryImportPrepareInput,
+  MemoryImportPreview,
   MemoryRequestError,
   MemorySnapshot,
   MemorySubscribeInput,
@@ -701,6 +704,8 @@ export const WS_METHODS = {
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
   memorySubscribe: "memory.subscribe",
   memoryAct: "memory.act",
+  memoryImportPrepare: "memory.importPrepare",
+  memoryImportCommit: "memory.importCommit",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2623,6 +2628,18 @@ const WsMemoryActRpc = Rpc.make(WS_METHODS.memoryAct, {
   error: Schema.Union([MemoryRequestError, EnvironmentAuthorizationError]),
 });
 
+const WsMemoryImportPrepareRpc = Rpc.make(WS_METHODS.memoryImportPrepare, {
+  payload: MemoryImportPrepareInput,
+  success: MemoryImportPreview,
+  error: Schema.Union([MemoryRequestError, EnvironmentAuthorizationError]),
+});
+
+const WsMemoryImportCommitRpc = Rpc.make(WS_METHODS.memoryImportCommit, {
+  payload: MemoryImportCommitInput,
+  success: Schema.Void,
+  error: Schema.Union([MemoryRequestError, EnvironmentAuthorizationError]),
+});
+
 const WsScheduledTasksSubscribeRpc = Rpc.make(WS_METHODS.scheduledTasksSubscribe, {
   payload: ScheduledTaskListInput,
   success: ScheduledTaskListResult,
@@ -2819,6 +2836,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsScheduledTasksSubscribeRpc,
   WsMemorySubscribeRpc,
   WsMemoryActRpc,
+  WsMemoryImportPrepareRpc,
+  WsMemoryImportCommitRpc,
   WsScheduledTasksUpsertRpc,
   WsScheduledTasksSetEnabledRpc,
   WsScheduledTasksDeleteRpc,

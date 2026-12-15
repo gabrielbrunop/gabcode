@@ -54,6 +54,43 @@ export function entryTask(input: {
   return `${frame(input)}\n\nSummarize entry ${input.entryId} (${input.kind}) into one line:\n<entry>\n${input.text}\n</entry>`;
 }
 
+/** Imported entries summarized in one call (DESIGN 3.11, "Pacing"). */
+export const IMPORT_BATCH = 16;
+
+/**
+ * The task that writes the level-0 lines of several imported entries in one call. The reply's
+ * `line` holds one `[n] line` per entry, each under the ruler on its own.
+ */
+export function entryBatchTask(input: {
+  readonly instructions: string;
+  readonly contextLines: ReadonlyArray<string>;
+  readonly entries: ReadonlyArray<{
+    readonly entryId: string;
+    readonly kind: string;
+    readonly text: string;
+  }>;
+}): string {
+  const entries = input.entries
+    .map(
+      (entry, index) =>
+        `[${index + 1}] entry ${entry.entryId} (${entry.kind}):\n<entry>\n${entry.text}\n</entry>`,
+    )
+    .join("\n\n");
+  return `${frame(input)}\n\nSummarize each of these ${input.entries.length} entries into one line of its own. Put all the lines in "line", one per row, each starting with its number in brackets, such as "[1] user: …". Each line may be at most ${NODE} bytes.\n\n${entries}`;
+}
+
+/** The `[n] line` rows of a batch reply, by number; rows in any other form are left out. */
+export function batchLines(reply: string): ReadonlyMap<number, string> {
+  const lines = new Map<number, string>();
+  for (const row of reply.split("\n")) {
+    const match = /^\s*[-*]?\s*\[(\d+)\]\s*(.+)$/u.exec(row);
+    if (match === null) continue;
+    const line = cleanLine(match[2]!);
+    if (line !== "") lines.set(Number(match[1]), line);
+  }
+  return lines;
+}
+
 /** The task that merges two adjacent lines into their parent. */
 export function mergeTask(input: {
   readonly instructions: string;

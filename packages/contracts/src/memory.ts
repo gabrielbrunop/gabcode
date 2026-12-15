@@ -73,11 +73,20 @@ export const MemoryWorker = Schema.Struct({
 });
 export type MemoryWorker = typeof MemoryWorker.Type;
 
+/** Where imports stand: what was imported, and the background work left (DESIGN 3.11). */
+export const MemoryImportProgress = Schema.Struct({
+  entries: Schema.Number,
+  toSummarize: Schema.Number,
+  toPlace: Schema.Number,
+});
+export type MemoryImportProgress = typeof MemoryImportProgress.Type;
+
 export const MemorySnapshot = Schema.Struct({
   pins: Schema.Array(MemoryPin),
   suggestions: Schema.Array(MemoryPinSuggestion),
   secrets: Schema.Array(MemorySuspectedSecret),
   workers: Schema.Array(MemoryWorker),
+  import: MemoryImportProgress,
 });
 export type MemorySnapshot = typeof MemorySnapshot.Type;
 
@@ -126,6 +135,61 @@ export const MemoryActInput = Schema.Union([
   Schema.Struct({ action: Schema.Literal("stop_worker"), threadId: ThreadId }),
 ]);
 export type MemoryActInput = typeof MemoryActInput.Type;
+
+export const MemoryImportFormat = Schema.Literals([
+  "auto",
+  "gabcode",
+  "claude_code",
+  "claude_export",
+  "chatgpt_export",
+  "gabmem",
+]);
+export type MemoryImportFormat = typeof MemoryImportFormat.Type;
+
+export const MemoryImportPrepareInput = Schema.Struct({
+  /** A file or folder on the server's machine. */
+  path: Schema.String,
+  format: MemoryImportFormat,
+  /** The project conversations go to; gabmem chooses projects itself. */
+  projectId: Schema.NullOr(Schema.String),
+});
+export type MemoryImportPrepareInput = typeof MemoryImportPrepareInput.Type;
+
+export const MemoryImportSecret = Schema.Struct({
+  item: Schema.Number,
+  entry: Schema.Number,
+  start: Schema.Number,
+  end: Schema.Number,
+  label: Schema.String,
+  /** The text around it, the secret itself shown as `[secret]`. */
+  context: Schema.String,
+});
+export type MemoryImportSecret = typeof MemoryImportSecret.Type;
+
+/** What an import would add; nothing enters memory until it is committed. */
+export const MemoryImportPreview = Schema.Struct({
+  importId: Schema.String,
+  conversations: Schema.Number,
+  entries: Schema.Number,
+  pins: Schema.Number,
+  toPlace: Schema.Number,
+  skipped: Schema.Number,
+  secrets: Schema.Array(MemoryImportSecret),
+});
+export type MemoryImportPreview = typeof MemoryImportPreview.Type;
+
+export const MemoryImportCommitInput = Schema.Struct({
+  importId: Schema.String,
+  /** Spans to mask before anything is logged; a missing span masks the whole entry. */
+  redactions: Schema.Array(
+    Schema.Struct({
+      item: Schema.Number,
+      entry: Schema.Number,
+      span: Schema.optional(Schema.Tuple([Schema.Number, Schema.Number])),
+    }),
+  ),
+});
+export type MemoryImportCommitInput = typeof MemoryImportCommitInput.Type;
 
 export class MemoryRequestError extends Schema.TaggedError<MemoryRequestError>()(
   "MemoryRequestError",

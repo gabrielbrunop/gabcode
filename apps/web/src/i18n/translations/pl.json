@@ -19306,8 +19306,84 @@
   "25a4a012dd886310": "Ta nazwa jest już używana powyżej.",
   "00d8e3b4b0df9b81": "Wpisz wartość lub ją usuń.",
   "5528dc2da8d80128": "Sekret",
-  "3a456ac5b2d9e712": "Każdy projekt",
+  "085b00f33973d017": "Rozpoznaj po folderze",
+  "2f0f3d7f6ff82bbd": "Transkrypcje Claude Code",
+  "100e2e37253faf48": "Eksport danych Claude",
+  "0c247da00732ffd5": "Eksport danych ChatGPT",
+  "ea5baf2ba5f91ded": "Wspomnienia gabmem",
+  "4dadfd53c05bfc14": "Pliki importu GabCode",
+  "e20a7f101b3093df": "Wybierz folder do importu",
+  "7a0519cb192a9918": "Czytanie…",
+  "1aa16a200e84a6ce": "Przejrzyj import",
+  "39a4511367bff6f6": "Nie udało się odczytać importu",
+  "f42a4297946aa014": "Nie udało się zaimportować",
   "5273ef452cafc480": "Usunięty projekt",
+  "fbecd088fa73cff9": "Importuj",
+  "f5b1c07e0f39801a": "Dawne czaty z Claude Code, Claude lub ChatGPT albo wspomnienia z gabmem trafiają do pamięci z pierwotnymi datami. Ponowny import dodaje tylko nowe.",
+  "180a160f89d51b43": "Źródło",
+  "85099bc966f7ab2e": "Źródło importu",
+  "98b28d934fd1a647": "Folder",
+  "75ee5a9599f60e0c": "Folder eksportu, folder transkrypcji lub repozytorium gabmem.",
+  "1b18f2c8010a123a": "Rozmowy trafiają do pamięci tego projektu. Wspomnienia gabmem same wybierają projekty.",
+  "f476f887e73fabbf": "Projekt docelowy",
+  "e7a959a057e284f6": "Przejrzyj przed importem",
+  "5a15022515105f6f": [
+    "Zaimportowane wpisy: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "50b6256a916f31f7": "Wszystko podsumowane i przydzielone.",
+  "2409a85ab25c5472": [
+    "Podsumowywanie w tle: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wpisów do podsumowania,",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " wspomnień do przydzielenia. Tury nigdy na to nie czekają."
+  ],
+  "58695764b07fd6bb": "W górę",
+  "27175fda6a81c84f": "Wybierz ten folder",
+  "28037faff5db56db": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " rozmów z ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ",
+    "wpisami, ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " przypięć i ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " wspomnień do przydzielenia przez model. ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " zaimportowano wcześniej i pominięto."
+  ],
+  "2019989d14c29910": "Prawdopodobne sekrety. Zaznaczone są maskowane, zanim cokolwiek trafi do pamięci.",
+  "e30b840393c5dc4c": "Importuj",
+  "eae58180a746ce5a": "Wybierz…",
+  "4e5c4baea573fd9c": "Przejrzyj…",
+  "3a456ac5b2d9e712": "Każdy projekt",
   "e4244585956ff72f": "Gdzie obowiązuje przypięcie",
   "7a4c78ac08a28ff8": "Nie udało się zmienić pamięci",
   "99e2d7d1311cd862": "Przypnij nową instrukcję",
@@ -22366,7 +22442,6 @@
   "f3a5f4bcd1a42c23": "Motyw dodany, ale nie udało się go wybrać. Spróbuj ponownie.",
   "2d5c2ae988aab0e2": "Ten plik motywu jest nieprawidłowy.",
   "e0dba26c06830eb7": "Wybierz pliki",
-  "7a0519cb192a9918": "Czytanie…",
   "d9faaa2e9a656592": "Upuść pliki .json T3 Code lub VS Code",
   "d9b33fc9ec6e71e5": "Dodaj motyw",
   "bd980445dcea2bc1": "albo zaimportuj plik",

@@ -166,6 +166,7 @@ import * as DocumentText from "./provider/DocumentText.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
 import * as Memory from "./gabcode/memory/Memory.ts";
 import * as Workers from "./gabcode/workers/Workers.ts";
+import * as MemoryImport from "./gabcode/import/Import.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
@@ -2089,6 +2090,7 @@ export const layerWsRpc = (
       const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
       const memory = yield* Memory.Memory;
       const workers = yield* Workers.Workers;
+      const memoryImport = yield* MemoryImport.Import;
       // Memory's own messages name pins and suggestions, never stored text, so they are safe to send.
       const toMemoryRequestError = (error: { readonly message: string }) =>
         new MemoryRequestError({ message: error.message });
@@ -3231,16 +3233,23 @@ export const layerWsRpc = (
           workflowDefinitions.save(input.name, input.source),
         [WS_METHODS.workflowsDeleteDefinition]: (input) => workflowDefinitions.remove(input.name),
         [WS_METHODS.memorySubscribe]: (_input) =>
-          Stream.concat(Stream.make(undefined), Stream.merge(memory.changes, workers.changes)).pipe(
+          Stream.concat(
+            Stream.make(undefined),
+            Stream.mergeAll([memory.changes, workers.changes, memoryImport.changes], {
+              concurrency: "unbounded",
+            }),
+          ).pipe(
             Stream.mapEffect(() =>
               Effect.all({
                 pins: memory.pins,
                 secrets: memory.secrets,
                 workers: workers.list(),
+                progress: memoryImport.progress,
               }).pipe(
-                Effect.map(({ pins, secrets, workers: summaries }) => ({
+                Effect.map(({ pins, secrets, workers: summaries, progress }) => ({
                   ...pins,
                   secrets,
+                  import: progress,
                   workers: summaries.map((worker) => ({
                     threadId: worker.threadId,
                     projectId: worker.projectId,
@@ -3294,6 +3303,10 @@ export const layerWsRpc = (
               return workers.stop(input.threadId).pipe(Effect.mapError(toMemoryRequestError));
           }
         },
+        [WS_METHODS.memoryImportPrepare]: (input) =>
+          memoryImport.prepare(input).pipe(Effect.mapError(toMemoryRequestError)),
+        [WS_METHODS.memoryImportCommit]: (input) =>
+          memoryImport.commit(input).pipe(Effect.mapError(toMemoryRequestError)),
         [WS_METHODS.scheduledTasksSubscribe]: (_input) =>
           scheduledTasks.subscribeList().pipe(Stream.map(withVisibleWebhookUrls)),
         [WS_METHODS.scheduledTasksUpsert]: (input) => scheduledTasks.upsert(input),

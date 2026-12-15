@@ -17889,8 +17889,84 @@
   "25a4a012dd886310": "Este nombre ya se usa arriba.",
   "00d8e3b4b0df9b81": "Escribe un valor o quítalo.",
   "5528dc2da8d80128": "Secreto",
-  "3a456ac5b2d9e712": "Todos los proyectos",
+  "085b00f33973d017": "Averiguarlo por la carpeta",
+  "2f0f3d7f6ff82bbd": "Transcripciones de Claude Code",
+  "100e2e37253faf48": "Exportación de datos de Claude",
+  "0c247da00732ffd5": "Exportación de datos de ChatGPT",
+  "ea5baf2ba5f91ded": "Memorias de gabmem",
+  "4dadfd53c05bfc14": "Archivos de importación de GabCode",
+  "e20a7f101b3093df": "Elige la carpeta que importar",
+  "7a0519cb192a9918": "Leyendo…",
+  "1aa16a200e84a6ce": "Revisar la importación",
+  "39a4511367bff6f6": "No se pudo leer la importación",
+  "f42a4297946aa014": "No se pudo importar",
   "5273ef452cafc480": "Un proyecto eliminado",
+  "fbecd088fa73cff9": "Importar",
+  "f5b1c07e0f39801a": "Los chats anteriores de Claude Code, Claude o ChatGPT, o las memorias de gabmem, entran en la memoria con sus fechas originales. Importar de nuevo solo añade lo nuevo.",
+  "180a160f89d51b43": "Origen",
+  "85099bc966f7ab2e": "Origen de la importación",
+  "98b28d934fd1a647": "Carpeta",
+  "75ee5a9599f60e0c": "La carpeta de una exportación, una carpeta de transcripciones o el repositorio de gabmem.",
+  "1b18f2c8010a123a": "Las conversaciones entran en la memoria de este proyecto. Las memorias de gabmem eligen sus propios proyectos.",
+  "f476f887e73fabbf": "Proyecto de destino",
+  "e7a959a057e284f6": "Revisar antes de importar",
+  "5a15022515105f6f": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " entradas importadas"
+  ],
+  "50b6256a916f31f7": "Todo resumido y ubicado.",
+  "2409a85ab25c5472": [
+    "Resumiendo en segundo plano: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " entradas por resumir,",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " memorias por ubicar. Los turnos nunca esperan."
+  ],
+  "58695764b07fd6bb": "Subir",
+  "27175fda6a81c84f": "Elegir esta carpeta",
+  "28037faff5db56db": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " conversaciones con ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ",
+    "entradas, ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " pins y ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " memorias que un modelo ubicará. ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " ya se importaron y quedan fuera."
+  ],
+  "2019989d14c29910": "Posibles secretos. Los marcados se ocultan antes de que nada entre en la memoria.",
+  "e30b840393c5dc4c": "Importar",
+  "eae58180a746ce5a": "Elegir…",
+  "4e5c4baea573fd9c": "Revisar…",
+  "3a456ac5b2d9e712": "Todos los proyectos",
   "e4244585956ff72f": "Dónde se aplica el fijado",
   "7a4c78ac08a28ff8": "No se pudo cambiar la memoria",
   "99e2d7d1311cd862": "Fijar una instrucción nueva",
@@ -20881,7 +20957,6 @@
   "f3a5f4bcd1a42c23": "Tema añadido, pero no se pudo seleccionar. Inténtalo de nuevo.",
   "2d5c2ae988aab0e2": "Ese archivo de tema no es válido.",
   "e0dba26c06830eb7": "Elegir archivos",
-  "7a0519cb192a9918": "Leyendo…",
   "d9faaa2e9a656592": "Suelta archivos .json de T3 Code o VS Code",
   "d9b33fc9ec6e71e5": "Añadir un tema",
   "bd980445dcea2bc1": "o importa un archivo",

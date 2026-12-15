@@ -211,6 +211,8 @@ export class MemoryStore extends Context.Service<
       readonly target: string;
       readonly recordedAt: string;
     }) => Effect.Effect<number, MemoryStoreError>;
+    /** Projects whose timelines hold imported entries. */
+    readonly importedProjects: Effect.Effect<ReadonlyArray<string>, MemoryStoreError>;
     /** Every timeline a project has had: its base, then each branch a rewind made, oldest first. */
     readonly projectBranches: (
       projectTimelineId: string,
@@ -284,8 +286,10 @@ const make = Effect.gen(function* () {
           (draft) =>
             Effect.gen(function* () {
               yield* sql`
-                INSERT INTO gabcode_memory_entries (source_id, session_id, kind, text, logged_at)
-                VALUES (${draft.sourceId}, ${input.sessionId}, ${draft.kind}, ${draft.text}, ${input.loggedAt})
+                INSERT INTO gabcode_memory_entries
+                  (source_id, session_id, kind, text, logged_at, original_at)
+                VALUES (${draft.sourceId}, ${input.sessionId}, ${draft.kind}, ${draft.text},
+                  ${input.loggedAt}, ${draft.originalAt ?? null})
                 ON CONFLICT (source_id) DO NOTHING
               `;
               yield* sql`
@@ -735,6 +739,22 @@ const make = Effect.gen(function* () {
       LIMIT 1
     `.pipe(Effect.map((rows) => rows[0]?.timelineId ?? projectTimelineId));
 
+  const importedProjects: MemoryStore["Service"]["importedProjects"] = sql<{
+    readonly timelineId: string;
+  }>`
+    SELECT DISTINCT timeline.timeline_id AS "timelineId"
+    FROM gabcode_memory_timeline_entries AS timeline
+    JOIN gabcode_memory_entries AS entry ON entry.entry_seq = timeline.entry_seq
+    WHERE entry.original_at IS NOT NULL AND timeline.timeline_id LIKE 'project:%'
+  `.pipe(
+    Effect.map((rows) => [
+      ...new Set(
+        rows.map((row) => row.timelineId.replace(/^project:/u, "").replace(/:b\d+$/u, "")),
+      ),
+    ]),
+    Effect.mapError(sqlError("MemoryStore.importedProjects")),
+  );
+
   const projectBranches: MemoryStore["Service"]["projectBranches"] = (projectTimelineId) =>
     sql<{ readonly timelineId: string }>`
       SELECT json_extract(payload_json, '$.timelineId') AS "timelineId"
@@ -809,6 +829,7 @@ const make = Effect.gen(function* () {
       .pipe(Effect.mapError(sqlError("MemoryStore.rewindTimeline")));
 
   return MemoryStore.of({
+    importedProjects,
     projectBranches,
     currentBranch,
     rewindTimeline,

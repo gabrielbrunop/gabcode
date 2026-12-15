@@ -18,6 +18,8 @@ export interface EntryDraft {
   readonly sourceId: string;
   readonly kind: EntryKind;
   readonly text: string;
+  /** When an imported entry was first written elsewhere (DESIGN 3.11). */
+  readonly originalAt?: string | undefined;
 }
 
 /** The longest tool result kept, in characters (CAP). */

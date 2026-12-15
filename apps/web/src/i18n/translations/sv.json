@@ -17781,8 +17781,84 @@
   "25a4a012dd886310": "Det här namnet används redan ovan.",
   "00d8e3b4b0df9b81": "Ange ett värde eller ta bort det.",
   "5528dc2da8d80128": "Hemlig",
-  "3a456ac5b2d9e712": "Alla projekt",
+  "085b00f33973d017": "Avgör utifrån mappen",
+  "2f0f3d7f6ff82bbd": "Claude Code-transkript",
+  "100e2e37253faf48": "Claude-dataexport",
+  "0c247da00732ffd5": "ChatGPT-dataexport",
+  "ea5baf2ba5f91ded": "gabmem-minnen",
+  "4dadfd53c05bfc14": "GabCode-importfiler",
+  "e20a7f101b3093df": "Välj mappen att importera",
+  "7a0519cb192a9918": "Läser…",
+  "1aa16a200e84a6ce": "Granska importen",
+  "39a4511367bff6f6": "Kunde inte läsa importen",
+  "f42a4297946aa014": "Kunde inte importera",
   "5273ef452cafc480": "Ett borttaget projekt",
+  "fbecd088fa73cff9": "Importera",
+  "f5b1c07e0f39801a": "Tidigare chattar från Claude Code, Claude eller ChatGPT, eller gabmems minnen, kommer in i minnet med sina ursprungliga datum. En ny import lägger bara till det som är nytt.",
+  "180a160f89d51b43": "Källa",
+  "85099bc966f7ab2e": "Importkälla",
+  "98b28d934fd1a647": "Mapp",
+  "75ee5a9599f60e0c": "En exports mapp, en mapp med transkript eller gabmems arkiv.",
+  "1b18f2c8010a123a": "Konversationer hamnar i det här projektets minne. gabmems minnen väljer egna projekt.",
+  "f476f887e73fabbf": "Projekt att importera till",
+  "e7a959a057e284f6": "Granska innan import",
+  "5a15022515105f6f": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " importerade poster"
+  ],
+  "50b6256a916f31f7": "Allt sammanfattat och placerat.",
+  "2409a85ab25c5472": [
+    "Sammanfattar i bakgrunden: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " poster att sammanfatta,",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " minnen att placera. Turer väntar aldrig på det."
+  ],
+  "58695764b07fd6bb": "Upp",
+  "27175fda6a81c84f": "Välj den här mappen",
+  "28037faff5db56db": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " konversationer med ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ",
+    "poster, ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " nålar och ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " minnen som en modell placerar. ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " importerades tidigare och utelämnas."
+  ],
+  "2019989d14c29910": "Troliga hemligheter. Markerade maskeras innan något kommer in i minnet.",
+  "e30b840393c5dc4c": "Importera",
+  "eae58180a746ce5a": "Välj…",
+  "4e5c4baea573fd9c": "Granska…",
+  "3a456ac5b2d9e712": "Alla projekt",
   "e4244585956ff72f": "Var fästet gäller",
   "7a4c78ac08a28ff8": "Det gick inte att ändra minnet",
   "99e2d7d1311cd862": "Fäst en ny instruktion",
@@ -20764,7 +20840,6 @@
   "f3a5f4bcd1a42c23": "Temat lades till, men det kunde inte väljas. Försök igen.",
   "2d5c2ae988aab0e2": "Temafilen är ogiltig.",
   "e0dba26c06830eb7": "Välj filer",
-  "7a0519cb192a9918": "Läser…",
   "d9faaa2e9a656592": "Släpp .json-filer från T3 Code eller VS Code",
   "d9b33fc9ec6e71e5": "Lägg till ett tema",
   "bd980445dcea2bc1": "eller importera en fil",

@@ -26,6 +26,7 @@ import { Textarea } from "../ui/textarea";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
 import { useEnvironmentProviders } from "../../state/environments";
+import { MemoryImportSection } from "./MemoryImport";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 import { TextGenerationTaskPicker } from "./TextGeneratorsSettings";
@@ -345,6 +346,7 @@ function MemoryForEnvironment(props: { readonly environmentId: EnvironmentId }) 
           ))}
         </SettingsSection>
       )}
+      <MemoryImportSection environmentId={props.environmentId} progress={snapshot.import} />
     </>
   );
 }

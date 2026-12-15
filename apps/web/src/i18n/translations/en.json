@@ -17676,8 +17676,84 @@
   "25a4a012dd886310": "This name is already used above.",
   "00d8e3b4b0df9b81": "Enter a value, or remove it.",
   "5528dc2da8d80128": "Secret",
-  "3a456ac5b2d9e712": "Every project",
+  "085b00f33973d017": "Find out from the folder",
+  "2f0f3d7f6ff82bbd": "Claude Code transcripts",
+  "100e2e37253faf48": "Claude data export",
+  "0c247da00732ffd5": "ChatGPT data export",
+  "ea5baf2ba5f91ded": "gabmem memories",
+  "4dadfd53c05bfc14": "GabCode import files",
+  "e20a7f101b3093df": "Choose the folder to import",
+  "7a0519cb192a9918": "Reading…",
+  "1aa16a200e84a6ce": "Review the import",
+  "39a4511367bff6f6": "Could not read the import",
+  "f42a4297946aa014": "Could not import",
   "5273ef452cafc480": "A removed project",
+  "fbecd088fa73cff9": "Import",
+  "f5b1c07e0f39801a": "Past chats from Claude Code, Claude or ChatGPT, or gabmem's memories, join memory with their original dates. Running an import again adds only what is new.",
+  "180a160f89d51b43": "Source",
+  "85099bc966f7ab2e": "Import source",
+  "98b28d934fd1a647": "Folder",
+  "75ee5a9599f60e0c": "An export's folder, a folder of transcripts, or gabmem's repository.",
+  "1b18f2c8010a123a": "Conversations join this project's memory. gabmem's memories choose their own projects.",
+  "f476f887e73fabbf": "Project to import into",
+  "e7a959a057e284f6": "Review before importing",
+  "5a15022515105f6f": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " imported entries"
+  ],
+  "50b6256a916f31f7": "All summarized and placed.",
+  "2409a85ab25c5472": [
+    "Summarizing in the background: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " entries to summarize,",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " memories to place. Turns never wait for it."
+  ],
+  "58695764b07fd6bb": "Up",
+  "27175fda6a81c84f": "Choose this folder",
+  "28037faff5db56db": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " conversations with ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ",
+    "entries, ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " pins and ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " memories for a model to place. ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " were imported before and are left out."
+  ],
+  "2019989d14c29910": "Likely secrets. Checked ones are masked before anything enters memory.",
+  "e30b840393c5dc4c": "Import",
+  "eae58180a746ce5a": "Choose…",
+  "4e5c4baea573fd9c": "Review…",
+  "3a456ac5b2d9e712": "Every project",
   "e4244585956ff72f": "Where the pin applies",
   "7a4c78ac08a28ff8": "Could not change memory",
   "99e2d7d1311cd862": "Pin a new instruction",
@@ -20646,7 +20722,6 @@
   "f3a5f4bcd1a42c23": "Theme added, but it could not be selected. Try again.",
   "2d5c2ae988aab0e2": "That theme file is invalid.",
   "e0dba26c06830eb7": "Choose files",
-  "7a0519cb192a9918": "Reading…",
   "d9faaa2e9a656592": "Drop T3 Code or VS Code .json files",
   "d9b33fc9ec6e71e5": "Add a theme",
   "bd980445dcea2bc1": "or import a file",

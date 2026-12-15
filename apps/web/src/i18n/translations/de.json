@@ -17965,8 +17965,84 @@
   "25a4a012dd886310": "Dieser Name wird oben bereits verwendet.",
   "00d8e3b4b0df9b81": "Gib einen Wert ein oder entferne ihn.",
   "5528dc2da8d80128": "Geheim",
-  "3a456ac5b2d9e712": "Jedes Projekt",
+  "085b00f33973d017": "Am Ordner erkennen",
+  "2f0f3d7f6ff82bbd": "Claude-Code-Transkripte",
+  "100e2e37253faf48": "Claude-Datenexport",
+  "0c247da00732ffd5": "ChatGPT-Datenexport",
+  "ea5baf2ba5f91ded": "gabmem-Erinnerungen",
+  "4dadfd53c05bfc14": "GabCode-Importdateien",
+  "e20a7f101b3093df": "Ordner zum Importieren wählen",
+  "7a0519cb192a9918": "Wird gelesen…",
+  "1aa16a200e84a6ce": "Import prüfen",
+  "39a4511367bff6f6": "Import konnte nicht gelesen werden",
+  "f42a4297946aa014": "Import fehlgeschlagen",
   "5273ef452cafc480": "Ein entferntes Projekt",
+  "fbecd088fa73cff9": "Importieren",
+  "f5b1c07e0f39801a": "Frühere Chats aus Claude Code, Claude oder ChatGPT oder gabmems Erinnerungen kommen mit ihren ursprünglichen Daten ins Gedächtnis. Ein erneuter Import fügt nur Neues hinzu.",
+  "180a160f89d51b43": "Quelle",
+  "85099bc966f7ab2e": "Importquelle",
+  "98b28d934fd1a647": "Ordner",
+  "75ee5a9599f60e0c": "Der Ordner eines Exports, ein Ordner mit Transkripten oder gabmems Repository.",
+  "1b18f2c8010a123a": "Unterhaltungen kommen ins Gedächtnis dieses Projekts. gabmems Erinnerungen wählen ihre Projekte selbst.",
+  "f476f887e73fabbf": "Zielprojekt",
+  "e7a959a057e284f6": "Vor dem Import prüfen",
+  "5a15022515105f6f": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " importierte Einträge"
+  ],
+  "50b6256a916f31f7": "Alles zusammengefasst und zugeordnet.",
+  "2409a85ab25c5472": [
+    "Fasst im Hintergrund zusammen: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Einträge zusammenzufassen,",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " Erinnerungen zuzuordnen. Züge warten nie darauf."
+  ],
+  "58695764b07fd6bb": "Nach oben",
+  "27175fda6a81c84f": "Diesen Ordner wählen",
+  "28037faff5db56db": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Unterhaltungen mit ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ",
+    "Einträgen, ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " Pins und ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " Erinnerungen, die ein Modell zuordnet. ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " wurden schon importiert und bleiben außen vor."
+  ],
+  "2019989d14c29910": "Mögliche Geheimnisse. Markierte werden maskiert, bevor etwas ins Gedächtnis kommt.",
+  "e30b840393c5dc4c": "Importieren",
+  "eae58180a746ce5a": "Wählen…",
+  "4e5c4baea573fd9c": "Prüfen…",
+  "3a456ac5b2d9e712": "Jedes Projekt",
   "e4244585956ff72f": "Wo die Anheftung gilt",
   "7a4c78ac08a28ff8": "Gedächtnis konnte nicht geändert werden",
   "99e2d7d1311cd862": "Neue Anweisung anheften",
@@ -20958,7 +21034,6 @@
   "f3a5f4bcd1a42c23": "Design hinzugefügt, konnte aber nicht ausgewählt werden. Versuch es erneut.",
   "2d5c2ae988aab0e2": "Diese Design-Datei ist ungültig.",
   "e0dba26c06830eb7": "Dateien auswählen",
-  "7a0519cb192a9918": "Wird gelesen…",
   "d9faaa2e9a656592": "T3-Code- oder VS-Code-.json-Dateien hier ablegen",
   "d9b33fc9ec6e71e5": "Design hinzufügen",
   "bd980445dcea2bc1": "oder eine Datei importieren",
