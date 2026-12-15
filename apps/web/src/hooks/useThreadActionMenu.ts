@@ -51,6 +51,7 @@ import { readEnvironmentScope } from "../state/session";
 import {
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
+  readProject,
   readThreadShell,
   useProjects,
 } from "../state/entities";
@@ -171,6 +172,9 @@ export function useThreadActionMenu(input: {
       canSnoozeNow: canSnooze(thread, { now: now.toISOString() }),
       isRegeneratingTitle,
       isRunning: !threadRuntimeCanArchive(thread.runtime),
+      isMainSession:
+        readProject(scopeProjectRef(thread.environmentId, thread.projectId))?.mainThreadId ===
+        thread.id,
       hasCompletedRun: canMarkLatestRunUnread(thread.latestRun),
       supports,
       snoozePresets,

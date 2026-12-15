@@ -105,7 +105,8 @@ export class Workers extends Context.Service<
     }) => Effect.Effect<void, Failure>;
     /** Ends a worker's task without a report: the user or the main agent stopped it. */
     readonly stop: (threadId: ThreadId) => Effect.Effect<void, Failure>;
-    readonly list: (projectId: string) => Effect.Effect<ReadonlyArray<WorkerSummary>, Failure>;
+    /** One project's workers, or every project's when none is named. */
+    readonly list: (projectId?: string) => Effect.Effect<ReadonlyArray<WorkerSummary>, Failure>;
     /** Emits after every change the worker panel shows. */
     readonly changes: Stream.Stream<void>;
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
@@ -431,10 +432,10 @@ const make = Effect.gen(function* () {
       const thread = yield* projections
         .findThread(threadId)
         .pipe(Effect.mapError((cause) => new WorkerError({ message: cause.message })));
-      if (thread === null || thread.projectId !== projectId) continue;
+      if (thread === null || (projectId !== undefined && thread.projectId !== projectId)) continue;
       summaries.push({
         threadId,
-        projectId,
+        projectId: thread.projectId,
         title: thread.title,
         state: worker.state,
         report: worker.lastReport,
@@ -524,7 +525,22 @@ const make = Effect.gen(function* () {
 
   /** A turn the engine did not start itself reopens a worker whose task had ended. */
   const onRunStarted = Effect.fn("Workers.onRunStarted")(function* (run: OrchestrationV2Run) {
-    if ((yield* memory.roleOf(run.threadId)) !== "worker") return;
+    const role = yield* memory.roleOf(run.threadId);
+    if (role === "main") {
+      // The project shows its main session; memory's record decides it, this only mirrors it.
+      const shell = yield* projections.getThreadShell(run.threadId);
+      if (shell !== null) {
+        yield* projects
+          .setMainThread({ projectId: shell.projectId, threadId: run.threadId })
+          .pipe(
+            Effect.catchCause((cause) =>
+              Effect.logWarning("showing a project's main session failed", { cause }),
+            ),
+          );
+      }
+      return;
+    }
+    if (role !== "worker") return;
     yield* lock.withPermits(1)(
       Effect.gen(function* () {
         const worker = (yield* fold).workers.get(run.threadId);

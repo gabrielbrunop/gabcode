@@ -9,6 +9,7 @@ import {
   type ProjectTrackedFolder,
   SCRIPT_RUN_COMMAND_PATTERN,
   type ThreadEnvMode,
+  type ThreadId,
 } from "@t3tools/contracts";
 import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
 import * as DateTime from "effect/DateTime";
@@ -44,6 +45,8 @@ export interface ProjectMetaUpdateCommand {
   readonly trackedFolders?: ReadonlyArray<ProjectTrackedFolder>;
   readonly pinned?: boolean;
   readonly archived?: boolean;
+  /** Set by the server when memory settles the main session, never by clients. */
+  readonly mainThreadId?: ThreadId;
 }
 
 export interface ProjectDeleteCommand {
@@ -241,6 +244,7 @@ export function planProjectCommand(input: {
           ...(command.archived === undefined
             ? {}
             : { archivedAt: command.archived ? (project.archivedAt ?? occurredAt) : null }),
+          ...(command.mainThreadId === undefined ? {} : { mainThreadId: command.mainThreadId }),
           updatedAt: occurredAt,
         },
       });

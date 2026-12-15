@@ -333,6 +333,7 @@ const makeTestRelay = Effect.fnUntraced(function* (
       listShells: unused,
       topologyRevision: Effect.succeed(0),
       getById: () => Ref.get(currentProject).pipe(Effect.asSome),
+      setMainThread: () => Effect.void,
     }),
     Effect.provide(FetchHttpClient.layer),
     Effect.provideService(FetchHttpClient.Fetch, fetch),

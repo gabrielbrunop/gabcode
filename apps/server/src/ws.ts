@@ -165,6 +165,7 @@ import * as ThreadMessageIntake from "./orchestration-v2/ThreadMessageIntake.ts"
 import * as DocumentText from "./provider/DocumentText.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
 import * as Memory from "./gabcode/memory/Memory.ts";
+import * as Workers from "./gabcode/workers/Workers.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
@@ -2087,6 +2088,7 @@ export const layerWsRpc = (
       const providerSessionManager = yield* ProviderSessionManager.ProviderSessionManagerV2;
       const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
       const memory = yield* Memory.Memory;
+      const workers = yield* Workers.Workers;
       // Memory's own messages name pins and suggestions, never stored text, so they are safe to send.
       const toMemoryRequestError = (error: { readonly message: string }) =>
         new MemoryRequestError({ message: error.message });
@@ -3229,10 +3231,31 @@ export const layerWsRpc = (
           workflowDefinitions.save(input.name, input.source),
         [WS_METHODS.workflowsDeleteDefinition]: (input) => workflowDefinitions.remove(input.name),
         [WS_METHODS.memorySubscribe]: (_input) =>
-          Stream.concat(Stream.make(undefined), memory.changes).pipe(
+          Stream.concat(Stream.make(undefined), Stream.merge(memory.changes, workers.changes)).pipe(
             Stream.mapEffect(() =>
-              Effect.all({ pins: memory.pins, secrets: memory.secrets }).pipe(
-                Effect.map(({ pins, secrets }) => ({ ...pins, secrets })),
+              Effect.all({
+                pins: memory.pins,
+                secrets: memory.secrets,
+                workers: workers.list(),
+              }).pipe(
+                Effect.map(({ pins, secrets, workers: summaries }) => ({
+                  ...pins,
+                  secrets,
+                  workers: summaries.map((worker) => ({
+                    threadId: worker.threadId,
+                    projectId: worker.projectId,
+                    title: worker.title,
+                    state: worker.state,
+                    report: worker.report ?? null,
+                    questions: worker.questions.map((question) => ({
+                      id: question.id,
+                      question: question.question,
+                      options: question.options,
+                      recommended: question.recommended ?? null,
+                      fallbackAt: question.fallbackAt ?? null,
+                    })),
+                  })),
+                })),
               ),
             ),
             Stream.mapError(toMemoryRequestError),
@@ -3262,6 +3285,12 @@ export const layerWsRpc = (
               return memory
                 .redact({ target: { kind: "session", threadId: input.threadId } })
                 .pipe(Effect.mapError(toMemoryRequestError));
+            case "answer_worker":
+              return workers
+                .answer({ questionId: input.questionId, text: input.text })
+                .pipe(Effect.mapError(toMemoryRequestError));
+            case "stop_worker":
+              return workers.stop(input.threadId).pipe(Effect.mapError(toMemoryRequestError));
           }
         },
         [WS_METHODS.scheduledTasksSubscribe]: (_input) =>

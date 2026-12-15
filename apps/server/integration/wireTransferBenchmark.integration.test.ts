@@ -186,6 +186,7 @@ import * as ResourceAttribution from "../src/resourceTelemetry/ResourceAttributi
 import * as ResourceTelemetry from "../src/resourceTelemetry/ResourceTelemetry.ts";
 import * as ReviewService from "../src/review/ReviewService.ts";
 import * as Memory from "../src/gabcode/memory/Memory.ts";
+import * as Workers from "../src/gabcode/workers/Workers.ts";
 import * as ScheduledTasks from "../src/scheduledTasks/ScheduledTaskService.ts";
 import * as SecretCheck from "../src/secrets/SecretCheck.ts";
 import * as SecretRequests from "../src/secrets/SecretRequests.ts";
@@ -1379,6 +1380,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         }),
         Layer.mock(ScheduledTasks.ScheduledTaskService)({}),
         Layer.mock(Memory.Memory)({}),
+        Layer.mock(Workers.Workers)({}),
         Workflows.layerDisabled,
         Layer.mock(WorkflowRuntime.WorkflowDefinitions)({}),
         Layer.mock(SecretRequests.SecretRequests)({}),

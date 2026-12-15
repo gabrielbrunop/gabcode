@@ -11681,6 +11681,22 @@
   "9f12d507f01db6a8": ["Återanslut ", ["environment"], " innan du återställer kontrollpunkter."],
   "994ab7ae7bbd56f2": "Avbryt den aktuella omgången innan du återställer kontrollpunkter.",
   "073385b60f0e5c2c": "Användningsgränser är inte tillgängliga för den här leverantören",
+  "0ca43ed943a97caf": "arbetar",
+  "d982676cbfdc5c47": "väntar på svar",
+  "c1a9108f3bb31542": "vid sin användningsgräns",
+  "47b6c2cc2ef6b0e7": "fast",
+  "f2f10b73a12e46d2": "klar",
+  "66dd98c0a6a98867": "stoppad",
+  "08718bcdbacbfb3e": "Kunde inte nå workern",
+  "99287555dbd3009e": "1 worker körs",
+  "835f70966cae8b4a": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " workers körs"
+  ],
+  "0be6b2546df12f66": "Stoppa",
   "4640f697bfdc6447": "godkännanden",
   "cba84391fe8c5d31": "inmatningsbegäranden",
   "ff97ee611373f57a": "slutföranden",
@@ -17824,7 +17840,6 @@
   "4da9ab93c5161448": "Pausa inspelningen",
   "69ec1271f1d3fabd": "Spela upp inspelningen",
   "ff2669e4562b9ec4": "Uppspelningsposition för inspelningen",
-  "0be6b2546df12f66": "Stoppa",
   "7dbd7e8943e8931f": "Öppnar mikrofonen…",
   "efa31f38b611e912": "Kunde inte spela upp inspelningen. Försök spela in igen.",
   "5e863511e8af63b1": "iPhone och iPad",
@@ -21627,6 +21642,14 @@
   "47b0ec14afc8d78e": ", misslyckades",
   "d65c42826207b5ea": ", klar",
   "ed6d7d499e49f776": ", arbetar",
+  "045e0e001ebc1330": ["Ny worker i ", ["project"]],
+  "70fd83b10d2f8db7": [
+    "Ny worker i ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "2a75a0477e58f02c": ["Projekt: ", ["projects"]],
   "a39800db88f2d5c6": ["Projektinställningar för ", ["project"]],
   "e2d530b6975f1016": "Stäng meddelandet om leverantörsuppdatering",
@@ -21722,6 +21745,7 @@
   "f8fec76a8dea38d4": "Ej skickat utkast",
   "b0b811c800c8af57": "Lossa tråd",
   "4851fe12e61ec84b": "Stäng aviseringen Väckt",
+  "ac3a4a6b15321cb9": "Huvud",
   "4fca00950ff1db87": "Genererar om titeln",
   "6bf3499c98fc67f2": "Väckt",
   "467c8192b9726ba6": "Markera tråden som ej klar",

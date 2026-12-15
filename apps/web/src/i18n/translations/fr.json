@@ -11817,6 +11817,22 @@
   ],
   "994ab7ae7bbd56f2": "Interrompez le tour en cours avant de restaurer des points de contrôle.",
   "073385b60f0e5c2c": "Les limites d’utilisation ne sont pas disponibles pour ce fournisseur",
+  "0ca43ed943a97caf": "en cours",
+  "d982676cbfdc5c47": "attend une réponse",
+  "c1a9108f3bb31542": "à sa limite d’utilisation",
+  "47b6c2cc2ef6b0e7": "bloqué",
+  "f2f10b73a12e46d2": "terminé",
+  "66dd98c0a6a98867": "arrêté",
+  "08718bcdbacbfb3e": "Impossible de joindre le worker",
+  "99287555dbd3009e": "1 worker en cours",
+  "835f70966cae8b4a": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " workers en cours"
+  ],
+  "0be6b2546df12f66": "Arrêter",
   "4640f697bfdc6447": "approbations",
   "cba84391fe8c5d31": "demandes de réponse",
   "ff97ee611373f57a": "fins de tâche",
@@ -18019,7 +18035,6 @@
   "4da9ab93c5161448": "Mettre l’enregistrement en pause",
   "69ec1271f1d3fabd": "Lire l’enregistrement",
   "ff2669e4562b9ec4": "Position de lecture de l’enregistrement",
-  "0be6b2546df12f66": "Arrêter",
   "7dbd7e8943e8931f": "Ouverture du microphone…",
   "efa31f38b611e912": "Impossible de lire cet enregistrement. Essayez de réenregistrer.",
   "5e863511e8af63b1": "iPhone et iPad",
@@ -21860,6 +21875,14 @@
   "47b0ec14afc8d78e": ", en échec",
   "d65c42826207b5ea": ", terminé",
   "ed6d7d499e49f776": ", en cours",
+  "045e0e001ebc1330": ["Nouveau worker dans ", ["project"]],
+  "70fd83b10d2f8db7": [
+    "Nouveau worker dans ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "2a75a0477e58f02c": ["Projets : ", ["projects"]],
   "a39800db88f2d5c6": ["Paramètres du projet ", ["project"]],
   "e2d530b6975f1016": "Ignorer l’avis de mise à jour du fournisseur",
@@ -21955,6 +21978,7 @@
   "f8fec76a8dea38d4": "Brouillon non envoyé",
   "b0b811c800c8af57": "Désépingler le fil",
   "4851fe12e61ec84b": "Ignorer la notification Réveillé",
+  "ac3a4a6b15321cb9": "Principal",
   "4fca00950ff1db87": "Régénération du titre",
   "6bf3499c98fc67f2": "Réveillé",
   "467c8192b9726ba6": "Rouvrir le fil",

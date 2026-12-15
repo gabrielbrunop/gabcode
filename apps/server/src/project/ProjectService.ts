@@ -167,6 +167,11 @@ export class ProjectService extends Context.Service<
       readonly subdirectory: string | null;
     }) => Effect.Effect<Project, ProjectServiceError>;
     readonly delete: (input: ProjectDeleteInput) => Effect.Effect<Project, ProjectServiceError>;
+    /** Shows which thread memory made the project's main session (DESIGN 4.1). */
+    readonly setMainThread: (input: {
+      readonly projectId: ProjectId;
+      readonly threadId: ThreadId;
+    }) => Effect.Effect<void, ProjectServiceError>;
     readonly getById: (
       projectId: ProjectId,
       options?: { readonly includeDeleted?: boolean },
@@ -243,6 +248,7 @@ export const make = Effect.gen(function* () {
     trackedFolders: row.trackedFolders,
     pinnedAt: row.pinnedAt,
     archivedAt: row.archivedAt,
+    mainThreadId: row.mainThreadId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     deletedAt: row.deletedAt,
@@ -1011,7 +1017,28 @@ export const make = Effect.gen(function* () {
     },
   );
 
+  const setMainThread: ProjectService["Service"]["setMainThread"] = Effect.fn(
+    "ProjectService.setMainThread",
+  )(function* (input) {
+    const command = {
+      type: "project.meta.update",
+      commandId: CommandId.make(`project-main:${input.projectId}:${input.threadId}`),
+      projectId: input.projectId,
+      mainThreadId: input.threadId,
+    } as const;
+    yield* commit(command, (current) =>
+      Effect.succeed(
+        current === undefined ||
+          current.deletedAt !== null ||
+          current.mainThreadId === input.threadId
+          ? null
+          : command,
+      ),
+    );
+  });
+
   return ProjectService.of({
+    setMainThread,
     create,
     bootstrap,
     update,

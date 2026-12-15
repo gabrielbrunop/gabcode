@@ -11856,6 +11856,22 @@
   "9f12d507f01db6a8": ["Verbinde ", ["environment"], " neu, bevor du Checkpoints zurücksetzt."],
   "994ab7ae7bbd56f2": "Unterbrich die aktuelle Runde, bevor du Checkpoints zurücksetzt.",
   "073385b60f0e5c2c": "Nutzungslimits sind für diesen Anbieter nicht verfügbar",
+  "0ca43ed943a97caf": "arbeitet",
+  "d982676cbfdc5c47": "wartet auf eine Antwort",
+  "c1a9108f3bb31542": "am Nutzungslimit",
+  "47b6c2cc2ef6b0e7": "festgefahren",
+  "f2f10b73a12e46d2": "fertig",
+  "66dd98c0a6a98867": "gestoppt",
+  "08718bcdbacbfb3e": "Der Worker ist nicht erreichbar",
+  "99287555dbd3009e": "1 Worker läuft",
+  "835f70966cae8b4a": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Worker laufen"
+  ],
+  "0be6b2546df12f66": "Stoppen",
   "4640f697bfdc6447": "Genehmigungen",
   "cba84391fe8c5d31": "Eingabeanfragen",
   "ff97ee611373f57a": "Abschlüsse",
@@ -18008,7 +18024,6 @@
   "4da9ab93c5161448": "Aufnahme pausieren",
   "69ec1271f1d3fabd": "Aufnahme abspielen",
   "ff2669e4562b9ec4": "Wiedergabeposition der Aufnahme",
-  "0be6b2546df12f66": "Stoppen",
   "7dbd7e8943e8931f": "Mikrofon wird geöffnet…",
   "efa31f38b611e912": "Diese Aufnahme konnte nicht abgespielt werden. Versuch erneut aufzunehmen.",
   "5e863511e8af63b1": "iPhone und iPad",
@@ -21824,6 +21839,14 @@
   "47b0ec14afc8d78e": ", fehlgeschlagen",
   "d65c42826207b5ea": ", fertig",
   "ed6d7d499e49f776": ", arbeitet",
+  "045e0e001ebc1330": ["Neuer Worker in ", ["project"]],
+  "70fd83b10d2f8db7": [
+    "Neuer Worker in ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "2a75a0477e58f02c": ["Projekte: ", ["projects"]],
   "a39800db88f2d5c6": ["Projekteinstellungen für ", ["project"]],
   "e2d530b6975f1016": "Hinweis zum Anbieter-Update schließen",
@@ -21919,6 +21942,7 @@
   "f8fec76a8dea38d4": "Nicht gesendeter Entwurf",
   "b0b811c800c8af57": "Thread loslösen",
   "4851fe12e61ec84b": "Aufgeweckt-Hinweis schließen",
+  "ac3a4a6b15321cb9": "Haupt",
   "4fca00950ff1db87": "Titel wird neu generiert",
   "6bf3499c98fc67f2": "Aufgeweckt",
   "467c8192b9726ba6": "Erledigt aufheben",

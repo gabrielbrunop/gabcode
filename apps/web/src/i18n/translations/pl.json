@@ -12775,6 +12775,22 @@
   "9f12d507f01db6a8": ["Połącz ponownie ", ["environment"], " przed przywracaniem checkpointów."],
   "994ab7ae7bbd56f2": "Przerwij bieżącą turę przed przywracaniem checkpointów.",
   "073385b60f0e5c2c": "Limity użycia są niedostępne dla tego dostawcy",
+  "0ca43ed943a97caf": "pracuje",
+  "d982676cbfdc5c47": "czeka na odpowiedź",
+  "c1a9108f3bb31542": "osiągnął limit użycia",
+  "47b6c2cc2ef6b0e7": "utknął",
+  "f2f10b73a12e46d2": "gotowe",
+  "66dd98c0a6a98867": "zatrzymany",
+  "08718bcdbacbfb3e": "Nie udało się połączyć z workerem",
+  "99287555dbd3009e": "1 worker działa",
+  "835f70966cae8b4a": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " workerów działa"
+  ],
+  "0be6b2546df12f66": "Zatrzymaj",
   "4640f697bfdc6447": "zatwierdzenia",
   "cba84391fe8c5d31": "prośby o odpowiedź",
   "ff97ee611373f57a": "uzupełnienia",
@@ -19349,7 +19365,6 @@
   "4da9ab93c5161448": "Wstrzymaj nagrywanie",
   "69ec1271f1d3fabd": "Odtwórz nagranie",
   "ff2669e4562b9ec4": "Pozycja odtwarzania nagrania",
-  "0be6b2546df12f66": "Zatrzymaj",
   "7dbd7e8943e8931f": "Otwieranie mikrofonu…",
   "efa31f38b611e912": "Nie udało się odtworzyć tego nagrania. Spróbuj nagrać ponownie.",
   "5e863511e8af63b1": "iPhone i iPad",
@@ -23305,6 +23320,14 @@
   "47b0ec14afc8d78e": ", niepowodzenie",
   "d65c42826207b5ea": ", gotowe",
   "ed6d7d499e49f776": ", pracuje",
+  "045e0e001ebc1330": ["Nowy worker w ", ["project"]],
+  "70fd83b10d2f8db7": [
+    "Nowy worker w ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "2a75a0477e58f02c": ["Projekty: ", ["projects"]],
   "a39800db88f2d5c6": ["Ustawienia projektu dla ", ["project"]],
   "e2d530b6975f1016": "Ukryj powiadomienie o aktualizacji dostawcy",
@@ -23406,6 +23429,7 @@
   "f8fec76a8dea38d4": "Niewysłany szkic",
   "b0b811c800c8af57": "Odepnij wątek",
   "4851fe12e61ec84b": "Ukryj powiadomienie o obudzeniu",
+  "ac3a4a6b15321cb9": "Główny",
   "4fca00950ff1db87": "Ponowne generowanie tytułu",
   "6bf3499c98fc67f2": "Obudzony",
   "467c8192b9726ba6": "Cofnij dokończenie wątku",

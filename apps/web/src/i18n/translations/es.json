@@ -11737,6 +11737,22 @@
   ],
   "994ab7ae7bbd56f2": "Interrumpe el turno actual antes de revertir puntos de control.",
   "073385b60f0e5c2c": "Los límites de uso no están disponibles para este proveedor",
+  "0ca43ed943a97caf": "trabajando",
+  "d982676cbfdc5c47": "esperando una respuesta",
+  "c1a9108f3bb31542": "en su límite de uso",
+  "47b6c2cc2ef6b0e7": "atascado",
+  "f2f10b73a12e46d2": "terminado",
+  "66dd98c0a6a98867": "detenido",
+  "08718bcdbacbfb3e": "No se pudo contactar con el worker",
+  "99287555dbd3009e": "1 worker en ejecución",
+  "835f70966cae8b4a": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " workers en ejecución"
+  ],
+  "0be6b2546df12f66": "Detener",
   "4640f697bfdc6447": "aprobaciones",
   "cba84391fe8c5d31": "solicitudes de respuesta",
   "ff97ee611373f57a": "finalizaciones",
@@ -17932,7 +17948,6 @@
   "4da9ab93c5161448": "Pausar grabación",
   "69ec1271f1d3fabd": "Reproducir grabación",
   "ff2669e4562b9ec4": "Posición de reproducción de la grabación",
-  "0be6b2546df12f66": "Detener",
   "7dbd7e8943e8931f": "Abriendo micrófono…",
   "efa31f38b611e912": "No se pudo reproducir esta grabación. Vuelve a grabar.",
   "5e863511e8af63b1": "iPhone y iPad",
@@ -21743,6 +21758,14 @@
   "47b0ec14afc8d78e": ", con errores",
   "d65c42826207b5ea": ", terminado",
   "ed6d7d499e49f776": ", en curso",
+  "045e0e001ebc1330": ["Nuevo worker en ", ["project"]],
+  "70fd83b10d2f8db7": [
+    "Nuevo worker en ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "2a75a0477e58f02c": ["Proyectos: ", ["projects"]],
   "a39800db88f2d5c6": ["Ajustes del proyecto ", ["project"]],
   "e2d530b6975f1016": "Descartar aviso de actualización del proveedor",
@@ -21838,6 +21861,7 @@
   "f8fec76a8dea38d4": "Borrador sin enviar",
   "b0b811c800c8af57": "Desfijar hilo",
   "4851fe12e61ec84b": "Descartar notificación de reactivación",
+  "ac3a4a6b15321cb9": "Principal",
   "4fca00950ff1db87": "Regenerando título",
   "6bf3499c98fc67f2": "Reactivado",
   "467c8192b9726ba6": "Quitar hilo de resueltos",

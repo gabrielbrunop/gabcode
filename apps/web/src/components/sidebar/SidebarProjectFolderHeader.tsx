@@ -55,6 +55,8 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   const gt = useGT();
   const m = useMessages();
   const { group, collapsed, hiddenThreads } = props;
+  // Once a project has its main session, every new thread in it is one of its workers.
+  const hasMainSession = group.memberProjects.some((member) => member.mainThreadId != null);
   const rowId = sidebarFolderRowId(group.projectKey);
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const hasHiddenThreads = hiddenThreads.length > 0;
@@ -138,16 +140,24 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
               data-sidebar-action-for={rowId}
               size="icon-xs"
               variant="ghost-muted"
-              aria-label={gt`New thread in ${{ project: group.displayName }}`}
+              aria-label={
+                hasMainSession
+                  ? gt`New worker in ${{ project: group.displayName }}`
+                  : gt`New thread in ${{ project: group.displayName }}`
+              }
               onClick={() => props.onNewThread(group)}
             />
           }
           label={
-            <>
+            hasMainSession ? (
+              <T>
+                New worker in <Var>{group.displayName}</Var>
+              </T>
+            ) : (
               <T>
                 New thread in <Var>{group.displayName}</Var>
               </T>
-            </>
+            )
           }
         >
           <PlusIcon aria-hidden />

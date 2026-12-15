@@ -11769,6 +11769,22 @@
   "9f12d507f01db6a8": ["Reconecte ", ["environment"], " antes de reverter checkpoints."],
   "994ab7ae7bbd56f2": "Interrompa o turno atual antes de reverter checkpoints.",
   "073385b60f0e5c2c": "Os limites de uso não estão disponíveis para este provedor",
+  "0ca43ed943a97caf": "trabalhando",
+  "d982676cbfdc5c47": "aguardando resposta",
+  "c1a9108f3bb31542": "no limite de uso",
+  "47b6c2cc2ef6b0e7": "travado",
+  "f2f10b73a12e46d2": "concluído",
+  "66dd98c0a6a98867": "parado",
+  "08718bcdbacbfb3e": "Não foi possível falar com o worker",
+  "99287555dbd3009e": "1 worker em execução",
+  "835f70966cae8b4a": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " workers em execução"
+  ],
+  "0be6b2546df12f66": "Parar",
   "4640f697bfdc6447": "aprovações",
   "cba84391fe8c5d31": "pedidos de resposta",
   "ff97ee611373f57a": "conclusões",
@@ -17962,7 +17978,6 @@
   "4da9ab93c5161448": "Pausar gravação",
   "69ec1271f1d3fabd": "Reproduzir gravação",
   "ff2669e4562b9ec4": "Posição de reprodução da gravação",
-  "0be6b2546df12f66": "Parar",
   "7dbd7e8943e8931f": "Abrindo microfone…",
   "efa31f38b611e912": "Não foi possível reproduzir esta gravação. Tente gravar novamente.",
   "5e863511e8af63b1": "iPhone e iPad",
@@ -21764,6 +21779,14 @@
   "47b0ec14afc8d78e": ", falhou",
   "d65c42826207b5ea": ", pronto",
   "ed6d7d499e49f776": ", trabalhando",
+  "045e0e001ebc1330": ["Novo worker em ", ["project"]],
+  "70fd83b10d2f8db7": [
+    "Novo worker em ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "2a75a0477e58f02c": ["Projetos: ", ["projects"]],
   "a39800db88f2d5c6": ["Configurações do projeto ", ["project"]],
   "e2d530b6975f1016": "Dispensar aviso de atualização do provedor",
@@ -21859,6 +21882,7 @@
   "f8fec76a8dea38d4": "Rascunho não enviado",
   "b0b811c800c8af57": "Desafixar thread",
   "4851fe12e61ec84b": "Dispensar notificação de despertar",
+  "ac3a4a6b15321cb9": "Principal",
   "4fca00950ff1db87": "Regenerando título",
   "6bf3499c98fc67f2": "Despertou",
   "467c8192b9726ba6": "Reabrir thread",

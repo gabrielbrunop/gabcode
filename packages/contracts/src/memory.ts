@@ -43,10 +43,40 @@ export const MemorySuspectedSecret = Schema.Struct({
 });
 export type MemorySuspectedSecret = typeof MemorySuspectedSecret.Type;
 
+export const MemoryWorkerState = Schema.Literals([
+  "working",
+  "waiting",
+  "limit",
+  "stuck",
+  "done",
+  "stopped",
+]);
+export type MemoryWorkerState = typeof MemoryWorkerState.Type;
+
+/** A worker of a project's main session (DESIGN 4.4), as its worker panel shows it. */
+export const MemoryWorker = Schema.Struct({
+  threadId: ThreadId,
+  projectId: Schema.String,
+  title: Schema.String,
+  state: MemoryWorkerState,
+  report: Schema.NullOr(Schema.String),
+  questions: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      question: Schema.String,
+      options: Schema.Array(Schema.String),
+      recommended: Schema.NullOr(Schema.String),
+      fallbackAt: Schema.NullOr(Schema.String),
+    }),
+  ),
+});
+export type MemoryWorker = typeof MemoryWorker.Type;
+
 export const MemorySnapshot = Schema.Struct({
   pins: Schema.Array(MemoryPin),
   suggestions: Schema.Array(MemoryPinSuggestion),
   secrets: Schema.Array(MemorySuspectedSecret),
+  workers: Schema.Array(MemoryWorker),
 });
 export type MemorySnapshot = typeof MemorySnapshot.Type;
 
@@ -87,6 +117,12 @@ export const MemoryActInput = Schema.Union([
     messageId: MessageId,
   }),
   Schema.Struct({ action: Schema.Literal("redact_session"), threadId: ThreadId }),
+  Schema.Struct({
+    action: Schema.Literal("answer_worker"),
+    questionId: Schema.String,
+    text: Schema.String,
+  }),
+  Schema.Struct({ action: Schema.Literal("stop_worker"), threadId: ThreadId }),
 ]);
 export type MemoryActInput = typeof MemoryActInput.Type;
 

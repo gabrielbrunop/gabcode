@@ -15,6 +15,7 @@ import {
   TrimmedNonEmptyString,
   TrimmedString,
   type UnknownUnionMember,
+  ThreadId,
 } from "./baseSchemas.ts";
 
 const PROJECT_SEARCH_ENTRIES_MAX_LIMIT = 200;
@@ -192,6 +193,8 @@ export const Project = Schema.Struct({
   // Absent from older servers; that means a single-folder project.
   trackedFolders: Schema.optional(ProjectTrackedFolders),
   pinnedAt: Schema.optional(Schema.NullOr(IsoDateTime)),
+  /** The thread that is the project's main session; the project's other threads are its workers. */
+  mainThreadId: Schema.optional(Schema.NullOr(ThreadId)),
   archivedAt: Schema.optional(Schema.NullOr(IsoDateTime)),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,

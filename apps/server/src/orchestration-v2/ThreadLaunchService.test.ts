@@ -165,6 +165,7 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
       stream: Stream.empty,
     }),
     Layer.succeed(ProjectService.ProjectService, {
+      setMainThread: () => Effect.void,
       create: () => Effect.die("unused"),
       bootstrap: () => Effect.die("unused"),
       update: () => Effect.die("unused"),

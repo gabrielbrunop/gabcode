@@ -1652,6 +1652,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return (
           <>
             {title}
+            {props.project?.mainThreadId === thread.id ? (
+              // The project's main session: its memory, and where its workers report.
+              <span className="shrink-0 rounded-sm bg-accent px-1 text-2xs leading-4 text-sidebar-muted-foreground">
+                <T>Main</T>
+              </span>
+            ) : null}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>

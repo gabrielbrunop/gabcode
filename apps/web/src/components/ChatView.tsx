@@ -29,6 +29,7 @@ import { environmentFileAttachmentBytes } from "./chat/composerAttachmentFiles";
 import { useComposerSelection } from "./chat/useComposerSelection";
 import { useComposerFocus } from "./chat/useComposerFocus";
 import { useProjectCloneBanner } from "./chat/useProjectCloneBanner";
+import { useWorkersBanner } from "./chat/useWorkersBanner";
 import { useAttachmentPreviewHandoff } from "./chat/useAttachmentPreviewHandoff";
 import {
   applyOptimisticUserMessagesAction,
@@ -1382,6 +1383,11 @@ export default function ChatView(props: ChatViewProps) {
   const activeProjectScripts = activeProject ? resolveProjectScripts(settings, activeProject) : [];
   const { projectCloneBannerItem, projectCloneSendBlockReason } =
     useProjectCloneBanner(activeProjectRef);
+  const workersBannerItem = useWorkersBanner({
+    environmentId: activeThreadEnvironmentId ?? null,
+    projectId: activeThreadProjectId ?? null,
+    isMainSession: activeThread !== undefined && activeProject?.mainThreadId === activeThread.id,
+  });
   const activeProjectDefaultModelSelection =
     !isServerThread && draftFallback
       ? draftFallback.selection
@@ -2927,7 +2933,10 @@ export default function ChatView(props: ChatViewProps) {
     );
     const extensionStatusItems = extensionStatusBanner === null ? [] : [extensionStatusBanner];
     const usageLimitsItems = usageLimitsBanner === null ? [] : [usageLimitsBanner];
-    const projectCloneItems = projectCloneBannerItem === null ? [] : [projectCloneBannerItem];
+    const projectCloneItems = [
+      ...(projectCloneBannerItem === null ? [] : [projectCloneBannerItem]),
+      ...(workersBannerItem === null ? [] : [workersBannerItem]),
+    ];
     const heldSendItems = composerSendHeld
       ? [
           heldComposerSendBannerItem(

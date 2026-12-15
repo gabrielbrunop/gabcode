@@ -11548,6 +11548,22 @@
   "9f12d507f01db6a8": ["Reconnect ", ["environment"], " before reverting checkpoints."],
   "994ab7ae7bbd56f2": "Interrupt the current turn before reverting checkpoints.",
   "073385b60f0e5c2c": "Usage limits are unavailable for this provider",
+  "0ca43ed943a97caf": "working",
+  "d982676cbfdc5c47": "waiting for an answer",
+  "c1a9108f3bb31542": "at its usage limit",
+  "47b6c2cc2ef6b0e7": "stuck",
+  "f2f10b73a12e46d2": "done",
+  "66dd98c0a6a98867": "stopped",
+  "08718bcdbacbfb3e": "Could not reach the worker",
+  "99287555dbd3009e": "1 worker running",
+  "835f70966cae8b4a": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " workers running"
+  ],
+  "0be6b2546df12f66": "Stop",
   "4640f697bfdc6447": "approvals",
   "cba84391fe8c5d31": "input requests",
   "ff97ee611373f57a": "completions",
@@ -17719,7 +17735,6 @@
   "4da9ab93c5161448": "Pause recording",
   "69ec1271f1d3fabd": "Play recording",
   "ff2669e4562b9ec4": "Recording playback position",
-  "0be6b2546df12f66": "Stop",
   "7dbd7e8943e8931f": "Opening microphone…",
   "efa31f38b611e912": "Could not play this recording. Try recording again.",
   "5e863511e8af63b1": "iPhone and iPad",
@@ -21481,6 +21496,14 @@
   "47b0ec14afc8d78e": ", failed",
   "d65c42826207b5ea": ", done",
   "ed6d7d499e49f776": ", working",
+  "045e0e001ebc1330": ["New worker in ", ["project"]],
+  "70fd83b10d2f8db7": [
+    "New worker in ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "2a75a0477e58f02c": ["Projects: ", ["projects"]],
   "a39800db88f2d5c6": ["Project settings for ", ["project"]],
   "e2d530b6975f1016": "Dismiss provider update notice",
@@ -21576,6 +21599,7 @@
   "f8fec76a8dea38d4": "Unsent draft",
   "b0b811c800c8af57": "Unpin thread",
   "4851fe12e61ec84b": "Dismiss Woke notification",
+  "ac3a4a6b15321cb9": "Main",
   "4fca00950ff1db87": "Regenerating title",
   "6bf3499c98fc67f2": "Woke",
   "467c8192b9726ba6": "Un-settle thread",
