@@ -295,6 +295,58 @@ describe("Memory", () => {
     }).pipe(Effect.provide(layer)),
   );
 
+  it.effect("rewinding the main session gives the project a branch without the rewound turn", () =>
+    Effect.gen(function* () {
+      const memory = yield* Memory.Memory;
+      const store = yield* MemoryStore.MemoryStore;
+      const sql = yield* SqlClient.SqlClient;
+      yield* insertItems([userMessage("r1", "Plan: use plan A."), reply("r2", "Plan A noted.")]);
+      yield* memory.ingest(threadId);
+      yield* insertItems([
+        userMessage("r3", "Try plan B instead."),
+        reply("r4", "Plan B is done."),
+      ]);
+      yield* sql`
+        INSERT INTO orchestration_v2_projection_runs
+          (run_id, thread_id, ordinal, provider, status, requested_at, payload_json)
+        VALUES ('run-b', ${threadId}, 1, 'codex', 'completed', '2026-12-13T12:00:00.000Z', '{}')
+      `;
+      yield* sql`
+        UPDATE orchestration_v2_projection_turn_items SET run_id = 'run-b'
+        WHERE turn_item_id IN ('r3', 'r4')
+      `;
+      yield* memory.ingest(threadId);
+      assert.include((yield* memory.prepareTurn(threadId, null)).text, "Plan B is done.");
+
+      yield* sql`UPDATE orchestration_v2_projection_runs SET status = 'rolled_back' WHERE run_id = 'run-b'`;
+      yield* memory.rewound(threadId);
+      const after = yield* memory.prepareTurn(threadId, null);
+      assert.include(after.text, "Plan A noted.");
+      assert.notInclude(after.text, "Plan B is done.");
+      assert.notInclude(after.text, "Try plan B instead.");
+
+      // The old branch stays whole, and what arrives now goes to the new one.
+      const project = Memory.projectTimelineId(memoryThread.projectId);
+      const old = yield* store.timelineEntries(project);
+      assert.isTrue(old.some((entry) => entry.text.includes("Plan B is done.")));
+      yield* memory.note({
+        to: { kind: "project", projectId: memoryThread.projectId },
+        sourceId: "gabcode:test:after-rewind",
+        text: "a report after the rewind",
+      });
+      assert.include((yield* memory.prepareTurn(threadId, null)).text, "a report after the rewind");
+      assert.isFalse(
+        (yield* store.timelineEntries(project)).some((entry) =>
+          entry.text.includes("a report after the rewind"),
+        ),
+      );
+
+      // Rewinding again with nothing more rolled back changes nothing.
+      yield* memory.rewound(threadId);
+      assert.strictEqual(yield* store.currentBranch(project), `${project}:b1`);
+    }).pipe(Effect.provide(layer)),
+  );
+
   it.effect("refuses ids that are not lines of the tree", () =>
     Effect.gen(function* () {
       const memory = yield* Memory.Memory;

@@ -256,6 +256,11 @@ export class Memory extends Context.Service<
       readonly sourceId: string;
       readonly text: string;
     }) => Effect.Effect<void, MemoryStoreError | MemoryError>;
+    /**
+     * Called when runs of a thread were rolled back: a main session's project gets a new branch
+     * without them, and the old branch stays readable (DESIGN 4.8).
+     */
+    readonly rewound: (threadId: ThreadId) => Effect.Effect<void, MemoryStoreError | MemoryError>;
     /** What a session is to its project, deciding it on first use. */
     readonly roleOf: (
       threadId: ThreadId,
@@ -367,11 +372,14 @@ const make = Effect.gen(function* () {
                     recordedAt: yield* nowIso,
                   });
                 }
-                return { role: "main" as const, timelineId: timeline };
+                return {
+                  role: "main" as const,
+                  timelineId: yield* store.currentBranch(timeline),
+                };
               }
               const timelineId = `worker:${thread.id}`;
               yield* store.forkTimeline({
-                source: timeline,
+                source: yield* store.currentBranch(timeline),
                 target: timelineId,
                 recordedAt: yield* nowIso,
               });
@@ -1461,10 +1469,26 @@ const make = Effect.gen(function* () {
       : `Rebuilt ${rebuilt.join(", ")}.`;
   });
 
+  const rewound: Memory["Service"]["rewound"] = Effect.fn("Memory.rewound")(function* (threadId) {
+    const session = yield* sessionOf(threadId);
+    if (session.role !== "main") return;
+    yield* placeLock.withPermits(1)(
+      Effect.gen(function* () {
+        const branch = yield* store.rewindTimeline({
+          projectTimelineId: projectTimelineId(session.projectId),
+          threadId,
+          recordedAt: yield* nowIso,
+        });
+        // The main session's place names its timeline; the next turn reads the new branch.
+        if (branch !== undefined) places.delete(threadId);
+      }),
+    );
+  });
+
   const note: Memory["Service"]["note"] = Effect.fn("Memory.note")(function* (input) {
     const timelineId =
       input.to.kind === "project"
-        ? projectTimelineId(input.to.projectId)
+        ? yield* store.currentBranch(projectTimelineId(input.to.projectId))
         : (yield* sessionOf(input.to.threadId)).timelineId;
     const sender = input.from === undefined ? "engine" : `session ${input.from}`;
     yield* store.appendEntries({
@@ -1477,6 +1501,7 @@ const make = Effect.gen(function* () {
   });
 
   return Memory.of({
+    rewound,
     note,
     roleOf: Effect.fn("Memory.roleOf")(function* (threadId: ThreadId) {
       return (yield* sessionOf(threadId)).role;

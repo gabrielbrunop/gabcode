@@ -565,7 +565,9 @@ const make = Effect.gen(function* () {
         ? onRunEnded(event.payload)
         : event.payload.status === "running"
           ? onRunStarted(event.payload)
-          : Effect.void
+          : event.payload.status === "rolled_back"
+            ? memory.rewound(event.threadId)
+            : Effect.void
     ).pipe(
       Effect.catchCause((cause) =>
         Effect.logWarning("a worker's run reaction failed", { threadId: event.threadId, cause }),

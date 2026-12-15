@@ -211,6 +211,18 @@ export class MemoryStore extends Context.Service<
       readonly target: string;
       readonly recordedAt: string;
     }) => Effect.Effect<number, MemoryStoreError>;
+    /** The timeline a project's main session writes to now: its latest branch, or its base. */
+    readonly currentBranch: (projectTimelineId: string) => Effect.Effect<string, MemoryStoreError>;
+    /**
+     * Gives a project a new branch after its main thread was rewound (DESIGN 4.8): the current
+     * branch up to the first entry of a rolled-back run of `threadId`. The old branch stays as it
+     * is. Returns the new branch, or undefined when nothing of the current branch was rolled back.
+     */
+    readonly rewindTimeline: (input: {
+      readonly projectTimelineId: string;
+      readonly threadId: string;
+      readonly recordedAt: string;
+    }) => Effect.Effect<string | undefined, MemoryStoreError>;
     /** Positions of a timeline's entries whose text holds every word, newest first. */
     readonly searchTimeline: (input: {
       readonly timelineId: string;
@@ -247,6 +259,8 @@ const make = Effect.gen(function* () {
         AND (item.type = 'user_message'
           OR run.status IS NULL
           OR run.status NOT IN ${sql.literal(ACTIVE_RUN_STATUSES_LIST)})
+        -- A rewound turn is not part of the conversation any more (DESIGN 4.8).
+        AND (run.status IS NULL OR run.status <> 'rolled_back')
         AND NOT EXISTS (
           SELECT 1 FROM gabcode_memory_entries AS entry
           WHERE entry.source_id = item.turn_item_id
@@ -708,7 +722,80 @@ const make = Effect.gen(function* () {
       )
       .pipe(Effect.mapError(sqlError("MemoryStore.forkTimeline")));
 
+  const currentBranchIn = (projectTimelineId: string) =>
+    sql<{ readonly timelineId: string }>`
+      SELECT json_extract(payload_json, '$.timelineId') AS "timelineId"
+      FROM gabcode_memory_records
+      WHERE timeline_id = ${projectTimelineId} AND kind = 'branch'
+      ORDER BY record_seq DESC
+      LIMIT 1
+    `.pipe(Effect.map((rows) => rows[0]?.timelineId ?? projectTimelineId));
+
+  const currentBranch: MemoryStore["Service"]["currentBranch"] = (projectTimelineId) =>
+    currentBranchIn(projectTimelineId).pipe(Effect.mapError(sqlError("MemoryStore.currentBranch")));
+
+  const rewindTimeline: MemoryStore["Service"]["rewindTimeline"] = (input) =>
+    sql
+      .withTransaction(
+        Effect.gen(function* () {
+          const source = yield* currentBranchIn(input.projectTimelineId);
+          // An entry's source is its turn item, or the item with a suffix (`:result`, `:file:…`).
+          const [first] = yield* sql<{ readonly cut: number | null }>`
+            SELECT MIN(line.position) AS cut
+            FROM gabcode_memory_timeline_entries AS line
+            JOIN gabcode_memory_entries AS entry ON entry.entry_seq = line.entry_seq
+            JOIN orchestration_v2_projection_turn_items AS item
+              ON entry.source_id = item.turn_item_id
+              OR entry.source_id LIKE item.turn_item_id || ':%'
+            JOIN orchestration_v2_projection_runs AS run ON run.run_id = item.run_id
+            WHERE line.timeline_id = ${source}
+              AND item.thread_id = ${input.threadId}
+              AND run.status = 'rolled_back'
+          `;
+          const cut = first?.cut ?? null;
+          if (cut === null) return undefined;
+          const [branches] = yield* sql<{ readonly count: number }>`
+            SELECT COUNT(*) AS count FROM gabcode_memory_records
+            WHERE timeline_id = ${input.projectTimelineId} AND kind = 'branch'
+          `;
+          const target = `${input.projectTimelineId}:b${(branches?.count ?? 0) + 1}`;
+          yield* sql`
+            INSERT INTO gabcode_memory_timeline_entries (timeline_id, position, entry_seq)
+            SELECT ${target}, position, entry_seq
+            FROM gabcode_memory_timeline_entries
+            WHERE timeline_id = ${source} AND position < ${cut}
+          `;
+          yield* sql`
+            INSERT INTO gabcode_memory_records (kind, timeline_id, payload_json, recorded_at)
+            SELECT kind, ${target}, payload_json, recorded_at
+            FROM gabcode_memory_records
+            WHERE timeline_id = ${source}
+              AND kind IN ('view', 'cview')
+              AND json_extract(payload_json, '$.count') <= ${cut}
+            ORDER BY record_seq ASC
+          `;
+          const [recent] = yield* sql<{ readonly start: number }>`
+            SELECT json_extract(payload_json, '$.start') AS start
+            FROM gabcode_memory_records
+            WHERE timeline_id = ${source} AND kind = 'recent'
+            ORDER BY record_seq DESC
+            LIMIT 1
+          `;
+          yield* sql`
+            INSERT INTO gabcode_memory_records (kind, timeline_id, payload_json, recorded_at)
+            VALUES
+              ('fork', ${target}, ${encodeJson({ source, at: cut })}, ${input.recordedAt}),
+              ('recent', ${target}, ${encodeJson({ start: Math.min(recent?.start ?? 0, cut) })}, ${input.recordedAt}),
+              ('branch', ${input.projectTimelineId}, ${encodeJson({ timelineId: target, from: source, at: cut })}, ${input.recordedAt})
+          `;
+          return target;
+        }),
+      )
+      .pipe(Effect.mapError(sqlError("MemoryStore.rewindTimeline")));
+
   return MemoryStore.of({
+    currentBranch,
+    rewindTimeline,
     mainThread,
     setMainThread,
     forkTimeline,
