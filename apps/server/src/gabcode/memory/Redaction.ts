@@ -26,7 +26,7 @@ export function maskIn(text: string, secrets: ReadonlyArray<string>): string {
 }
 
 /** Masks the secrets in every string of a JSON value, keys included. */
-export function maskJson(value: unknown, secrets: ReadonlyArray<string>): unknown {
+function maskJson(value: unknown, secrets: ReadonlyArray<string>): unknown {
   if (typeof value === "string") return maskIn(value, secrets);
   if (Array.isArray(value)) return value.map((item) => maskJson(item, secrets));
   if (value !== null && typeof value === "object") {

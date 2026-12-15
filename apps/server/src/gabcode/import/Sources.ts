@@ -37,7 +37,7 @@ export const conversationHash = (conversation: ImportConversation) =>
   sha256("conversation", conversation.source, JSON.stringify(conversation.entries));
 
 /** A gabmem memory's content hash: an edited memory imports again as new. */
-export const gabmemHash = (memory: GabmemMemory) => sha256("gabmem", memory.id, memory.text);
+const gabmemHash = (memory: GabmemMemory) => sha256("gabmem", memory.id, memory.text);
 
 export class Sources extends Context.Service<
   Sources,

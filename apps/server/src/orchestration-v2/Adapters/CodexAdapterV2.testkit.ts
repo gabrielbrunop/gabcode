@@ -96,7 +96,7 @@ function metadataFromTranscript(transcript: ProviderReplayTranscript): {
   };
 }
 
-export function layer(input: {
+function layer(input: {
   readonly transcript: CodexReplay.CodexAppServerReplayTranscript;
   readonly driver?: CodexReplay.CodexAppServerReplayDriver;
 }) {

@@ -1,11 +1,6 @@
 import type { OrchestrationV2HistoricalMessage, OrchestrationV2TurnItem } from "@t3tools/contracts";
 import { withMessageSenderNote } from "@t3tools/contracts";
 
-// Stored history is mostly prose and tool output, about four UTF-8 bytes per token.
-export function estimateTextTokens(text: string): number {
-  return Math.ceil(Buffer.byteLength(text) / 4);
-}
-
 const HISTORY_COMMAND_OUTPUT_CHARS = 2_000;
 
 // Keep replayed command evidence small so it cannot crowd out conversation; verdicts are at the tail.
@@ -107,7 +102,7 @@ export function renderHistory(
 
 const jsonByteLength = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
 
-export function historyCost(
+function historyCost(
   messages: ReadonlyArray<OrchestrationV2HistoricalMessage>,
   context: string,
 ): number {

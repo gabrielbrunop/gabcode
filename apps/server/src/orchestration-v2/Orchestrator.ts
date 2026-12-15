@@ -1646,8 +1646,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         `This session sent ${SENDS_PER_MINUTE} messages in the last minute; wait before sending more.`,
       );
     // A session that has no projection yet, such as a task being created, has no runs to check.
+    // Status filters read the runs index, so a long-lived sender's history is never loaded.
     const { runs } = yield* projectionStore
-      .getThreadRecords(sender, ["runs"])
+      .getThreadRecords(sender, ["runs"], { runStatuses: ["preparing", "starting", "running"] })
       .pipe(Effect.orElseSucceed(() => ({ runs: [] as ReadonlyArray<OrchestrationV2Run> })));
     const live = runs.filter(isLiveRun).at(-1);
     if (live !== undefined) {
@@ -1671,7 +1672,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
     }
     const target = yield* projectionStore
-      .getThreadRecords(command.threadId, ["runs"])
+      .getThreadRecords(command.threadId, ["runs"], { runStatuses: ["queued"] })
       .pipe(Effect.orElseSucceed(() => ({ runs: [] as ReadonlyArray<OrchestrationV2Run> })));
     if (target.runs.filter((run) => run.status === "queued").length >= UNREAD_LIMIT)
       return yield* refuse(

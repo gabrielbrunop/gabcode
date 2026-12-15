@@ -23,7 +23,7 @@ export interface EntryDraft {
 }
 
 /** The longest tool result kept, in characters (CAP). */
-export const CAP = 30_000;
+const CAP = 30_000;
 
 const CUT_MARK = (dropped: number) => `\n[… ${dropped} characters cut …]\n`;
 

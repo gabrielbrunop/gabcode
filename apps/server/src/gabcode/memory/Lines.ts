@@ -44,7 +44,7 @@ export function lineId(entries: ReadonlyArray<Pick<LineEntry, "seq">>, line: Vie
 }
 
 /** Joins two short child lines into their parent with no model call, when the result fits. */
-export function joinedLine(left: string, right: string): string | undefined {
+function joinedLine(left: string, right: string): string | undefined {
   const joined = `${left} | ${right}`;
   return byteLength(joined) <= NODE ? joined : undefined;
 }

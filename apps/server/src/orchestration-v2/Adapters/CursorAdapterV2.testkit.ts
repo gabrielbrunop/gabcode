@@ -211,7 +211,7 @@ function replayRunnerError(
   });
 }
 
-export function makeCursorAgentSdkReplayRunner(
+function makeCursorAgentSdkReplayRunner(
   transcript: CursorAgentSdkReplayTranscript,
 ): CursorAgentSdk.CursorAgentSdkRunner["Service"] {
   const steerAcks = new Map<string, Deferred.Deferred<SteerAckOutcome>>();
@@ -540,7 +540,7 @@ function layerCursorAgentSdkReplay(
   );
 }
 
-export function layer(
+function layer(
   transcript: CursorAgentSdkReplayTranscript,
   options?: {
     readonly runner?: CursorAgentSdk.CursorAgentSdkRunner["Service"];

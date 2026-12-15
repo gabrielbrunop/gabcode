@@ -773,12 +773,13 @@ it.live("a thread whose subagents were stopped moves with their task and their w
       const branch = `t3code/moved/${moved.handoffId.slice(0, 8)}/1-sub-bisect`;
       expect(there.thread.movedSubagentBranches).toEqual([branch]);
       const first = (yield* Ref.get(turns)).find((turn) => turn.threadId === moved.threadId);
-      expect(first?.text).toContain(`${branch} (Git LFS pointers)`);
       expect(first?.text).toContain("LFS endpoint already trusted on this machine");
-      expect(first?.text).toContain("LOG_RESULT");
-      expect(first?.text).toContain("SUBAGENT_TASK");
-      expect(first?.text).toContain("NEWEST_RESULT");
+      // Every run starts a fresh provider session, so the reports reach the agent through the
+      // imported conversation, not the first prompt.
       const history = there.messages.map((message) => message.text).join("\n");
+      expect(history).toContain(`${branch} (Git LFS pointers)`);
+      expect(history).toContain("SUBAGENT_TASK");
+      expect(history).toContain("NEWEST_RESULT");
       expect(history).toContain("Check log 0 for retries");
       expect(history).toContain("LOG_RESULT 0 found retries");
       expect(reports?.text).toContain(`here as the branch ${branch}, whose last commit holds`);

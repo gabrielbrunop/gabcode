@@ -1,12 +1,5 @@
 import { byteLength } from "./Lines.ts";
 
-// The recent window (DESIGN 4.6): a session's latest entries word for word after the view. Its
-// start only moves forward, and only when the window passes RECENT, back to about half, so the
-// request prefix changes once every few turns rather than every turn.
-
-/** A session's recent window, in bytes. */
-export const RECENT = 20_000;
-
 export interface RecentEntry {
   readonly seq: number;
   readonly kind: string;

@@ -16,7 +16,7 @@ import { NODE } from "./Lines.ts";
  */
 
 /** The largest attachment copied into the store; a larger one is kept by its path. */
-export const ATTACH = 100 * 1024 * 1024;
+const ATTACH = 100 * 1024 * 1024;
 /** The most extracted text kept per attachment, in characters, as for tool results. */
 const TEXT_CAP = 30_000;
 const RECOGNITION_TIMEOUT_MS = 180_000;
@@ -103,7 +103,7 @@ const TEXT_EXTENSIONS = new Set([
 
 const extensionOf = (name: string) => name.split(".").at(-1)?.toLowerCase() ?? "";
 
-export function isTextFile(attachment: ChatAttachment): boolean {
+function isTextFile(attachment: ChatAttachment): boolean {
   return (
     attachment.type === "file" &&
     ((attachment as { mimeType?: string }).mimeType?.startsWith("text/") === true ||
@@ -111,7 +111,7 @@ export function isTextFile(attachment: ChatAttachment): boolean {
   );
 }
 
-export function isPdf(attachment: ChatAttachment): boolean {
+function isPdf(attachment: ChatAttachment): boolean {
   return extensionOf(attachment.name) === "pdf";
 }
 

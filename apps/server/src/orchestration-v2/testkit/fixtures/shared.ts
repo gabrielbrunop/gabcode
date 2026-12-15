@@ -71,10 +71,6 @@ export const OPENCODE2_STEER_PROMPT =
 export const OPENCODE2_STEER_TEXT = "Also mention the word STEERED in your final reply.";
 export const OPENCODE2_QUEUED_PROMPT = "Reply exactly QUEUED_B.";
 export const OPENCODE2_CANCELLED_PROMPT = "Reply exactly QUEUED_C.";
-export const OPENCODE2_REVERT_FIRST_PROMPT =
-  "Create a file named reverted.txt containing the word ALPHA using the write tool, then reply DONE.";
-export const OPENCODE2_REVERT_SECOND_PROMPT =
-  "Overwrite reverted.txt so it contains the word BETA using the write tool, then reply DONE.";
 export const OPENCODE2_QUESTION_PROMPT =
   "Before doing anything, use the question tool to ask me which color I prefer, offering the options red and blue. After I answer, reply with only the chosen color.";
 export const OPENCODE2_SUBAGENT_PROMPT =
@@ -1227,16 +1223,6 @@ export function assertTurnItemTypeSequence(
   );
 }
 
-export function assertVisibleTurnItemTypeSequence(
-  projection: OrchestrationV2ThreadProjection,
-  expectedTypes: ReadonlyArray<OrchestrationV2TurnItem["type"]>,
-) {
-  assert.deepEqual(
-    projection.visibleTurnItems.map((row) => row.item.type),
-    expectedTypes,
-  );
-}
-
 export function assertAssistantTextIncludes(
   projection: OrchestrationV2ThreadProjection,
   expectedText: string,
@@ -1335,34 +1321,6 @@ export function assertUserMessagesInclude(
         (item) => item.type === "user_message" && item.text.includes(expectedText),
       ),
       `expected user input to include ${JSON.stringify(expectedText)}`,
-    );
-  }
-}
-
-export function assertVisibleUserMessagesInclude(
-  projection: OrchestrationV2ThreadProjection,
-  expectedTexts: ReadonlyArray<string>,
-) {
-  for (const expectedText of expectedTexts) {
-    assert.isTrue(
-      projection.visibleTurnItems.some(
-        (row) => row.item.type === "user_message" && row.item.text.includes(expectedText),
-      ),
-      `expected visible user input to include ${JSON.stringify(expectedText)}`,
-    );
-  }
-}
-
-export function assertVisibleUserMessagesExclude(
-  projection: OrchestrationV2ThreadProjection,
-  rejectedTexts: ReadonlyArray<string>,
-) {
-  for (const rejectedText of rejectedTexts) {
-    assert.isFalse(
-      projection.visibleTurnItems.some(
-        (row) => row.item.type === "user_message" && row.item.text.includes(rejectedText),
-      ),
-      `expected visible user input to exclude ${JSON.stringify(rejectedText)}`,
     );
   }
 }

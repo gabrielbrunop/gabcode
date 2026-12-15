@@ -106,15 +106,12 @@ import {
   type ViewLine,
   type ViewState,
 } from "./View.ts";
-
-/** The default view size that starts a batch (VIEW), and the size it merges down to (VIEW_LOW). */
-export const VIEW_BUDGET: ViewBudget = { high: 128_000, low: 64_000 };
 /** The compaction view's budget (CVIEW, CVIEW_LOW). */
-export const CVIEW_BUDGET: ViewBudget = { high: 32_000, low: 16_000 };
+const CVIEW_BUDGET: ViewBudget = { high: 32_000, low: 16_000 };
 /** Parallel compactor calls, shared by all sessions (JOBS). */
-export const JOBS = 8;
+const JOBS = 8;
 /** One page of a long entry returned by zoom (PAGE). */
-export const PAGE = 8_000;
+const PAGE = 8_000;
 const SEARCH_LIMIT = 40;
 /** Search paths shown in full under one view line; older matches there are listed by id only. */
 const SEARCH_FULL_PATHS = 3;

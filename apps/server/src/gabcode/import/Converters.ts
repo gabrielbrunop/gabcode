@@ -57,7 +57,7 @@ export type ImportItem =
       readonly machine: string | null;
     };
 
-export const IMPORT_FORMATS = [
+const IMPORT_FORMATS = [
   "auto",
   "gabcode",
   "claude_code",
@@ -70,7 +70,7 @@ export type ImportFormat = (typeof IMPORT_FORMATS)[number];
 const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
 /** A JSON text as a value, or undefined when it is not JSON. */
-export function parseJson(text: string): unknown {
+function parseJson(text: string): unknown {
   return Option.getOrUndefined(decodeJson(text));
 }
 
@@ -300,7 +300,7 @@ export function gabmemMemory(raw: string): GabmemMemory | undefined {
 }
 
 /** A memory's title: its first line, without Markdown heading marks. */
-export function memoryTitle(text: string): string {
+function memoryTitle(text: string): string {
   const first = text
     .split("\n")
     .map((line) => line.trim().replace(/^#+/u, "").trim())

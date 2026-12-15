@@ -35,11 +35,11 @@ import {
 import * as Sources from "./Sources.ts";
 
 /** Memories placed in one model call. */
-export const PLACE_BATCH = 40;
+const PLACE_BATCH = 40;
 /** Times a memory is offered to the model before it goes to Personal. */
 const PLACE_TRIES = 3;
 /** The project of memories about the owner's life. */
-export const PERSONAL = "Personal";
+const PERSONAL = "Personal";
 /** How long the background work waits after a failed model call. */
 const RETRY_AFTER = Duration.minutes(1);
 

@@ -322,10 +322,6 @@
       "types": "./src/state/guestShare.ts",
       "default": "./src/state/guestShare.ts"
     },
-    "./state/item-support": {
-      "types": "./src/state/itemSupport.ts",
-      "default": "./src/state/itemSupport.ts"
-    },
     "./state/models": {
       "types": "./src/state/models.ts",
       "default": "./src/state/models.ts"

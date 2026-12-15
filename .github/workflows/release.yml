@@ -898,7 +898,7 @@ jobs:
           APK_OUTPUT_DIR: ${{ runner.temp }}/android-apk
         run: |
           if [ -n "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
-            exec node .github/scripts/mirror-play-apk.cjs
+            node .github/scripts/mirror-play-apk.cjs
           fi
 
       - name: Download all desktop artifacts

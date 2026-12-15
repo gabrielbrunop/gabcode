@@ -95,7 +95,7 @@ export function nextMerge(
 }
 
 /** Replaces the two children of `parent` with it. */
-export function applyMerge(state: ViewState, parent: ViewLine): ViewState {
+function applyMerge(state: ViewState, parent: ViewLine): ViewState {
   const [left, right] = childrenOf(parent);
   const index = state.lines.findIndex((line) => sameLine(line, left));
   if (index < 0 || !sameLine(state.lines[index + 1] ?? { first: -1, level: -1 }, right)) {
