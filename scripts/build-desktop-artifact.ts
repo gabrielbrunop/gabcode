@@ -2854,16 +2854,16 @@ export function resolveDesktopWebAssetBrand(version: string): WebAssetBrand {
 export function resolveDesktopBuildIconAssets(version: string): DesktopBuildIconAssets {
   if (resolveDesktopUpdateChannel(version) === "nightly") {
     return {
-      macIconPng: BRAND_ASSET_PATHS.nightlyMacIconPng,
-      linuxIconPng: BRAND_ASSET_PATHS.nightlyLinuxIconPng,
-      windowsIconIco: BRAND_ASSET_PATHS.nightlyWindowsIconIco,
+      macIconPng: BRAND_ASSET_PATHS.nightly.macosPng,
+      linuxIconPng: BRAND_ASSET_PATHS.nightly.universalPng,
+      windowsIconIco: BRAND_ASSET_PATHS.nightly.windowsIco,
     };
   }
 
   return {
-    macIconPng: BRAND_ASSET_PATHS.productionMacIconPng,
-    linuxIconPng: BRAND_ASSET_PATHS.productionLinuxIconPng,
-    windowsIconIco: BRAND_ASSET_PATHS.productionWindowsIconIco,
+    macIconPng: BRAND_ASSET_PATHS.production.macosPng,
+    linuxIconPng: BRAND_ASSET_PATHS.production.universalPng,
+    windowsIconIco: BRAND_ASSET_PATHS.production.windowsIco,
   };
 }
 

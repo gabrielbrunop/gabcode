@@ -61,17 +61,11 @@ const resolveResourcePath = Effect.fn("desktop.assets.resolveResourcePath")(func
   return Option.none<string>();
 });
 
+// Each channel's folder under assets/ holds the same file names.
 const sourceTreeIconFileNames = {
-  dev: {
-    ico: "blueprint-windows.ico",
-    macPng: "blueprint-macos-1024.png",
-    universalPng: "blueprint-universal-1024.png",
-  },
-  prod: {
-    ico: "t3-black-windows.ico",
-    macPng: "black-macos-1024.png",
-    universalPng: "black-universal-1024.png",
-  },
+  ico: "icon-windows.ico",
+  macPng: "icon-macos-1024.png",
+  universalPng: "icon-universal-1024.png",
 } as const;
 
 function resolveSourceTreeIconPath(
@@ -80,13 +74,12 @@ function resolveSourceTreeIconPath(
 ): string | undefined {
   if (environment.isPackaged || ext === "icns") return undefined;
   const brand = environment.isDevelopment ? "dev" : "prod";
-  const fileNames = sourceTreeIconFileNames[brand];
   const fileName =
     ext === "ico"
-      ? fileNames.ico
+      ? sourceTreeIconFileNames.ico
       : environment.platform === "darwin"
-        ? fileNames.macPng
-        : fileNames.universalPng;
+        ? sourceTreeIconFileNames.macPng
+        : sourceTreeIconFileNames.universalPng;
   return environment.path.join(environment.rootDir, "assets", brand, fileName);
 }
 
