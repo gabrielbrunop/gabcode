@@ -244,7 +244,8 @@ jobs:
   ios:
     name: iOS simulator${{ matrix.app == 'nitro' && ' (Nitro)' || '' }}
     if: github.repository == 'gabrielbrunop/gabcode' && (github.event_name != 'workflow_dispatch' || inputs.platform == 'ios')
-    runs-on: macos-26
+    # Only GitHub's xcode-27 image has the Xcode 27.1 that Nitro needs.
+    runs-on: ${{ matrix.app == 'nitro' && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
