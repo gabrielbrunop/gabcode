@@ -295,6 +295,17 @@ describe("Memory", () => {
     }).pipe(Effect.provide(layer)),
   );
 
+  // DESIGN 4.9, over generated histories: timelines only grow and hold each entry once; the
+  // project's timeline holds only its main session's entries and messages sent to it; a worker's
+  // timeline is the project's up to its start, then its own entries and messages sent to it.
+  it.effect("keeps the timeline laws over generated histories", () =>
+    Effect.gen(function* () {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        yield* lawHistory(seed).pipe(Effect.provide(layer));
+      }
+    }),
+  );
+
   it.effect("rewinding the main session gives the project a branch without the rewound turn", () =>
     Effect.gen(function* () {
       const memory = yield* Memory.Memory;
@@ -370,3 +381,113 @@ describe("Memory", () => {
     }).pipe(Effect.provide(layer)),
   );
 });
+
+/** A small deterministic generator, so a failing seed replays exactly. */
+const generator = (seed: number) => {
+  let state = seed >>> 0;
+  return (bound: number) => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state % bound;
+  };
+};
+
+const lawHistory = (seed: number) =>
+  Effect.gen(function* () {
+    const memory = yield* Memory.Memory;
+    const store = yield* MemoryStore.MemoryStore;
+    const next = generator(seed);
+    const project = Memory.projectTimelineId(memoryThread.projectId);
+    const workers: Array<{ readonly id: ThreadId; readonly forkedAt: number }> = [];
+    const seen = new Map<string, ReadonlyArray<number>>();
+    let step = 0;
+    const id = (name: string) => `law-${seed}-${step}-${name}`;
+
+    const check = Effect.gen(function* () {
+      const timelines = [project, ...workers.map((worker) => `worker:${worker.id}`)];
+      for (const timeline of timelines) {
+        const seqs = (yield* store.timelineEntries(timeline)).map((entry) => entry.seq);
+        assert.strictEqual(new Set(seqs).size, seqs.length, `seed ${seed}: ${timeline} repeats`);
+        const before = seen.get(timeline) ?? [];
+        assert.deepStrictEqual(
+          seqs.slice(0, before.length),
+          [...before],
+          `seed ${seed}: ${timeline} changed what it held`,
+        );
+        seen.set(timeline, seqs);
+      }
+      const projectEntries = yield* store.timelineEntries(project);
+      for (const entry of projectEntries) {
+        const fromWorker = workers.some((worker) => worker.id === entry.sessionId);
+        assert.isTrue(
+          !fromWorker || entry.text.startsWith(`[session ${entry.sessionId}]`),
+          `seed ${seed}: a worker's own entry reached the project`,
+        );
+      }
+      const projectSeqs = projectEntries.map((entry) => entry.seq);
+      for (const worker of workers) {
+        const entries = yield* store.timelineEntries(`worker:${worker.id}`);
+        assert.deepStrictEqual(
+          entries.slice(0, worker.forkedAt).map((entry) => entry.seq),
+          projectSeqs.slice(0, worker.forkedAt),
+          `seed ${seed}: worker ${worker.id} does not start as the project`,
+        );
+        for (const entry of entries.slice(worker.forkedAt)) {
+          assert.isTrue(
+            entry.sessionId === worker.id || entry.text.startsWith("[session "),
+            `seed ${seed}: worker ${worker.id} holds another session's entry`,
+          );
+          assert.notInclude(projectSeqs, entry.seq, `seed ${seed}: worker entry in the project`);
+        }
+      }
+    });
+
+    yield* insertItems([userMessage(id("start"), "Plan the work."), reply(id("ok"), "Planned.")]);
+    yield* memory.ingest(threadId);
+    yield* check;
+    for (step = 1; step <= 30; step += 1) {
+      const choice = next(5);
+      const worker = workers.length === 0 ? undefined : workers[next(workers.length)]!;
+      if (choice === 1 && workers.length < 3) {
+        const thread = otherThread(id("worker"), {
+          createdBy: "agent",
+          creationSource: "mcp",
+          lineage: {
+            parentThreadId: threadId,
+            relationshipToParent: "subagent",
+            rootThreadId: threadId,
+          },
+        });
+        const forkedAt = yield* store.timelineCount(project);
+        yield* insertItems([userMessage(id("task"), `Task ${step}.`)], thread);
+        yield* memory.prepareTurn(thread.id, null);
+        workers.push({ id: thread.id, forkedAt });
+      } else if (choice === 0 || worker === undefined) {
+        yield* insertItems([
+          userMessage(id("user"), `User message ${step}.`),
+          reply(id("reply"), `Reply ${step}.`),
+        ]);
+        yield* memory.ingest(threadId);
+      } else if (choice === 2) {
+        const thread = otherThread(worker.id);
+        yield* insertItems([reply(id("work"), `Worker step ${step}.`)], thread);
+        yield* memory.ingest(worker.id);
+      } else if (choice === 3) {
+        yield* memory.note({
+          to: { kind: "project", projectId: memoryThread.projectId },
+          from: worker.id,
+          sourceId: id("report"),
+          text: `report ${step}`,
+        });
+      } else {
+        yield* memory.note({
+          to: { kind: "session", threadId: worker.id },
+          from: threadId,
+          sourceId: id("tell"),
+          text: `instruction ${step}`,
+        });
+      }
+      yield* check;
+    }
+    // Every history reaches the cases the laws are about.
+    assert.isAbove(workers.length, 0, `seed ${seed} started no worker`);
+  });

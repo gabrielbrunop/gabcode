@@ -3508,6 +3508,49 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       return { send, runFor, end, startedRunIds, releasedAfter, awaitHeld };
     });
 
+  it.effect("only the user's messages start a main session's turns (DESIGN 4.2)", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const main = ThreadId.make("runtime-layer-main-session");
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make(`${main}:create`),
+        threadId: main,
+        projectId: ProjectId.make(`${main}:project`),
+        title: "Main",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: process.cwd(),
+      });
+      const send = (key: string, createdBy: "user" | "agent") =>
+        orchestrator.dispatch({
+          type: "message.dispatch",
+          createdBy,
+          creationSource: createdBy === "user" ? "web" : "mcp",
+          ...(createdBy === "agent"
+            ? { senderThreadId: ThreadId.make("runtime-layer-main-session-worker") }
+            : {}),
+          commandId: CommandId.make(`${main}:${key}`),
+          threadId: main,
+          messageId: MessageId.make(`${main}:${key}`),
+          text: key,
+          attachments: [],
+          modelSelection,
+          dispatchMode: { type: "queue_after_active" },
+        });
+      yield* send("report", "agent");
+      const afterReport = yield* orchestrator.getThreadProjection(main);
+      assert.strictEqual(afterReport.runs.length, 0);
+      assert.strictEqual(afterReport.messages.length, 0);
+      yield* send("question", "user");
+      assert.strictEqual((yield* orchestrator.getThreadProjection(main)).runs.length, 1);
+    }),
+  );
+
   it.effect("limits messages between sessions: loops, repeats and unread queues (DESIGN 4.7)", () =>
     Effect.gen(function* () {
       const orchestrator = yield* Orchestrator.OrchestratorV2;
