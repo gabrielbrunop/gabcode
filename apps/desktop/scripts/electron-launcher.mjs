@@ -15,9 +15,9 @@ const devBundleIdSuffix = NodePath.basename(repoRoot)
   .replaceAll(/[^a-z0-9]+/g, "");
 const APP_DISPLAY_NAME = isDevelopment ? "GabCode (Dev)" : "GabCode (Beta)";
 const APP_BUNDLE_ID = isDevelopment
-  ? `com.t3tools.t3code.dev.${devBundleIdSuffix || "local"}`
-  : "com.t3tools.t3code";
-const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];
+  ? `dev.gabcode.desktop.dev.${devBundleIdSuffix || "local"}`
+  : "dev.gabcode.desktop";
+const APP_PROTOCOL_SCHEMES = isDevelopment ? ["gabcode-dev"] : ["gabcode"];
 const LAUNCHER_VERSION = 20;
 const developmentMacIconPngPath = NodePath.join(repoRoot, "assets", "dev", "icon-macos-1024.png");
 const productionMacIconPngPath = NodePath.join(repoRoot, "assets", "prod", "icon-macos-1024.png");

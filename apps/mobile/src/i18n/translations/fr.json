@@ -2509,7 +2509,7 @@
   "4453bd64f3953ed4": ["Dossier de configuration, ex. ", ["path"]],
   "200b118f02777c45": "Ajouter",
   "a7ddc2e3231f2462": "Actualiser les environnements",
-  "b7a9f45c51f95881": ["Connectez-vous à votre compte T3 pour configurer ", ["product"], "."],
+  "df72d00edc93243c": ["Connectez-vous à votre compte GabCode pour configurer ", ["product"], "."],
   "ec88a8212d95fe67": "Ne plus afficher",
   "f340e3b7ed882d90": [
     "Il reste sur votre compte ",
@@ -2613,7 +2613,7 @@
   "27c4ea0622dd8d08": "Aucun environnement connecté pour l’instant.",
   "20fb17df3ae85930": "Touchez + pour en ajouter une.",
   "30744965b7824336": "Désactivé",
-  "a0027242afc82925": "Les agents n'envoient aucun retour à l'équipe T3.",
+  "9fc843a82512e414": "Les agents n'envoient aucun retour à l'équipe GabCode.",
   "67b629d0f2dcabdb": "À ma demande",
   "0c642bfe7530bfda": "À votre demande, un court rapport vous est présenté et vous l'envoyez si vous l'approuvez.",
   "7649181bd2173f19": "Automatique",
@@ -2633,8 +2633,8 @@
   "2f50aa20dc2b1bf0": "Groupes de fils",
   "af6b4f3907152a1f": "Garde ensemble dans la liste des fils les fils liés d'une machine, avec des fils d'autres projets et machines. Ses agents peuvent lire et modifier les groupes. Activez-le pour chaque machine. Créez et modifiez les groupes sur le Web ou sur ordinateur.",
   "eaa192350a5a77de": "Checkout rapide des worktrees",
-  "852caba091be79ab": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier T3 home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
-  "6bcab932555ed08c": "Les rapports sont envoyés à l'équipe T3. Un rapport demandé vous est d'abord présenté dans une carte, avec un résumé des derniers tours. Activez « Inclure la conversation » dans cette carte pour ajouter les messages des tours concernés par le rapport.",
+  "1d3a34dddcda59d1": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier GabCode home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
+  "f5caf00b4a9fb47e": "Les rapports sont envoyés à l'équipe GabCode. Un rapport demandé vous est d'abord présenté dans une carte, avec un résumé des derniers tours. Activez « Inclure la conversation » dans cette carte pour ajouter les messages des tours concernés par le rapport.",
   "e16a9dad2a2b646f": "Connectez un environnement pour essayer ses bêtas.",
   "115808deb6cce3ae": "Bêta : Retours des agents",
   "0679c5c182b11ff5": ["Bêta : Retours des agents · ", ["label"]],
@@ -3095,7 +3095,7 @@
   "ed2b58aa84b4ca1c": "Empêcher la mise en veille pendant que les agents travaillent",
   "6422aaf10e826a7a": "Empêche l’ordinateur de se mettre en veille pendant que les agents travaillent. Fermer le capot d’un portable le met quand même en veille.",
   "b35682794f0edef1": "Connexions",
-  "e629567149ce1724": "Compte T3",
+  "f89daf9fc234f35e": "Compte GabCode",
   "d29aa6295b2ed960": "se connecter",
   "15368ca423bc9cd5": "se déconnecter",
   "d84e696bb1658803": "identifiant",
@@ -3756,8 +3756,8 @@
   "334d39ccc4da3883": "Saisir les valeurs de façon sécurisée",
   "60bdf5a1798475b3": "Saisir de façon sécurisée",
   "11635de46626cc0f": "Refuser",
-  "40a7e6fe2f6fce24": "Retour pour l'équipe T3",
-  "04c01f2b2fd9f85e": "Envoyer ce rapport à l'équipe T3 ?",
+  "81f52189c87ed4a8": "Retour pour l'équipe GabCode",
+  "b75973db8fe34676": "Envoyer ce rapport à l'équipe GabCode ?",
   "b8cf226928423636": "Voici tout ce qui quitte votre machine. Rien n'est envoyé tant que vous n'appuyez pas sur Envoyer.",
   "840a2c62208b6191": "Inclure la conversation",
   "3edaf4f782a485b3": "Seule une personne autorisée à exécuter des agents sur cette machine peut l'envoyer ou le refuser.",
@@ -4799,7 +4799,7 @@
     ["organization"],
     " n’autorise pas la connexion depuis d’autres appareils."
   ],
-  "9f63780fba436eaf": ["La politique de ", ["organization"], " n’autorise pas T3 Connect."],
+  "b646df7629b58820": ["La politique de ", ["organization"], " n’autorise pas GabCode Connect."],
   "ce3cd163937e0408": ["La politique de ", ["organization"], " n’autorise pas les tâches webhook."],
   "dd55ffa14363ed2b": [
     "La politique de ",
@@ -7354,9 +7354,9 @@
   "b069ded57ef01684": "Relire les textes d’accueil",
   "01f591cca48d38b4": "Passer l’éditeur à la nouvelle API",
   "10205cfa484b5416": "Comprendre pourquoi la barre latérale saute quand on redimensionne la fenêtre en vue partagée",
-  "b4dc01021faf4127": "Associez cet environnement à T3 Connect pour obtenir une URL publique.",
-  "c197c95f5ed66584": "Seul cet ordinateur peut appeler cette adresse. Associez T3 Connect pour obtenir une URL publique.",
-  "656bc2938fa43ab7": "Fonctionne partout où l’adresse de cet environnement est joignable, par exemple via Tailscale ou votre propre proxy. Associez T3 Connect pour obtenir une URL publique.",
+  "0aa6e78bce487e36": "Associez cet environnement à GabCode Connect pour obtenir une URL publique.",
+  "22832657c69b22cb": "Seul cet ordinateur peut appeler cette adresse. Associez GabCode Connect pour obtenir une URL publique.",
+  "b42bce96e821b4c8": "Fonctionne partout où l’adresse de cet environnement est joignable, par exemple via Tailscale ou votre propre proxy. Associez GabCode Connect pour obtenir une URL publique.",
   "50bf2c8a1914d74d": "N’est plus enregistré sur ce serveur",
   "ff740b9a85183f7a": "S’exécute dans le cadre d’autres workflows",
   "3a22d6e521b377c5": "Démarré à la main",
@@ -7392,7 +7392,7 @@
   ],
   "f2364cf2e915fb11": "Impossible de créer la preuve d’autorisation WebSocket.",
   "fa218ed09d743bea": "Votre connexion cloud a changé. Reconnectez-vous pour autoriser l’environnement.",
-  "b333695edbedd54d": "En attente du chargement de la connexion T3 Connect.",
+  "0458ed57e03113e5": "En attente du chargement de la connexion GabCode Connect.",
   "84d2e00915e85ac4": "Impossible de créer la preuve d’autorisation de l’environnement.",
   "bb92b468263bf828": "Impossible de charger la clé d’autorisation de l’environnement.",
   "10a08bee0ec77b65": "Délai dépassé lors du renouvellement des identifiants de l’environnement.",
@@ -7407,23 +7407,23 @@
     " pour vous connecter."
   ],
   "061db4286660c980": "Cet appareil est hors ligne",
-  "7ada273df5553bca": "Cet appareil charge encore sa connexion T3 Connect",
+  "c51c204dfdea0357": "Cet appareil charge encore sa connexion GabCode Connect",
   "bc1e9f13486ec3a5": [["host"], " attend que quelqu’un approuve cet appareil"],
   "19ceadd082c49263": [["host"], " utilise une ancienne version de GabCode"],
   "1264a8595d7f54c0": "L’horloge de cet appareil est décalée",
   "4b3c32488aeb6888": ["La session de cet appareil sur ", ["host"], " a expiré"],
   "4f999b756625e3c9": ["L’accès de cet appareil à ", ["host"], " a été révoqué"],
   "4ddf03f85c226f6b": ["GabCode sur ", ["host"], " n’a pas reçu la connexion de cet appareil"],
-  "96b19540d3b0d48b": "T3 Connect a rejeté la preuve de connexion de cet appareil",
+  "f2b7fcef19530757": "GabCode Connect a rejeté la preuve de connexion de cet appareil",
   "380cb5d4347bdc0b": [
     "GabCode sur ",
     ["host"],
     " a rejeté la preuve de connexion de cet appareil"
   ],
-  "7f1fbbeca06af652": [["host"], " n’est pas associé à votre compte T3 Connect"],
-  "a74cb03733de05dd": "T3 Connect a renvoyé une erreur",
+  "eb8f8837c5c719cb": [["host"], " n’est pas associé à votre compte GabCode Connect"],
+  "4667a4c702edbab1": "GabCode Connect a renvoyé une erreur",
   "9cb566bb725d2984": ["Le tunnel de ", ["host"], " est encore en cours de configuration"],
-  "57dea97fc7fb406f": ["T3 Connect n’est pas activé sur ", ["host"]],
+  "d2a8c37e6ca7ea31": ["GabCode Connect n’est pas activé sur ", ["host"]],
   "ec84381209552a7a": ["Le tunnel de ", ["host"], " est hors ligne"],
   "8121fe67fbce0da6": ["Le tunnel fonctionne, mais GabCode sur ", ["host"], " n’a pas répondu"],
   "5f956fe9525b7422": ["GabCode sur ", ["host"], " a envoyé une réponse inattendue"],
@@ -7432,17 +7432,17 @@
   "89afd6fd3f7e1da0": ["Le tunnel de ", ["host"], " a refusé la connexion"],
   "b55a208cde6310e5": [["host"], " n’a pas répondu à temps"],
   "0e7c41f9168ff3d4": "Cet appareil n’a pas pu préparer la connexion",
-  "232d79ff914c910d": "T3 Connect n’a pas accepté la connexion de cet appareil",
-  "c987a6d0235cc6c4": "Cet appareil ne parvient pas à joindre T3 Connect",
+  "77d6ddb3e6d431d9": "GabCode Connect n’a pas accepté la connexion de cet appareil",
+  "d1e53a5362810d8b": "Cet appareil ne parvient pas à joindre GabCode Connect",
   "8f820ec6dbabefd2": ["Cet appareil ne parvient pas à joindre le tunnel de ", ["host"]],
-  "5ec39810fe974f5c": ["T3 Connect n’a pas pu joindre le tunnel de ", ["host"]],
+  "505736e442ebde90": ["GabCode Connect n’a pas pu joindre le tunnel de ", ["host"]],
   "99764ff16fb386f2": ["Cet appareil n’a pas la permission d’accéder à ", ["host"]],
   "9d3e6f935a13520f": ["GabCode sur ", ["host"], " n’a pas accepté cet appareil"],
   "8c05e6f7aabcd519": ["GabCode sur ", ["host"], " n’a pas répondu"],
-  "bb54c41bcdcd711b": [
+  "15cce145f3e46576": [
     "Sur ",
     ["host"],
-    ", vérifiez Paramètres > Partage et accès ou exécutez `t3 connect status`."
+    ", vérifiez Paramètres > Partage et accès ou exécutez `gabcode connect status`."
   ],
   "bac48a0ec5576873": "Connectez cet appareil à Internet. GabCode se reconnecte tout seul.",
   "3362c6311241f088": "Patientez un instant. GabCode réessaie tout seul.",
@@ -7459,8 +7459,8 @@
     ["host"],
     ", ouvrez Paramètres > Partage et accès et approuvez cet appareil."
   ],
-  "f3e316ff9ac84c8f": [
-    "Ou exécutez `t3 auth connect-device approve ",
+  "dc0828159a5e548b": [
+    "Ou exécutez `gabcode auth connect-device approve ",
     ["code"],
     "` sur ",
     ["host"],
@@ -7472,10 +7472,10 @@
     ["host"],
     ", puis réessayez."
   ],
-  "f121312ffb55e385": [
+  "ff4c17b9deb68482": [
     "La session de cet appareil sur ",
     ["host"],
-    " a expiré. Réessayez, ou déconnectez-vous de T3 Connect puis reconnectez-vous."
+    " a expiré. Réessayez, ou déconnectez-vous de GabCode Connect puis reconnectez-vous."
   ],
   "296de0abdaad2844": [
     "La session de cet appareil sur ",
@@ -7498,7 +7498,7 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Réessayez. Si l’échec persiste, déconnectez-vous de T3 Connect puis reconnectez-vous.",
+  "33ea162482a79af3": "Réessayez. Si l’échec persiste, déconnectez-vous de GabCode Connect puis reconnectez-vous.",
   "16c7db717f07a9cc": [
     "Vérifiez si un proxy inverse devant ",
     ["host"],
@@ -7511,11 +7511,11 @@
     ["host"],
     ", ou appairez cet appareil à nouveau."
   ],
-  "959db46811a67482": "Vérifiez que cet appareil est connecté au même compte T3 Connect que l’hôte.",
-  "08623649139481e8": [
+  "0a9075342e83fd7a": "Vérifiez que cet appareil est connecté au même compte GabCode Connect que l’hôte.",
+  "a300e25f78c738b4": [
     "Sur ",
     ["host"],
-    ", ouvrez Paramètres > Partage et accès et activez T3 Connect."
+    ", ouvrez Paramètres > Partage et accès et activez GabCode Connect."
   ],
   "c6e309c9417b7443": "Patientez une minute. GabCode réessaie tout seul.",
   "e028b3b17892a8e6": "Patientez quelques minutes. GabCode réessaie tout seul.",
@@ -7534,15 +7534,15 @@
     ["host"],
     " de cet appareil puis ajoutez-le à nouveau."
   ],
-  "a300aff809415eee": "Déconnectez-vous de T3 Connect, puis reconnectez-vous.",
+  "564ce65bba6610a4": "Déconnectez-vous de GabCode Connect, puis reconnectez-vous.",
   "e074b845dd506894": "Vérifiez la connexion Internet de cet appareil.",
-  "886730f4461ac81a": "Un VPN, un pare-feu ou un bloqueur de publicités sur cet appareil peut bloquer T3 Connect.",
+  "22bc3008d49583cf": "Un VPN, un pare-feu ou un bloqueur de publicités sur cet appareil peut bloquer GabCode Connect.",
   "78e71c35396e1200": "Un VPN, un pare-feu ou un filtre DNS sur cet appareil peut bloquer le tunnel.",
   "1a91e028fcc66d25": "Essayez un autre réseau, ou ajoutez une route directe comme une adresse Tailscale.",
-  "cfce15ec99663778": [
+  "eb64094dd24da3c3": [
     "La connexion de cet appareil à ",
     ["host"],
-    " n’accorde pas l’accès requis. Réessayez, ou déconnectez-vous de T3 Connect puis reconnectez-vous."
+    " n’accorde pas l’accès requis. Réessayez, ou déconnectez-vous de GabCode Connect puis reconnectez-vous."
   ],
   "be9c037310085460": [
     "La connexion de cet appareil à ",
@@ -7551,10 +7551,10 @@
     ["host"],
     " qui accorde les permissions nécessaires."
   ],
-  "7857a282917b9297": [
+  "772940939fc8f8ca": [
     "GabCode sur ",
     ["host"],
-    " n’a pas accepté la connexion de cet appareil. Réessayez, ou déconnectez-vous de T3 Connect puis reconnectez-vous."
+    " n’a pas accepté la connexion de cet appareil. Réessayez, ou déconnectez-vous de GabCode Connect puis reconnectez-vous."
   ],
   "a13e24621d73dee1": [
     "La connexion de cet appareil à ",
@@ -7622,14 +7622,14 @@
     ["host"],
     ", une autre machine. Ajoutez-la plutôt comme environnement distinct."
   ],
-  "a00650204a67f954": "Seule une adresse trouvée par T3 Connect peut être associée directement.",
+  "459f842890ac44dc": "Seule une adresse trouvée par GabCode Connect peut être associée directement.",
   "3706b4712aa54731": "Connectez-vous à cet environnement avant de l’associer directement.",
-  "4d46008614db6682": "Connectez-vous à cet environnement via T3 Connect avant de l’associer directement.",
+  "c68184d76cdcb131": "Connectez-vous à cet environnement via GabCode Connect avant de l’associer directement.",
   "01380b8c416ded42": "Mettez à jour GabCode sur cet environnement pour l’associer directement.",
   "2f27f3ecb9bf8c15": ["L’environnement n’a pas pu émettre de code d’association : ", ["cause"]],
   "fdf05ae83a79abfe": "Cet environnement n’est plus enregistré.",
   "515cd49a93147b17": "Cet appareil n’a pas pu signer la demande d’association.",
-  "392aee0f679754d8": "Vous vous êtes déconnecté de T3 Connect pendant l’association.",
+  "727c8b537edbc9af": "Vous vous êtes déconnecté de GabCode Connect pendant l’association.",
   "9e0bfb0117e752dd": "L’URL de l’environnement n’est pas valide.",
   "78b74c9039fcde9a": "Seuls les environnements bearer enregistrés peuvent être modifiés.",
   "3aebd53b885b54da": "Les identifiants bearer enregistrés ne sont pas disponibles.",
@@ -7707,7 +7707,7 @@
   "4f334daae8d6f5fd": "Ce navigateur ne peut pas recevoir le flux WebRTC de l’appareil.",
   "f1b60a28c714227b": "Ce navigateur ne peut pas décoder le flux Android (WebCodecs indisponible).",
   "65dacd78e64ee408": "Ce navigateur ne peut pas décoder le flux de cet appareil (WebCodecs indisponible).",
-  "d3136d981487784d": "Votre DNS ou votre pare-feu bloque peut-être T3 Connect. Essayez un autre réseau, comme un autre Wi-Fi ou les données mobiles.",
+  "fb00c90b96003db9": "Votre DNS ou votre pare-feu bloque peut-être GabCode Connect. Essayez un autre réseau, comme un autre Wi-Fi ou les données mobiles.",
   "6fe2a1d2cdd2b639": "Il est peut-être surchargé, en veille ou hors réseau.",
   "94bf1f38fc8b649e": [["host"], " n’a pas confirmé le message dans les 60 secondes."],
   "43f8b64a91308514": "URL Git",
@@ -7746,9 +7746,9 @@
     ["reason"],
     ")."
   ],
-  "f1d9007e232392b0": "Le relais n’a aucune association active pour cet environnement. S’il a été désinscrit de T3 Connect, associez-le à nouveau sur cette machine.",
-  "8589743dd6d95593": "Le tunnel T3 Connect de l’environnement est encore en cours de configuration.",
-  "7ce2293d65777d54": "Cet environnement est associé uniquement pour publier l’activité des agents ; il ne peut donc pas accepter de connexions. Sur cet ordinateur, ouvrez Paramètres > Partage et accès et activez T3 Connect.",
+  "047fbdafdbe1ec51": "Le relais n’a aucune association active pour cet environnement. S’il a été désinscrit de GabCode Connect, associez-le à nouveau sur cette machine.",
+  "a2fc2f76bb4ff571": "Le tunnel GabCode Connect de l’environnement est encore en cours de configuration.",
+  "6b3a7c8f9baee3f1": "Cet environnement est associé uniquement pour publier l’activité des agents ; il ne peut donc pas accepter de connexions. Sur cet ordinateur, ouvrez Paramètres > Partage et accès et activez GabCode Connect.",
   "0185144978496216": [
     "Le relais a rejeté la demande de connexion à l’environnement (",
     ["reason"],
@@ -7774,10 +7774,10 @@
     ["reason"],
     ")."
   ],
-  "9d908d3bc33e3492": [
+  "5cc574345ed372e2": [
     "Le relais a refusé l’association : ce compte a déjà atteint son maximum de ",
     ["maxTunnels"],
-    " tunnels gérés. Dissociez un environnement, ou associez un compte T3 Chat payant dans les paramètres de votre compte T3 Connect sur le web ou sur desktop. Pro relève la limite par défaut à ",
+    " tunnels gérés. Dissociez un environnement, ou associez un compte T3 Chat payant dans les paramètres de votre compte GabCode Connect sur le web ou sur desktop. Pro relève la limite par défaut à ",
     ["pro"],
     " et Premier à ",
     ["premier"],
@@ -7803,7 +7803,7 @@
   "95690dfe04bff138": ["Le relais a rencontré une erreur interne (", ["reason"], ")."],
   "451052f59781a678": "Le relais a expiré avant de terminer la requête (HTTP 504). Réessayez dans quelques minutes. Si l’échec persiste, copiez l’ID de trace lorsque vous le signalez.",
   "cd1b7f7fe4209f60": ["Le relais a renvoyé un HTTP ", ["status"], " inattendu."],
-  "940b60f0c025aff6": "Hors ligne depuis un moment, son tunnel T3 Connect a donc été supprimé. Lancez GabCode sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter.",
+  "9246d75f1bafbe76": "Hors ligne depuis un moment, son tunnel GabCode Connect a donc été supprimé. Lancez GabCode sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter.",
   "2047a3b7ca77f365": "Impossible de charger la clé de preuve DPoP du relais.",
   "9516251633488486": "Délai dépassé pour l’échange du jeton d’accès DPoP du relais.",
   "1860144bdea16f13": "Délai dépassé pour la liste des environnements du relais.",
@@ -7863,15 +7863,15 @@
   "732a89aba392f0e2": "Le relais a accordé des portées inattendues au jeton d’accès DPoP.",
   "5f452876d6f22e93": "Impossible de créer la preuve DPoP du jeton du relais.",
   "5ccb5d6ac62fb4c4": "Impossible de créer la preuve DPoP de la requête au relais.",
-  "6901989f53524711": "Impossible d’obtenir le jeton de session T3 Connect.",
-  "33a1468c910c1c59": "Délai dépassé pour l’obtention du jeton de session T3 Connect.",
-  "8d8c6560ae7c6983": "Le jeton de session T3 Connect n’est pas disponible.",
-  "5dcd1920bf4390e5": "Connectez-vous à T3 Connect avant de désinscrire un environnement.",
-  "90eecee7de5a621f": "Connectez-vous à T3 Connect avant d’associer T3 Chat.",
-  "165d0f587b040a74": "Connectez-vous à T3 Connect avant de dissocier T3 Chat.",
-  "92ec6fee3f2afee1": "Connectez-vous à T3 Connect avant d'ajouter ou de refuser une machine.",
-  "4ab74e5b04bcbbdb": "Connectez-vous à T3 Connect avant de charger les données du relais.",
-  "f50c2c167df8c59e": "Impossible de charger les données T3 Connect.",
+  "1a102fbfe23e5d59": "Impossible d’obtenir le jeton de session GabCode Connect.",
+  "9f36e564660168a4": "Délai dépassé pour l’obtention du jeton de session GabCode Connect.",
+  "143bc41d4aa4adff": "Le jeton de session GabCode Connect n’est pas disponible.",
+  "ef0f4008fb77d73d": "Connectez-vous à GabCode Connect avant de désinscrire un environnement.",
+  "044386d3bbbb7811": "Connectez-vous à GabCode Connect avant d’associer T3 Chat.",
+  "c5e96ca322d32c5e": "Connectez-vous à GabCode Connect avant de dissocier T3 Chat.",
+  "298f8f10d02d9388": "Connectez-vous à GabCode Connect avant d'ajouter ou de refuser une machine.",
+  "c6d37e127c4d3181": "Connectez-vous à GabCode Connect avant de charger les données du relais.",
+  "44988e31bad50705": "Impossible de charger les données GabCode Connect.",
   "3d04fa76db44a4c8": ["Cette connexion nécessite ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " n’est pas connecté."],
   "0521142bfed308ba": [
@@ -7926,7 +7926,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["« ", ["name"], " » dépasse la limite de ", ["size"], " par pièce jointe."],
-  "7a852a806bf97a90": "Impossible de joindre cet environnement via T3 Connect avec ce compte.",
+  "c8180210b526df81": "Impossible de joindre cet environnement via GabCode Connect avec ce compte.",
   "2cab5cc58b8bf952": "Les versions des outils d’appareil n’ont pas été vérifiées.",
   "faf9a54c3da0cfa0": "Hub d’appareils",
   "dd60f32ec278b01d": "Outils de l’agent",
@@ -7945,7 +7945,7 @@
   "805d4132c9755233": "Les versions n’ont pas été vérifiées. Reconnectez l’hôte et vérifiez les versions.",
   "ee8f10f9673d9aa2": "Mise à jour en attente. Les outils requis s’installeront automatiquement à leur prochaine utilisation. L’hôte doit avoir accès au réseau ; une installation plus ancienne n’est pas utilisée en secours.",
   "97ecf466ac79272d": "Les outils requis s’installent automatiquement quand ils sont nécessaires. Vérifier les versions n’installe ni ne lance rien.",
-  "6f99299bcc321604": "Le serveur T3 de cet environnement choisit les versions des outils d’appareil pour lui-même et ses hôtes SSH. Mettez à jour ce serveur pour recevoir des versions plus récentes ; mettre à jour uniquement votre navigateur ou l’app mobile ne met pas à jour un serveur distant.",
+  "cc3a0e340030b630": "Le serveur GabCode de cet environnement choisit les versions des outils d’appareil pour lui-même et ses hôtes SSH. Mettez à jour ce serveur pour recevoir des versions plus récentes ; mettre à jour uniquement votre navigateur ou l’app mobile ne met pas à jour un serveur distant.",
   "eb6ece736b73c30b": "Aucun signataire DPoP n’est disponible pour autoriser la requête vers l’environnement.",
   "1cc3606699b32265": "Impossible de créer la preuve d’autorisation de la requête vers l’environnement.",
   "b99d23b1147d1483": "Aucun service d’autorisation du relais n’est disponible pour la requête vers l’environnement.",
@@ -8213,20 +8213,20 @@
   "bc5b3e98befaf0e5": ["L’environnement ", ["environmentId"], " est hors ligne."],
   "a73d2c3ed489108b": ["L’environnement ", ["environmentId"], " est bloqué."],
   "c1600e511e771dce": ["L’environnement ", ["environmentId"], " n’est pas connecté."],
-  "90164b8a5bf68c9f": [
-    "Impossible de confirmer que le serveur a redémarré sur t3@",
+  "2255eb8eb38e6042": [
+    "Impossible de confirmer que le serveur a redémarré sur gabcode@",
     ["version"],
     ". Reconnectez-vous pour vérifier le résultat de la mise à jour."
   ],
-  "0c081aa150cccda2": [
-    "La mise à jour t3@",
+  "42bbaa05d92264fe": [
+    "La mise à jour gabcode@",
     ["version"],
     " s’est arrêtée avant que le serveur n’accepte le redémarrage."
   ],
   "a21dc78925a16ea3": "L’app de bureau a repris sans installer la mise à jour préparée.",
-  "a39fc2719a7760d6": ["La mise à jour t3@", ["version"], " a été validée."],
-  "94a4108f41bb9fa7": ["La mise à jour t3@", ["version"], " a été annulée."],
-  "b0e78051d0f50f7d": ["La mise à jour t3@", ["version"], " a échoué."],
+  "538ebdf37018b6fe": ["La mise à jour gabcode@", ["version"], " a été validée."],
+  "2ab958e315bea48d": ["La mise à jour gabcode@", ["version"], " a été annulée."],
+  "db8c746288d4df8c": ["La mise à jour gabcode@", ["version"], " a échoué."],
   "271334d88b8554f9": "Échec de la mise à jour du serveur.",
   "65a0c52354e19a48": [
     "Cette version ",
@@ -9170,87 +9170,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "8a23d7bf4515d042": [
     [
       "status",
       "select",
       {
-        "completed": "Fils T3 créés",
-        "declined": "Refus de créer des fils T3",
-        "failed": "Impossible de créer des fils T3",
-        "inProgress": "Création de fils T3",
-        "other": "Création de fils T3",
-        "stopped": "Arrêt de la création de fils T3"
+        "completed": "Fils GabCode créés",
+        "declined": "Refus de créer des fils GabCode",
+        "failed": "Impossible de créer des fils GabCode",
+        "inProgress": "Création de fils GabCode",
+        "other": "Création de fils GabCode",
+        "stopped": "Arrêt de la création de fils GabCode"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "6a744ab3dbdecded": [
     [
       "status",
       "select",
       {
-        "completed": "Fil T3 démarré",
-        "declined": "Refus de démarrer un fil T3",
-        "failed": "Impossible de démarrer un fil T3",
-        "inProgress": "Démarrage d’un fil T3",
-        "other": "Démarrage d’un fil T3",
-        "stopped": "Arrêt du démarrage d’un fil T3"
+        "completed": "Fil GabCode démarré",
+        "declined": "Refus de démarrer un fil GabCode",
+        "failed": "Impossible de démarrer un fil GabCode",
+        "inProgress": "Démarrage d’un fil GabCode",
+        "other": "Démarrage d’un fil GabCode",
+        "stopped": "Arrêt du démarrage d’un fil GabCode"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "691070a9c75bfaac": [
     [
       "status",
       "select",
       {
-        "completed": "Fils T3 listés",
-        "declined": "Refus de lister les fils T3",
-        "failed": "Impossible de lister les fils T3",
-        "inProgress": "Liste des fils T3",
-        "other": "Liste des fils T3",
-        "stopped": "Arrêt de la liste des fils T3"
+        "completed": "Fils GabCode listés",
+        "declined": "Refus de lister les fils GabCode",
+        "failed": "Impossible de lister les fils GabCode",
+        "inProgress": "Liste des fils GabCode",
+        "other": "Liste des fils GabCode",
+        "stopped": "Arrêt de la liste des fils GabCode"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "81249f5ff1f729ad": [
     [
       "status",
       "select",
       {
-        "completed": "Fil T3 lu",
-        "declined": "Refus de lire un fil T3",
-        "failed": "Impossible de lire un fil T3",
-        "inProgress": "Lecture d’un fil T3",
-        "other": "Lecture d’un fil T3",
-        "stopped": "Arrêt de la lecture d’un fil T3"
+        "completed": "Fil GabCode lu",
+        "declined": "Refus de lire un fil GabCode",
+        "failed": "Impossible de lire un fil GabCode",
+        "inProgress": "Lecture d’un fil GabCode",
+        "other": "Lecture d’un fil GabCode",
+        "stopped": "Arrêt de la lecture d’un fil GabCode"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "b824c6b8dc77d504": [
     [
       "status",
       "select",
       {
-        "completed": "Envoyé vers un fil T3",
-        "declined": "Refus d’envoyer vers un fil T3",
-        "failed": "Impossible d’envoyer vers un fil T3",
-        "inProgress": "Envoi vers un fil T3",
-        "other": "Envoi vers un fil T3",
-        "stopped": "Arrêt de l’envoi vers un fil T3"
+        "completed": "Envoyé vers un fil GabCode",
+        "declined": "Refus d’envoyer vers un fil GabCode",
+        "failed": "Impossible d’envoyer vers un fil GabCode",
+        "inProgress": "Envoi vers un fil GabCode",
+        "other": "Envoi vers un fil GabCode",
+        "stopped": "Arrêt de l’envoi vers un fil GabCode"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "811d06c8550658b4": [
     [
       "status",
       "select",
       {
-        "completed": "Fil T3 attendu",
-        "declined": "Refus d’attendre un fil T3",
-        "failed": "Impossible d’attendre un fil T3",
-        "inProgress": "Attente d’un fil T3",
-        "other": "Attente d’un fil T3",
-        "stopped": "Arrêt de l’attente d’un fil T3"
+        "completed": "Fil GabCode attendu",
+        "declined": "Refus d’attendre un fil GabCode",
+        "failed": "Impossible d’attendre un fil GabCode",
+        "inProgress": "Attente d’un fil GabCode",
+        "other": "Attente d’un fil GabCode",
+        "stopped": "Arrêt de l’attente d’un fil GabCode"
       }
     ]
   ],
@@ -9282,17 +9282,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "3d3debfd2d552382": [
     [
       "status",
       "select",
       {
-        "completed": "Interruption d’un fil T3 demandée",
-        "declined": "Refus d’interrompre un fil T3",
-        "failed": "Impossible d’interrompre un fil T3",
-        "inProgress": "Interruption d’un fil T3",
-        "other": "Interruption d’un fil T3",
-        "stopped": "Arrêt de l’interruption d’un fil T3"
+        "completed": "Interruption d’un fil GabCode demandée",
+        "declined": "Refus d’interrompre un fil GabCode",
+        "failed": "Impossible d’interrompre un fil GabCode",
+        "inProgress": "Interruption d’un fil GabCode",
+        "other": "Interruption d’un fil GabCode",
+        "stopped": "Arrêt de l’interruption d’un fil GabCode"
       }
     ]
   ],
@@ -9940,17 +9940,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "8fe0ecdf61934d8f": [
     [
       "status",
       "select",
       {
-        "completed": "Métadonnées du fil T3 mises à jour",
-        "declined": "Refus de mettre à jour les métadonnées d’un fil T3",
-        "failed": "Impossible de mettre à jour les métadonnées d’un fil T3",
-        "inProgress": "Mise à jour des métadonnées d’un fil T3",
-        "other": "Mise à jour des métadonnées d’un fil T3",
-        "stopped": "Arrêt de la mise à jour des métadonnées d’un fil T3"
+        "completed": "Métadonnées du fil GabCode mises à jour",
+        "declined": "Refus de mettre à jour les métadonnées d’un fil GabCode",
+        "failed": "Impossible de mettre à jour les métadonnées d’un fil GabCode",
+        "inProgress": "Mise à jour des métadonnées d’un fil GabCode",
+        "other": "Mise à jour des métadonnées d’un fil GabCode",
+        "stopped": "Arrêt de la mise à jour des métadonnées d’un fil GabCode"
       }
     ]
   ],
@@ -10395,9 +10395,9 @@
   "db5c97ba37b447fc": "Voir le relais",
   "ab1791be94df42b5": "Inspecter la connectivité du relais géré.",
   "c4753af3e09f2b90": "Gérer le relais",
-  "33b60e0f1fb5dd0a": "Modifier les préférences du relais ou dissocier T3 Connect.",
+  "79a54223721f2c22": "Modifier les préférences du relais ou dissocier GabCode Connect.",
   "131302c65dab486f": "Configurer le relais (admin)",
-  "e1b7c11173f4c01a": "Configurer ou remplacer T3 Connect, y compris son émetteur de confiance d’identifiants d’appairage.",
+  "9e2370385276a56d": "Configurer ou remplacer GabCode Connect, y compris son émetteur de confiance d’identifiants d’appairage.",
   "b71c623f6b725126": "Connectez-vous à cet environnement pour voir les autorisations de cette session.",
   "e15223b5e89cdd51": "Cet environnement n’a pas accepté votre session. Reconnectez-vous pour réessayer.",
   "599f8a0035749616": "Impossible de vérifier vos autorisations. Nouvelle tentative automatique.",
@@ -10431,10 +10431,10 @@
   "144baf682119b751": "Ce lien désigne une pull request que GabCode ne peut pas lire.",
   "7e2a2a42f64ae9aa": "Ce lien ne contient aucun prompt.",
   "8f4a7e60cd6f0a8b": "Ce lien désigne un dépôt que GabCode ne peut pas lire.",
-  "f6dd82054d2c8b75": [
+  "26ee0089429e6824": [
     "Une fois l’enregistrement arrêté, ",
     ["environment"],
-    " l’envoie à OpenRouter. OpenRouter choisit qui exécute votre modèle. T3 demande une conservation nulle des données ; votre compte OpenRouter peut autoriser une conservation à des fins de sécurité."
+    " l’envoie à OpenRouter. OpenRouter choisit qui exécute votre modèle. GabCode demande une conservation nulle des données ; votre compte OpenRouter peut autoriser une conservation à des fins de sécurité."
   ],
   "3dddfb8a85fbfab9": [
     "Une fois l’enregistrement arrêté, ",
@@ -10479,15 +10479,15 @@
   "40c8e225eed10ca7": "Mettre à jour une tâche planifiée",
   "0e50139ae52e8574": "Supprimer une tâche planifiée",
   "426e688beafeafb5": "Demander un secret",
-  "65c6ae1b8c479bd9": "Créer des fils T3",
-  "0bf893cf81f4d690": "Démarrer un fil T3",
-  "991645bf3b64de7e": "Lister les fils T3",
-  "fd3ad10da61be23e": "Lire un fil T3",
-  "a4ec28193a956093": "Envoyer vers un fil T3",
-  "aff5dac41c1f2c66": "Attendre un fil T3",
+  "6e6459f302a992b6": "Créer des fils GabCode",
+  "091fe4223ed9a787": "Démarrer un fil GabCode",
+  "aec3e6b807449955": "Lister les fils GabCode",
+  "966cf78cfd85c68f": "Lire un fil GabCode",
+  "b5bb31ad5a8c93b3": "Envoyer vers un fil GabCode",
+  "54cc02602af757d8": "Attendre un fil GabCode",
   "6c0f36e93d8e8707": "Arrêter un workflow",
   "ad9eee7524568002": "Mettre à jour les attentes en arrière-plan",
-  "19b48fcc52328f1a": "Interrompre un fil T3",
+  "225fe1af7f8f2d90": "Interrompre un fil GabCode",
   "c2df5bdda884d8bc": "Transférer le fil vers un worktree git",
   "d27ed5407327d529": "Récupérer le statut du worktree du fil",
   "fc504215ae399b8d": "Récupérer le statut du navigateur d’aperçu",
@@ -10534,7 +10534,7 @@
   "b8f026420851a65e": "Rechercher dans le contenu des fils",
   "5f92fd5ae0997594": "Lire les transferts de fil",
   "51dba0dc3fafe4af": "Organiser un fil",
-  "aabc7679b1936396": "Mettre à jour les métadonnées d’un fil T3",
+  "f2ea546bd589d627": "Mettre à jour les métadonnées d’un fil GabCode",
   "bfe15d7f26aa7012": "Lister les branches de l’espace de travail",
   "509b376752a0aaac": "Lister les onglets d’aperçu",
   "289a225a6b746ff3": "Fermer un onglet d’aperçu",
@@ -11427,10 +11427,10 @@
   "ce40c21be0818962": "Copie l’ID de trace",
   "c084c4ddc415080e": ["Copier l’ID de trace ", ["traceId"]],
   "5cfe84c84ebab779": ["Se connecter à ", ["environment"]],
-  "063bcb497a48e505": [
+  "f04102dc0740356c": [
     "Créez un code d’appairage sur ",
     ["environment"],
-    ", dans ses Paramètres → Partage et accès ou avec `t3 auth pairing create`, puis saisissez-le ici."
+    ", dans ses Paramètres → Partage et accès ou avec `gabcode auth pairing create`, puis saisissez-le ici."
   ],
   "5aecefdf7630f733": "Touchez pour scanner",
   "230a7de3117292db": "Ou utilisez le relais géré",
@@ -12252,7 +12252,7 @@
   "7b7075fbefa09a51": ["Supprimer la route ", ["route"]],
   "8b2c656056276495": "Trouvée automatiquement",
   "e5b172ccc7d67441": "Associé directement",
-  "58e50732a57c3e94": "Supprimé lorsque vous vous déconnectez de T3 Connect ou changez de compte.",
+  "0d2b3a059d9fdca3": "Supprimé lorsque vous vous déconnectez de GabCode Connect ou changez de compte.",
   "3d4be11b053efa4a": ["Route ", ["position"], " sur ", ["count"]],
   "ebecc712208e02ad": [["address"], " · trouvée automatiquement"],
   "5a6ecd53c23f1ef1": [["address"], " · associé directement"],
@@ -12612,7 +12612,7 @@
   "c8c52fccfab3ed12": "Jours d’inactivité",
   "bd1801b4c1402c9f": "Les valeurs par défaut de clôture automatique diffèrent",
   "a39859173ceced06": "Regroupe les fils en cours et en surveillance dans une section En cours. Ils reviennent en haut de la liste quand ils ont besoin de vous. Tant que l’option est activée, les fils actifs sont triés par date et ne peuvent pas être déplacés.",
-  "3a260203f2c67208": "Les rapports sont envoyés à l'équipe T3. Un rapport demandé vous est d'abord présenté dans une carte, avec un résumé des derniers tours. Activez « Inclure la conversation » dans cette carte pour ajouter les messages des tours concernés par le rapport.",
+  "41d53ea45d6e2ff0": "Les rapports sont envoyés à l'équipe GabCode. Un rapport demandé vous est d'abord présenté dans une carte, avec un résumé des derniers tours. Activez « Inclure la conversation » dans cette carte pour ajouter les messages des tours concernés par le rapport.",
   "dd96626316161779": ["Télécharger ", ["model"], " ?"],
   "99efdf5c165f63db": [
     ["environment"],
@@ -12779,7 +12779,7 @@
   ],
   "cd33167e7c49cac0": "Cette action nécessite un fil enregistré.",
   "bd011a70a5d3a000": "Pull impossible",
-  "4e0710d19dfc2e7e": "Envoyer ce rapport à l'équipe T3 ?",
+  "49d5d4a5fc5a9a8a": "Envoyer ce rapport à l'équipe GabCode ?",
   "bddfc683c21e1362": "Voici tout ce qui quitte votre machine. Rien n'est envoyé tant que vous n'appuyez pas sur Envoyer.",
   "bf19826f81484328": "Inclure la conversation",
   "ddb7e6f8ce99e657": "Seule une personne autorisée à exécuter des agents sur cette machine peut l'envoyer ou le refuser.",

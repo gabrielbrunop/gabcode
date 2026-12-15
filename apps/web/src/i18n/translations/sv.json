@@ -34,7 +34,7 @@
     ["organization"],
     " tillåter inte anslutning från andra enheter."
   ],
-  "9f63780fba436eaf": ["Policyn för ", ["organization"], " tillåter inte T3 Connect."],
+  "b646df7629b58820": ["Policyn för ", ["organization"], " tillåter inte GabCode Connect."],
   "ce3cd163937e0408": ["Policyn för ", ["organization"], " tillåter inte webhook-uppgifter."],
   "dd55ffa14363ed2b": [
     "Policyn för ",
@@ -2600,9 +2600,9 @@
   "b069ded57ef01684": "Granska introduktionstexterna",
   "01f591cca48d38b4": "Uppgradera redigeraren till nya API:et",
   "10205cfa484b5416": "Ta reda på varför sidofältet hoppar när fönstret ändrar storlek i delad vy",
-  "b4dc01021faf4127": "Länka den här miljön till T3 Connect för en publik URL.",
-  "c197c95f5ed66584": "Bara den här datorn kan anropa den här adressen. Länka T3 Connect för en publik URL.",
-  "656bc2938fa43ab7": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy. Länka T3 Connect för en publik URL.",
+  "0aa6e78bce487e36": "Länka den här miljön till GabCode Connect för en publik URL.",
+  "22832657c69b22cb": "Bara den här datorn kan anropa den här adressen. Länka GabCode Connect för en publik URL.",
+  "b42bce96e821b4c8": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy. Länka GabCode Connect för en publik URL.",
   "50bf2c8a1914d74d": "Inte längre registrerat på den här servern",
   "ff740b9a85183f7a": "Körs som en del av andra arbetsflöden",
   "3a22d6e521b377c5": "Startas manuellt",
@@ -2640,7 +2640,7 @@
   ],
   "f2364cf2e915fb11": "Kunde inte skapa auktoriseringsbeviset för websocket.",
   "fa218ed09d743bea": "Din molninloggning har ändrats. Logga in igen för att auktorisera miljön.",
-  "b333695edbedd54d": "Väntar på att inloggningen till T3 Connect ska laddas.",
+  "0458ed57e03113e5": "Väntar på att inloggningen till GabCode Connect ska laddas.",
   "84d2e00915e85ac4": "Kunde inte skapa miljöns auktoriseringsbevis.",
   "bb92b468263bf828": "Kunde inte läsa in miljöns auktoriseringsnyckel.",
   "10a08bee0ec77b65": "Tidsgränsen nåddes när miljöns autentiseringsuppgift skulle förnyas.",
@@ -2655,19 +2655,19 @@
     " för att ansluta."
   ],
   "061db4286660c980": "Den här enheten är offline",
-  "7ada273df5553bca": "Den här enheten läser fortfarande in sin T3 Connect-inloggning",
+  "c51c204dfdea0357": "Den här enheten läser fortfarande in sin GabCode Connect-inloggning",
   "bc1e9f13486ec3a5": [["host"], " väntar på att någon ska godkänna den här enheten"],
   "19ceadd082c49263": [["host"], " kör en äldre GabCode"],
   "1264a8595d7f54c0": "Den här enhetens klocka går fel",
   "4b3c32488aeb6888": ["Den här enhetens session på ", ["host"], " har gått ut"],
   "4f999b756625e3c9": ["Den här enhetens åtkomst till ", ["host"], " har återkallats"],
   "4ddf03f85c226f6b": ["GabCode på ", ["host"], " tog inte emot den här enhetens inloggning"],
-  "96b19540d3b0d48b": "T3 Connect avvisade den här enhetens inloggningsbevis",
+  "f2b7fcef19530757": "GabCode Connect avvisade den här enhetens inloggningsbevis",
   "380cb5d4347bdc0b": ["GabCode på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
-  "7f1fbbeca06af652": [["host"], " är inte länkad till ditt T3 Connect-konto"],
-  "a74cb03733de05dd": "T3 Connect returnerade ett fel",
+  "eb8f8837c5c719cb": [["host"], " är inte länkad till ditt GabCode Connect-konto"],
+  "4667a4c702edbab1": "GabCode Connect returnerade ett fel",
   "9cb566bb725d2984": ["Tunneln för ", ["host"], " håller fortfarande på att konfigureras"],
-  "57dea97fc7fb406f": ["T3 Connect är inte aktiverat för ", ["host"]],
+  "d2a8c37e6ca7ea31": ["GabCode Connect är inte aktiverat för ", ["host"]],
   "ec84381209552a7a": ["Tunneln för ", ["host"], " är offline"],
   "8121fe67fbce0da6": ["Tunneln fungerar, men GabCode på ", ["host"], " svarade inte"],
   "5f956fe9525b7422": ["GabCode på ", ["host"], " skickade ett oväntat svar"],
@@ -2676,17 +2676,17 @@
   "89afd6fd3f7e1da0": ["Tunneln för ", ["host"], " nekade anslutningen"],
   "b55a208cde6310e5": [["host"], " svarade inte i tid"],
   "0e7c41f9168ff3d4": "Den här enheten kunde inte förbereda anslutningen",
-  "232d79ff914c910d": "T3 Connect godtog inte den här enhetens inloggning",
-  "c987a6d0235cc6c4": "Den här enheten når inte T3 Connect",
+  "77d6ddb3e6d431d9": "GabCode Connect godtog inte den här enhetens inloggning",
+  "d1e53a5362810d8b": "Den här enheten når inte GabCode Connect",
   "8f820ec6dbabefd2": ["Den här enheten når inte tunneln för ", ["host"]],
-  "5ec39810fe974f5c": ["T3 Connect kunde inte nå tunneln för ", ["host"]],
+  "505736e442ebde90": ["GabCode Connect kunde inte nå tunneln för ", ["host"]],
   "99764ff16fb386f2": ["Den här enheten har inte behörighet att komma åt ", ["host"]],
   "9d3e6f935a13520f": ["GabCode på ", ["host"], " godtog inte den här enheten"],
   "8c05e6f7aabcd519": ["GabCode på ", ["host"], " svarade inte"],
-  "bb54c41bcdcd711b": [
+  "15cce145f3e46576": [
     "Öppna Inställningar > Delning och åtkomst på ",
     ["host"],
-    " eller kör `t3 connect status`."
+    " eller kör `gabcode connect status`."
   ],
   "bac48a0ec5576873": "Anslut den här enheten till internet. GabCode återansluter av sig själv.",
   "3362c6311241f088": "Vänta en stund. GabCode försöker igen av sig själv.",
@@ -2703,8 +2703,8 @@
     ["host"],
     " och godkänn den här enheten."
   ],
-  "f3e316ff9ac84c8f": [
-    "Eller kör `t3 auth connect-device approve ",
+  "dc0828159a5e548b": [
+    "Eller kör `gabcode auth connect-device approve ",
     ["code"],
     "` på ",
     ["host"],
@@ -2716,10 +2716,10 @@
     ["host"],
     " och försök sedan igen."
   ],
-  "f121312ffb55e385": [
+  "ff4c17b9deb68482": [
     "Den här enhetens session på ",
     ["host"],
-    " har gått ut. Försök igen, eller logga ut från T3 Connect och logga in igen."
+    " har gått ut. Försök igen, eller logga ut från GabCode Connect och logga in igen."
   ],
   "296de0abdaad2844": [
     "Den här enhetens session på ",
@@ -2742,7 +2742,7 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Försök igen. Om det fortsätter att misslyckas, logga ut från T3 Connect och logga in igen.",
+  "33ea162482a79af3": "Försök igen. Om det fortsätter att misslyckas, logga ut från GabCode Connect och logga in igen.",
   "16c7db717f07a9cc": [
     "Kontrollera om en omvänd proxy framför ",
     ["host"],
@@ -2755,11 +2755,11 @@
     ["host"],
     ", eller parkoppla den här enheten igen."
   ],
-  "959db46811a67482": "Kontrollera att den här enheten är inloggad på samma T3 Connect-konto som värden.",
-  "08623649139481e8": [
+  "0a9075342e83fd7a": "Kontrollera att den här enheten är inloggad på samma GabCode Connect-konto som värden.",
+  "a300e25f78c738b4": [
     "Öppna Inställningar > Delning och åtkomst på ",
     ["host"],
-    " och aktivera T3 Connect."
+    " och aktivera GabCode Connect."
   ],
   "c6e309c9417b7443": "Vänta en minut. GabCode försöker igen av sig själv.",
   "e028b3b17892a8e6": "Vänta några minuter. GabCode försöker igen av sig själv.",
@@ -2778,15 +2778,15 @@
     ["host"],
     " från den här enheten och lägg till den igen."
   ],
-  "a300aff809415eee": "Logga ut från T3 Connect och logga in igen.",
+  "564ce65bba6610a4": "Logga ut från GabCode Connect och logga in igen.",
   "e074b845dd506894": "Kontrollera den här enhetens internetanslutning.",
-  "886730f4461ac81a": "Ett VPN, en brandvägg eller en annonsblockerare på den här enheten kan blockera T3 Connect.",
+  "22bc3008d49583cf": "Ett VPN, en brandvägg eller en annonsblockerare på den här enheten kan blockera GabCode Connect.",
   "78e71c35396e1200": "Ett VPN, en brandvägg eller ett DNS-filter på den här enheten kan blockera tunneln.",
   "1a91e028fcc66d25": "Prova ett annat nätverk eller lägg till en direkt rutt, till exempel en Tailscale-adress.",
-  "cfce15ec99663778": [
+  "eb64094dd24da3c3": [
     "Den här enhetens inloggning till ",
     ["host"],
-    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från T3 Connect och logga in igen."
+    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från GabCode Connect och logga in igen."
   ],
   "be9c037310085460": [
     "Den här enhetens inloggning till ",
@@ -2795,10 +2795,10 @@
     ["host"],
     " som ger de behörigheter som behövs."
   ],
-  "7857a282917b9297": [
+  "772940939fc8f8ca": [
     "GabCode på ",
     ["host"],
-    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från T3 Connect och logga in igen."
+    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från GabCode Connect och logga in igen."
   ],
   "a13e24621d73dee1": [
     "Den här enhetens inloggning till ",
@@ -2867,14 +2867,14 @@
     ["host"],
     ", en annan dator. Lägg till den som en egen miljö i stället."
   ],
-  "a00650204a67f954": "Bara en adress som T3 Connect hittat kan parkopplas direkt.",
+  "459f842890ac44dc": "Bara en adress som GabCode Connect hittat kan parkopplas direkt.",
   "3706b4712aa54731": "Anslut till den här miljön innan du parkopplar direkt.",
-  "4d46008614db6682": "Anslut till den här miljön via T3 Connect innan du parkopplar direkt.",
+  "c68184d76cdcb131": "Anslut till den här miljön via GabCode Connect innan du parkopplar direkt.",
   "01380b8c416ded42": "Uppdatera GabCode i den här miljön för att parkoppla direkt.",
   "2f27f3ecb9bf8c15": ["Miljön kunde inte utfärda en parkopplingskod: ", ["cause"]],
   "fdf05ae83a79abfe": "Den här miljön är inte längre sparad.",
   "515cd49a93147b17": "Den här enheten kunde inte signera parkopplingsbegäran.",
-  "392aee0f679754d8": "Du loggade ut från T3 Connect under parkopplingen.",
+  "727c8b537edbc9af": "Du loggade ut från GabCode Connect under parkopplingen.",
   "9e0bfb0117e752dd": "Miljöns URL är ogiltig.",
   "78b74c9039fcde9a": "Bara sparade bearer-miljöer kan redigeras.",
   "3aebd53b885b54da": "Den sparade bearer-uppgiften är inte tillgänglig.",
@@ -2942,7 +2942,7 @@
   "4f334daae8d6f5fd": "Den här webbläsaren kan inte ta emot enhetens WebRTC-ström.",
   "f1b60a28c714227b": "Den här webbläsaren kan inte avkoda Android-strömmen (WebCodecs är inte tillgängligt).",
   "65dacd78e64ee408": "Den här webbläsaren kan inte avkoda enhetens ström (WebCodecs är inte tillgängligt).",
-  "d3136d981487784d": "Din DNS eller brandvägg kanske blockerar T3 Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
+  "fb00c90b96003db9": "Din DNS eller brandvägg kanske blockerar GabCode Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
   "6fe2a1d2cdd2b639": "Den kan vara överbelastad, i viloläge eller utanför nätverket.",
   "94bf1f38fc8b649e": [["host"], " bekräftade inte meddelandet inom 60 sekunder."],
   "43f8b64a91308514": "Git-URL",
@@ -2979,9 +2979,9 @@
   "c0f95819f7b40c4a": "Reläet avvisade den autentiserade begäran.",
   "d97bd3895f42af39": "Reläet avvisade ett utgånget bevis för miljölänken.",
   "ef1c3cc4ca798ef0": ["Reläet avvisade beviset för miljölänken (", ["reason"], ")."],
-  "f1d9007e232392b0": "Reläet har ingen aktiv länk för den här miljön. Om den avregistrerades från T3 Connect, länka den igen på den datorn.",
-  "8589743dd6d95593": "Miljöns T3 Connect-tunnel håller fortfarande på att konfigureras.",
-  "7ce2293d65777d54": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera T3 Connect.",
+  "047fbdafdbe1ec51": "Reläet har ingen aktiv länk för den här miljön. Om den avregistrerades från GabCode Connect, länka den igen på den datorn.",
+  "a2fc2f76bb4ff571": "Miljöns GabCode Connect-tunnel håller fortfarande på att konfigureras.",
+  "6b3a7c8f9baee3f1": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera GabCode Connect.",
   "0185144978496216": ["Reläet avvisade miljöns anslutningsbegäran (", ["reason"], ")."],
   "7862e9408c2e2094": "Reläet avvisade miljöns anslutningsbegäran.",
   "a7ae4d73f8f95762": ["Reläet kunde inte nå miljöns slutpunkt (", ["reason"], ")."],
@@ -2995,10 +2995,10 @@
     "."
   ],
   "0eb6b4d6d8d550e8": ["Reläet kan inte etablera den hanterade slutpunkten (", ["reason"], ")."],
-  "9d908d3bc33e3492": [
+  "5cc574345ed372e2": [
     "Reläet nekade länken: kontot har redan sitt maximala antal på ",
     ["maxTunnels"],
-    " hanterade tunnlar. Ta bort länken till en miljö, eller länka ett betalt T3 Chat-konto i kontoinställningarna för T3 Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
+    " hanterade tunnlar. Ta bort länken till en miljö, eller länka ett betalt T3 Chat-konto i kontoinställningarna för GabCode Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
     ["pro"],
     " och Premier till ",
     ["premier"],
@@ -3024,7 +3024,7 @@
   "95690dfe04bff138": ["Reläet råkade ut för ett internt fel (", ["reason"], ")."],
   "451052f59781a678": "Reläet fick timeout innan begäran var klar (HTTP 504). Försök igen om några minuter. Om det fortsätter att misslyckas, kopiera spårnings-ID:t när du rapporterar det.",
   "cd1b7f7fe4209f60": ["Reläet returnerade en oväntad HTTP ", ["status"], "."],
-  "940b60f0c025aff6": "Har varit offline ett tag, så dess T3 Connect-tunnel togs bort. Starta GabCode på den datorn och uppdatera till den senaste versionen för att återansluta.",
+  "9246d75f1bafbe76": "Har varit offline ett tag, så dess GabCode Connect-tunnel togs bort. Starta GabCode på den datorn och uppdatera till den senaste versionen för att återansluta.",
   "2047a3b7ca77f365": "Kunde inte läsa in reläets DPoP-bevisnyckel.",
   "9516251633488486": "Tidsgränsen nåddes vid utbyte av reläets DPoP-åtkomsttoken.",
   "1860144bdea16f13": "Tidsgränsen nåddes vid listning av reläets miljöer.",
@@ -3084,15 +3084,15 @@
   "732a89aba392f0e2": "Reläet beviljade oväntade omfång för DPoP-åtkomsttoken.",
   "5f452876d6f22e93": "Kunde inte skapa DPoP-bevis för relätoken.",
   "5ccb5d6ac62fb4c4": "Kunde inte skapa DPoP-bevis för relä-begäran.",
-  "6901989f53524711": "Kunde inte hämta sessionstoken för T3 Connect.",
-  "33a1468c910c1c59": "Tidsgränsen nåddes när sessionstoken för T3 Connect skulle hämtas.",
-  "8d8c6560ae7c6983": "Sessionstoken för T3 Connect är inte tillgänglig.",
-  "5dcd1920bf4390e5": "Logga in på T3 Connect innan du avregistrerar en miljö.",
-  "90eecee7de5a621f": "Logga in på T3 Connect innan du länkar T3 Chat.",
-  "165d0f587b040a74": "Logga in på T3 Connect innan du tar bort länken till T3 Chat.",
-  "92ec6fee3f2afee1": "Logga in på T3 Connect innan du lägger till eller avvisar en dator.",
-  "4ab74e5b04bcbbdb": "Logga in på T3 Connect innan du läser in reläets data.",
-  "f50c2c167df8c59e": "Kunde inte läsa in data från T3 Connect.",
+  "1a102fbfe23e5d59": "Kunde inte hämta sessionstoken för GabCode Connect.",
+  "9f36e564660168a4": "Tidsgränsen nåddes när sessionstoken för GabCode Connect skulle hämtas.",
+  "143bc41d4aa4adff": "Sessionstoken för GabCode Connect är inte tillgänglig.",
+  "ef0f4008fb77d73d": "Logga in på GabCode Connect innan du avregistrerar en miljö.",
+  "044386d3bbbb7811": "Logga in på GabCode Connect innan du länkar T3 Chat.",
+  "c5e96ca322d32c5e": "Logga in på GabCode Connect innan du tar bort länken till T3 Chat.",
+  "298f8f10d02d9388": "Logga in på GabCode Connect innan du lägger till eller avvisar en dator.",
+  "c6d37e127c4d3181": "Logga in på GabCode Connect innan du läser in reläets data.",
+  "44988e31bad50705": "Kunde inte läsa in data från GabCode Connect.",
   "3d04fa76db44a4c8": ["Den här anslutningen kräver ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " är inte ansluten."],
   "0521142bfed308ba": [
@@ -3137,7 +3137,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["”", ["name"], "” överskrider gränsen på ", ["size"], " för bilagor."],
-  "7a852a806bf97a90": "Kunde inte nå den miljön via T3 Connect med det här kontot.",
+  "c8180210b526df81": "Kunde inte nå den miljön via GabCode Connect med det här kontot.",
   "2cab5cc58b8bf952": "Versionerna av enhetsverktygen har inte kontrollerats.",
   "faf9a54c3da0cfa0": "Enhetshubb",
   "dd60f32ec278b01d": "Agentverktyg",
@@ -3156,7 +3156,7 @@
   "805d4132c9755233": "Versionerna har inte kontrollerats. Återanslut värden och kontrollera versionerna.",
   "ee8f10f9673d9aa2": "Uppdatering väntar. Nödvändiga verktyg installeras automatiskt nästa gång de används. Värden behöver nätverksåtkomst; en äldre installation används inte som reserv.",
   "97ecf466ac79272d": "Nödvändiga verktyg installeras automatiskt när de behövs. Att kontrollera versioner installerar eller startar ingenting.",
-  "6f99299bcc321604": "Den här miljöns T3-server väljer versioner av enhetsverktygen för sig själv och sina SSH-värdar. Uppdatera den servern för att få nyare verktygsversioner; att bara uppdatera webbläsaren eller mobilappen uppdaterar inte en fjärrserver.",
+  "cc3a0e340030b630": "Den här miljöns GabCode-server väljer versioner av enhetsverktygen för sig själv och sina SSH-värdar. Uppdatera den servern för att få nyare verktygsversioner; att bara uppdatera webbläsaren eller mobilappen uppdaterar inte en fjärrserver.",
   "eb6ece736b73c30b": "Ingen DPoP-signerare finns för att auktorisera miljöbegäran.",
   "1cc3606699b32265": "Kunde inte skapa auktoriseringsbeviset för miljöbegäran.",
   "80f2e896f90df81a": "Miljön är inte ansluten.",
@@ -3418,20 +3418,20 @@
   "bc5b3e98befaf0e5": ["Miljön ", ["environmentId"], " är offline."],
   "a73d2c3ed489108b": ["Miljön ", ["environmentId"], " är blockerad."],
   "c1600e511e771dce": ["Miljön ", ["environmentId"], " är inte ansluten."],
-  "90164b8a5bf68c9f": [
-    "Kunde inte bekräfta att servern startade igen på t3@",
+  "2255eb8eb38e6042": [
+    "Kunde inte bekräfta att servern startade igen på gabcode@",
     ["version"],
     ". Anslut igen för att kontrollera resultatet av uppdateringen."
   ],
-  "0c081aa150cccda2": [
-    "Uppdateringen till t3@",
+  "42bbaa05d92264fe": [
+    "Uppdateringen till gabcode@",
     ["version"],
     " avslutades innan servern godkände omstarten."
   ],
   "a21dc78925a16ea3": "Skrivbordsappen startade igen utan att installera den förberedda uppdateringen.",
-  "a39fc2719a7760d6": ["Uppdateringen till t3@", ["version"], " genomfördes."],
-  "94a4108f41bb9fa7": ["Uppdateringen till t3@", ["version"], " återställdes."],
-  "b0e78051d0f50f7d": ["Uppdateringen till t3@", ["version"], " misslyckades."],
+  "538ebdf37018b6fe": ["Uppdateringen till gabcode@", ["version"], " genomfördes."],
+  "2ab958e315bea48d": ["Uppdateringen till gabcode@", ["version"], " återställdes."],
+  "db8c746288d4df8c": ["Uppdateringen till gabcode@", ["version"], " misslyckades."],
   "271334d88b8554f9": "Serveruppdateringen misslyckades.",
   "65a0c52354e19a48": [
     "Den här ",
@@ -4404,87 +4404,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "8a23d7bf4515d042": [
     [
       "status",
       "select",
       {
-        "completed": "Skapade T3-trådar",
-        "declined": "Avböjde att skapa T3-trådar",
-        "failed": "Kunde inte skapa T3-trådar",
-        "inProgress": "Skapar T3-trådar",
-        "other": "Skapar T3-trådar",
-        "stopped": "Slutade skapa T3-trådar"
+        "completed": "Skapade GabCode-trådar",
+        "declined": "Avböjde att skapa GabCode-trådar",
+        "failed": "Kunde inte skapa GabCode-trådar",
+        "inProgress": "Skapar GabCode-trådar",
+        "other": "Skapar GabCode-trådar",
+        "stopped": "Slutade skapa GabCode-trådar"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "6a744ab3dbdecded": [
     [
       "status",
       "select",
       {
-        "completed": "Startade en T3-tråd",
-        "declined": "Avböjde att starta en T3-tråd",
-        "failed": "Kunde inte starta en T3-tråd",
-        "inProgress": "Startar en T3-tråd",
-        "other": "Startar en T3-tråd",
-        "stopped": "Slutade starta en T3-tråd"
+        "completed": "Startade en GabCode-tråd",
+        "declined": "Avböjde att starta en GabCode-tråd",
+        "failed": "Kunde inte starta en GabCode-tråd",
+        "inProgress": "Startar en GabCode-tråd",
+        "other": "Startar en GabCode-tråd",
+        "stopped": "Slutade starta en GabCode-tråd"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "691070a9c75bfaac": [
     [
       "status",
       "select",
       {
-        "completed": "Listade T3-trådar",
-        "declined": "Avböjde att lista T3-trådar",
-        "failed": "Kunde inte lista T3-trådar",
-        "inProgress": "Listar T3-trådar",
-        "other": "Listar T3-trådar",
-        "stopped": "Slutade lista T3-trådar"
+        "completed": "Listade GabCode-trådar",
+        "declined": "Avböjde att lista GabCode-trådar",
+        "failed": "Kunde inte lista GabCode-trådar",
+        "inProgress": "Listar GabCode-trådar",
+        "other": "Listar GabCode-trådar",
+        "stopped": "Slutade lista GabCode-trådar"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "81249f5ff1f729ad": [
     [
       "status",
       "select",
       {
-        "completed": "Läste en T3-tråd",
-        "declined": "Avböjde att läsa en T3-tråd",
-        "failed": "Kunde inte läsa en T3-tråd",
-        "inProgress": "Läser en T3-tråd",
-        "other": "Läser en T3-tråd",
-        "stopped": "Slutade läsa en T3-tråd"
+        "completed": "Läste en GabCode-tråd",
+        "declined": "Avböjde att läsa en GabCode-tråd",
+        "failed": "Kunde inte läsa en GabCode-tråd",
+        "inProgress": "Läser en GabCode-tråd",
+        "other": "Läser en GabCode-tråd",
+        "stopped": "Slutade läsa en GabCode-tråd"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "b824c6b8dc77d504": [
     [
       "status",
       "select",
       {
-        "completed": "Skickade till en T3-tråd",
-        "declined": "Avböjde att skicka till en T3-tråd",
-        "failed": "Kunde inte skicka till en T3-tråd",
-        "inProgress": "Skickar till en T3-tråd",
-        "other": "Skickar till en T3-tråd",
-        "stopped": "Slutade skicka till en T3-tråd"
+        "completed": "Skickade till en GabCode-tråd",
+        "declined": "Avböjde att skicka till en GabCode-tråd",
+        "failed": "Kunde inte skicka till en GabCode-tråd",
+        "inProgress": "Skickar till en GabCode-tråd",
+        "other": "Skickar till en GabCode-tråd",
+        "stopped": "Slutade skicka till en GabCode-tråd"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "811d06c8550658b4": [
     [
       "status",
       "select",
       {
-        "completed": "Väntade på en T3-tråd",
-        "declined": "Avböjde att vänta på en T3-tråd",
-        "failed": "Kunde inte vänta på en T3-tråd",
-        "inProgress": "Väntar på en T3-tråd",
-        "other": "Väntar på en T3-tråd",
-        "stopped": "Slutade vänta på en T3-tråd"
+        "completed": "Väntade på en GabCode-tråd",
+        "declined": "Avböjde att vänta på en GabCode-tråd",
+        "failed": "Kunde inte vänta på en GabCode-tråd",
+        "inProgress": "Väntar på en GabCode-tråd",
+        "other": "Väntar på en GabCode-tråd",
+        "stopped": "Slutade vänta på en GabCode-tråd"
       }
     ]
   ],
@@ -4516,17 +4516,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "3d3debfd2d552382": [
     [
       "status",
       "select",
       {
-        "completed": "Begärde avbrott av en T3-tråd",
-        "declined": "Avböjde att avbryta en T3-tråd",
-        "failed": "Kunde inte avbryta en T3-tråd",
-        "inProgress": "Avbryter en T3-tråd",
-        "other": "Avbryter en T3-tråd",
-        "stopped": "Slutade försöka avbryta en T3-tråd"
+        "completed": "Begärde avbrott av en GabCode-tråd",
+        "declined": "Avböjde att avbryta en GabCode-tråd",
+        "failed": "Kunde inte avbryta en GabCode-tråd",
+        "inProgress": "Avbryter en GabCode-tråd",
+        "other": "Avbryter en GabCode-tråd",
+        "stopped": "Slutade försöka avbryta en GabCode-tråd"
       }
     ]
   ],
@@ -5174,17 +5174,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "8fe0ecdf61934d8f": [
     [
       "status",
       "select",
       {
-        "completed": "Uppdaterade T3-trådens metadata",
-        "declined": "Avböjde att uppdatera T3-trådens metadata",
-        "failed": "Kunde inte uppdatera T3-trådens metadata",
-        "inProgress": "Uppdaterar T3-trådens metadata",
-        "other": "Uppdaterar T3-trådens metadata",
-        "stopped": "Slutade uppdatera T3-trådens metadata"
+        "completed": "Uppdaterade GabCode-trådens metadata",
+        "declined": "Avböjde att uppdatera GabCode-trådens metadata",
+        "failed": "Kunde inte uppdatera GabCode-trådens metadata",
+        "inProgress": "Uppdaterar GabCode-trådens metadata",
+        "other": "Uppdaterar GabCode-trådens metadata",
+        "stopped": "Slutade uppdatera GabCode-trådens metadata"
       }
     ]
   ],
@@ -5568,7 +5568,7 @@
   "499d4cb718be8538": "Användningsgränsen har nåtts",
   "257edec5a125ff6e": "Leverantörsfel",
   "680804065f42e3a9": "Tråden skapades",
-  "40a7e6fe2f6fce24": "Återkoppling till T3-teamet",
+  "81f52189c87ed4a8": "Återkoppling till GabCode-teamet",
   "fd895c390f33d87d": "Flytta den här tråden",
   "804788512db53b4b": ["Länka ", ["target"]],
   "3731506899160dae": "Verktygsanrop",
@@ -5647,9 +5647,9 @@
   "db5c97ba37b447fc": "Visa relä",
   "ab1791be94df42b5": "Granska anslutningen för det hanterade reläet.",
   "c4753af3e09f2b90": "Hantera relä",
-  "33b60e0f1fb5dd0a": "Ändra reläinställningar eller koppla från T3 Connect.",
+  "79a54223721f2c22": "Ändra reläinställningar eller koppla från GabCode Connect.",
   "131302c65dab486f": "Konfigurera relä (admin)",
-  "e1b7c11173f4c01a": "Konfigurera eller ersätt T3 Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
+  "9e2370385276a56d": "Konfigurera eller ersätt GabCode Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
   "b71c623f6b725126": "Anslut till den här miljön för att se den här sessionens behörigheter.",
   "e15223b5e89cdd51": "Den här miljön godtog inte din session. Anslut igen för att försöka på nytt.",
   "599f8a0035749616": "Kunde inte verifiera dina behörigheter. Försöker igen automatiskt.",
@@ -5685,10 +5685,10 @@
   "144baf682119b751": "Den här länken pekar på en pull request som GabCode inte kan läsa.",
   "7e2a2a42f64ae9aa": "Den här länken har ingen prompt.",
   "8f4a7e60cd6f0a8b": "Den här länken pekar på ett repo som GabCode inte kan läsa.",
-  "f6dd82054d2c8b75": [
+  "26ee0089429e6824": [
     "När du stoppar skickar ",
     ["environment"],
-    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. T3 begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
+    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. GabCode begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
   ],
   "3dddfb8a85fbfab9": [
     "När du stoppar skickar ",
@@ -5733,15 +5733,15 @@
   "40c8e225eed10ca7": "Uppdatera en schemalagd uppgift",
   "0e50139ae52e8574": "Ta bort en schemalagd uppgift",
   "426e688beafeafb5": "Be om en hemlighet",
-  "65c6ae1b8c479bd9": "Skapa T3-trådar",
-  "0bf893cf81f4d690": "Starta en T3-tråd",
-  "991645bf3b64de7e": "Lista T3-trådar",
-  "fd3ad10da61be23e": "Läs en T3-tråd",
-  "a4ec28193a956093": "Skicka till en T3-tråd",
-  "aff5dac41c1f2c66": "Vänta på en T3-tråd",
+  "6e6459f302a992b6": "Skapa GabCode-trådar",
+  "091fe4223ed9a787": "Starta en GabCode-tråd",
+  "aec3e6b807449955": "Lista GabCode-trådar",
+  "966cf78cfd85c68f": "Läs en GabCode-tråd",
+  "b5bb31ad5a8c93b3": "Skicka till en GabCode-tråd",
+  "54cc02602af757d8": "Vänta på en GabCode-tråd",
   "6c0f36e93d8e8707": "Stoppa ett arbetsflöde",
   "ad9eee7524568002": "Uppdatera bakgrundsväntan",
-  "19b48fcc52328f1a": "Avbryt en T3-tråd",
+  "225fe1af7f8f2d90": "Avbryt en GabCode-tråd",
   "c2df5bdda884d8bc": "Lämna över tråden till en git-worktree",
   "d27ed5407327d529": "Hämta trådens worktree-status",
   "fc504215ae399b8d": "Hämta förhandsvisningswebbläsarens status",
@@ -5788,7 +5788,7 @@
   "b8f026420851a65e": "Sök i trådinnehåll",
   "5f92fd5ae0997594": "Läs trådöverföringar",
   "51dba0dc3fafe4af": "Organisera en tråd",
-  "aabc7679b1936396": "Uppdatera T3-trådens metadata",
+  "f2ea546bd589d627": "Uppdatera GabCode-trådens metadata",
   "bfe15d7f26aa7012": "Lista arbetsytans grenar",
   "509b376752a0aaac": "Lista förhandsvisningsflikar",
   "289a225a6b746ff3": "Stäng en förhandsvisningsflik",
@@ -6213,7 +6213,7 @@
     ["port"],
     " körs på en annan dator, och portvidarebefordring är inte tillgänglig för den just nu."
   ],
-  "fe1dd442722d35a9": "Kunde inte läsa T3 Connect-länkens status.",
+  "bfce802b7251ba92": "Kunde inte läsa GabCode Connect-länkens status.",
   "1bd3d2043eeca3bf": "Kunde inte öppna lagringen för DPoP-nycklar.",
   "2921b05cd53a6a10": "Kunde inte läsa DPoP-nyckeln.",
   "5794512fbf5eb6cb": "Kunde inte skriva DPoP-nyckeln.",
@@ -6244,32 +6244,32 @@
   "81f6e90eef5f263d": ["Kunde inte nå miljön: ", ["detail"]],
   "6c350cb3d31f0b1f": "Kunde inte läsa miljöns molnlänkstatus.",
   "e7ed649228ac3e85": ["Kunde inte läsa miljöns molnlänkstatus: ", ["detail"]],
-  "f99a177868fc0817": "Kunde inte kontrollera T3 Connect.",
-  "06a651fec1e45057": ["Kunde inte kontrollera T3 Connect: ", ["detail"]],
+  "e5811019c4249577": "Kunde inte kontrollera GabCode Connect.",
+  "aa8a513be9ca3607": ["Kunde inte kontrollera GabCode Connect: ", ["detail"]],
   "b2c710b504122c28": "Kunde inte uppdatera miljöns molninställningar.",
   "8a14edbbeff4ced8": ["Kunde inte uppdatera miljöns molninställningar: ", ["detail"]],
   "fdbd1c065b321168": "Kunde inte ta bort miljöns länk till molnet.",
   "c95c7a4b64686703": ["Kunde inte ta bort miljöns länk till molnet: ", ["detail"]],
-  "df6ab8940d546eec": "Frånkopplad lokalt, men T3 Connect bekräftade inte att miljön togs bort",
+  "0d0834a5cf6c9488": "Frånkopplad lokalt, men GabCode Connect bekräftade inte att miljön togs bort",
   "49976d69bc531856": [["name"], " är inte konfigurerad."],
   "8644905e6409f91f": [["url"], " misslyckades"],
   "f8df23da823ee450": "Kunde inte hämta bevis för miljölänken.",
   "0bb9f236205a2fd7": ["Kunde inte hämta miljöns länkbevis: ", ["detail"]],
   "e2899c8054fbb173": "Kunde inte konfigurera miljöns reläåtkomst.",
   "c378c8beacc25fb8": ["Kunde inte konfigurera miljöns reläåtkomst: ", ["detail"]],
-  "e8ff40bafb2c5f3f": "T3 Connect fick timeout. Försök igen.",
-  "a5caf3bdb8b7f889": "Kunde inte nå T3 Connect. Kontrollera nätverket.",
-  "f8dffda1d3226be0": "T3 Connect är inte tillgängligt. Försök igen.",
-  "23b3f2a1a09d7f81": "Kunde inte uppdatera åtkomsten till T3 Connect.",
+  "6e4c54bd38c57cc2": "GabCode Connect fick timeout. Försök igen.",
+  "9bc7eb419b653da1": "Kunde inte nå GabCode Connect. Kontrollera nätverket.",
+  "423c33ffe2ec7e3b": "GabCode Connect är inte tillgängligt. Försök igen.",
+  "f6cc02e65006f2c9": "Kunde inte uppdatera åtkomsten till GabCode Connect.",
   "385a9f8ad88f5675": [["message"], " Spårnings-ID: ", ["traceId"]],
-  "ebd5f3f3d85b74f5": "Kunde inte uppdatera T3 Connect",
+  "d27b4f2a33e557de": "Kunde inte uppdatera GabCode Connect",
   "2ca15ba9ec14d00b": "Kopiera spårnings-ID",
   "a5f88f29cfa6eec8": "Välj en miljö först.",
-  "1bd57949b37ef271": "Den här anslutningen behöver behörighet att visa och hantera T3 Connect-inställningar.",
-  "5bc460c4c96a778f": "Vänta tills de aktuella T3 Connect-inställningarna kan läsas.",
-  "835eef455a42162d": "Frånkopplad här, men T3 Connect listar den fortfarande. Ta bort den under Konto.",
-  "05b23bfec4b2894d": "Logga in på T3 Connect innan du aktiverar det här.",
-  "36d30c17a8318d98": "Den här anslutningen behöver behörighet att konfigurera reläet för att konfigurera T3 Connect.",
+  "a8f2c1bd90434911": "Den här anslutningen behöver behörighet att visa och hantera GabCode Connect-inställningar.",
+  "d3cee7c6d98d09d7": "Vänta tills de aktuella GabCode Connect-inställningarna kan läsas.",
+  "4cde6d214cf6917f": "Frånkopplad här, men GabCode Connect listar den fortfarande. Ta bort den under Konto.",
+  "b9c9cd1c09bc55d9": "Logga in på GabCode Connect innan du aktiverar det här.",
+  "985ea07738738c91": "Den här anslutningen behöver behörighet att konfigurera reläet för att konfigurera GabCode Connect.",
   "4dab407e4b5bb516": "Välj en mapp på den andra datorn.",
   "36ece9a6a959f73c": "Kunde inte starta kloningen.",
   "26ae99e654c28a70": "Den här datorn",
@@ -7721,7 +7721,7 @@
   "ec8df24926ead85a": ["Uppdateringen av ", ["serverLabel"], " misslyckades"],
   "29a18fcd5f9d57b0": [["serverLabel"], " uppdaterad"],
   "4b827101f8a6eebf": ["Skrivbordsappen startades om med ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Återansluten med t3@", ["version"], "."],
+  "aa70704f963de846": ["Återansluten med gabcode@", ["version"], "."],
   "90d7f42565532a9d": "Urklipps-API:t är inte tillgängligt vid kopiering av uppdateringskommandot.",
   "a44c52a5872e5f6a": "Kunde inte kopiera uppdateringskommandot till urklipp.",
   "d301890d58e8e79d": "Urklipps-API:t är inte tillgängligt vid kopiering av omstartskommandot.",
@@ -7741,8 +7741,8 @@
     ["serverLabel"],
     " och starta sedan om t3 med dina vanliga alternativ."
   ],
-  "966bdcf0e0beaf09": [
-    "Stoppa t3 på ",
+  "5ec237e6ef35b6e1": [
+    "Stoppa gabcode på ",
     ["serverLabel"],
     " och starta sedan om med `",
     ["command"],
@@ -8581,20 +8581,20 @@
     ["label"],
     ", en annan dator. Lägg till den som en egen miljö i stället."
   ],
-  "297e4d3560d0afe9": [
+  "9c7719911cde256b": [
     ["label"],
     " kör GabCode ",
     ["serverVersion"],
     ", men den här skrivbordsappen är ",
     ["appVersion"],
-    ", och servern kunde inte ta emot parkopplingen. Starta om T3-servern på ",
+    ", och servern kunde inte ta emot parkopplingen. Starta om GabCode-servern på ",
     ["label"],
     " så att den kör ",
     ["appVersion"],
     " och försök sedan igen."
   ],
-  "c491de1edb2de01a": "Logga in på T3 Connect för att ansluta den här miljön.",
-  "1ffd2114f5398807": "T3 Connect-sessionen är inte tillgänglig.",
+  "62fa4c210d0f14d9": "Logga in på GabCode Connect för att ansluta den här miljön.",
+  "0bee9f997652586a": "GabCode Connect-sessionen är inte tillgänglig.",
   "584160a2f4e6cbc8": [
     "Kunde inte läsa in skrivbordsappens primära autentiseringsuppgift: ",
     ["cause"]
@@ -9166,8 +9166,8 @@
   "1b97c33e42a717f1": "Utkastets miljö är inte tillgänglig för att städa transkriptionen.",
   "1db011556ef33d67": "Den ursprungliga transkriptionen lades till.",
   "6efe47ed9a984825": "Det gick inte att städa transkriptionen",
-  "148bdf408bc16284": "Kommandot t3 är inte tillgängligt.",
-  "1fd1fd941607f813": "Det gick inte att läsa in statusen för kommandot t3.",
+  "1aac2e0f5fa1f685": "Kommandot gabcode är inte tillgängligt.",
+  "83cade5b5b4c9a72": "Det gick inte att läsa in statusen för kommandot t3.",
   "9b0bc9933df21dd0": "Skrivbordsappens nätverksåtkomst är inte tillgänglig.",
   "cd762e21e23327b2": "Det gick inte att läsa in skrivbordsserverns exponeringsstatus.",
   "fdc822182cb2f080": "Det gick inte att läsa in skrivbordsappens annonserade slutpunkter.",
@@ -9212,12 +9212,12 @@
   "47ab21883dc618d5": "Öppna den här sidan i ett eget fönster",
   "9da717fbc5b08a6d": "Av säkerhetsskäl kan agentinloggningar inte godkännas inuti en annan webbplats.",
   "292e4d639a9c548c": "Kunde inte läsa in inloggningen",
-  "a8a2b3f10923f3d5": "T3 Connect-inloggningen lästes inte in. Kontrollera anslutningen och försök igen.",
+  "3a7973db0ab25497": "GabCode Connect-inloggningen lästes inte in. Kontrollera anslutningen och försök igen.",
   "8083855caa76e0e9": "Agentinloggning",
-  "d932b7ebd3eaf0d5": "Ansluter till T3 Connect",
+  "4349e7f3dc7803dc": "Ansluter till GabCode Connect",
   "c676da8becd21c5a": "Ett ögonblick medan ditt konto läses in.",
   "d6c43dfe20214413": "Logga in för att godkänna",
-  "28febb238a1a8954": "Logga in på T3 Connect med kontot som den här miljön är länkad till.",
+  "6bfcc045e59a797c": "Logga in på GabCode Connect med kontot som den här miljön är länkad till.",
   "f1002e7e5d33605c": "Använd en inloggningskod i stället",
   "5913b58cf86d9b58": "Använd ett annat konto",
   "cbb0ab0547a749c5": "Endast läsning",
@@ -9304,13 +9304,13 @@
   ],
   "c54cc9c75db9dc58": "Godkänn bara en inloggning som du själv precis har startat.",
   "e9f4b93c4ec30453": "Inloggningskod",
-  "808cd8bc1471de81": [
+  "c1e794660556c8d4": [
     "Hämta en från Använd GabCode i en annan app (MCP), Inställningar → Delning och åtkomst eller",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3 auth pairing create"
+      "c": "gabcode auth pairing create"
     },
     " på den här datorn."
   ],
@@ -9818,7 +9818,7 @@
   "2b36dc7c5be8ad4e": "Nästa media",
   "49e543f73bb88d18": "Återanslut till den här miljön och öppna mediet igen.",
   "d6b607cda6d4b09c": "Miljön returnerade en ogiltig media-URL.",
-  "4e0710d19dfc2e7e": "Skicka den här rapporten till T3-teamet?",
+  "49d5d4a5fc5a9a8a": "Skicka den här rapporten till GabCode-teamet?",
   "87d0ae0723ba75d1": "Det här är allt som lämnar din dator. Inget skickas förrän du trycker på Skicka.",
   "bf19826f81484328": "Ta med konversationen",
   "ddb7e6f8ce99e657": "Bara den som kan köra agenter på den här datorn kan skicka eller avböja rapporten.",
@@ -11726,11 +11726,11 @@
   "5f22769ea6e0ca23": "Mobilklienter",
   "e3fdf96d0915cc82": "Mobila enheter som får aviseringar från dina miljöer.",
   "fe4e834cd36123fe": "Inga mobilklienter",
-  "4598aa6cb1b164ba": "Installera GabCode på telefonen och logga in på T3 Connect för att få push-aviseringar och liveaktiviteter.",
+  "26fa4746888a1fe9": "Installera GabCode på telefonen och logga in på GabCode Connect för att få push-aviseringar och liveaktiviteter.",
   "de111af2fe5653a6": "Kunde inte läsa in mobilklienter",
-  "789f6d23627d33da": "T3 Connect-inställningar",
-  "095fd3460c161958": "Den finns inte längre på ditt T3 Connect-konto.",
-  "fba00de8e861f8c1": "T3 Connect-inställningar",
+  "654a7dc6237090da": "GabCode Connect-inställningar",
+  "3ec3b3243ebbaa12": "Den finns inte längre på ditt GabCode Connect-konto.",
+  "fee77923a9368a1f": "GabCode Connect-inställningar",
   "9bcc27e193d36027": [
     "Ta bort ",
     {
@@ -11740,8 +11740,8 @@
     " från den här enheten?"
   ],
   "e4881cc289fa945c": "Det här glömmer dess parkoppling, autentiseringsuppgifter och cachade trådar här.",
-  "eb464eca3db75e1b": [
-    "Den finns kvar på ditt T3 Connect-konto och behåller sin värdplats. Avregistrera den under",
+  "4a519a30dc7d070f": [
+    "Den finns kvar på ditt GabCode Connect-konto och behåller sin värdplats. Avregistrera den under",
     " ",
     {
       "i": 1,
@@ -11749,8 +11749,8 @@
     },
     " för att frigöra den."
   ],
-  "2addce828118b02b": [
-    "Det här ändrar inte ditt T3 Connect-konto. Använd",
+  "c97703347ff8fbf8": [
+    "Det här ändrar inte ditt GabCode Connect-konto. Använd",
     " ",
     {
       "i": 1,
@@ -11759,8 +11759,8 @@
     " för att avregistrera den där."
   ],
   "3bd17825c03a079e": "Ta bort från den här enheten",
-  "16a86ee8ddca9ea4": [
-    "Länka ett betalt T3 Chat-konto för fler T3 Connect-tunnlar: upp till ",
+  "dbaea60ba315d9b3": [
+    "Länka ett betalt T3 Chat-konto för fler GabCode Connect-tunnlar: upp till ",
     ["pro"],
     " med Pro, ",
     ["premier"],
@@ -11811,7 +11811,7 @@
     "för fler tunnlar"
   ],
   "c62b030942233a2e": "Kunde inte läsa in T3 Chat-länken",
-  "2b1386a3500f4e07": "Den här T3 Connect-servern stöder inte länkning till T3 Chat.",
+  "cbcd9cc012cf4dce": "Den här GabCode Connect-servern stöder inte länkning till T3 Chat.",
   "ac298836b1483a1a": [
     "Bekräfta på",
     " ",
@@ -11822,8 +11822,8 @@
     },
     " och välj sedan Uppdatera."
   ],
-  "cf09d31e268af127": "Försök med T3 Connect igen",
-  "6fa695d3a822bb9e": "Logga in på T3 Connect",
+  "93332cf41f5b63ec": "Försök med GabCode Connect igen",
+  "ee691607b04f0d16": "Logga in på GabCode Connect",
   "e6c774f715d65012": "Länkdatumet är inte tillgängligt",
   "94faa9bf76c95da8": ["Länkad ", ["date"]],
   "d72c13c30407b66f": "Hanterad tunnel",
@@ -11832,7 +11832,7 @@
   "531e92cd18322177": "Avregistrerar…",
   "69ab232e17f6e4b2": "Avregistrera",
   "5edb5dd2581f34f0": "Servern avregistrerades",
-  "e9942aa9c39c7e16": "Åtkomsten till T3 Connect återkallades och en värdplats är nu ledig.",
+  "dd445b90bb9be5c6": "Åtkomsten till GabCode Connect återkallades och en värdplats är nu ledig.",
   "899d14ca4313cbfc": "Kunde inte avregistrera servern.",
   "c99e8d1021a90ea8": "Kunde inte avregistrera servern",
   "e8205a3b0f0edb04": "Miljöer som är registrerade på ditt konto. Anslutningar på den här enheten hanteras i Inställningar.",
@@ -11846,25 +11846,25 @@
     },
     "” tas bort från det här kontot."
   ],
-  "f5dfd8cd69fc27fd": "Åtkomsten till T3 Connect återkallas, eventuella hanterade tunnlar tas bort och en värdplats blir ledig. Lokala anslutningar på dina enheter ändras inte.",
+  "be5d51d5e1f28576": "Åtkomsten till GabCode Connect återkallas, eventuella hanterade tunnlar tas bort och en värdplats blir ledig. Lokala anslutningar på dina enheter ändras inte.",
   "7364ee75aca1673d": "Uppgradera på T3 Chat",
-  "aba7671e39196e96": "Kunde inte läsa in T3 Connect-miljöer",
+  "b9ada46f4f4454a3": "Kunde inte läsa in GabCode Connect-miljöer",
   "6e9c36110fff2893": "Läser in miljöer…",
-  "9a436356fa2081b5": "Inga T3 Connect-miljöer",
-  "a781423e2493c002": "Länka en miljö från dess lokala inställningar för att göra den tillgänglig via T3 Connect.",
+  "c42b29dcb182f8c0": "Inga GabCode Connect-miljöer",
+  "d9662581311b537e": "Länka en miljö från dess lokala inställningar för att göra den tillgänglig via GabCode Connect.",
   "48beca36dbecf6fa": "Kunde inte starta länkningen",
   "242daa80a976a113": "Kunde inte ta bort länken till T3 Chat",
-  "afae21a9147c094f": "T3 Connect-rutt tillagd",
+  "2df00efd182dd34c": "GabCode Connect-rutt tillagd",
   "3012aa4f77a3c1cb": "Miljön lades till",
-  "156c6b6e6375a621": [
+  "30e93ebb30793bb7": [
     ["environment"],
-    " faller tillbaka på T3 Connect när dess andra rutter inte kan nås."
+    " faller tillbaka på GabCode Connect när dess andra rutter inte kan nås."
   ],
-  "a6a6f858f8f062a2": ["Ansluter till ", ["environment"], " via T3 Connect."],
-  "a66adbf37d8ff53b": "Kunde inte ansluta T3 Connect-miljön.",
+  "efd52454f44d3895": ["Ansluter till ", ["environment"], " via GabCode Connect."],
+  "6f1b150ec258088d": "Kunde inte ansluta GabCode Connect-miljön.",
   "2b8428279389cdb2": "Kunde inte ansluta miljön",
   "a96f5ab812199261": "Du verkar vara offline.",
-  "8085d385a04ac120": "Sparad utan T3 Connect",
+  "ad77e9c84c38accf": "Sparad utan GabCode Connect",
   "3f8d665962f5a2a4": "Inte tillagd",
   "129078f5268de503": "Reläet är online",
   "05ef30f104d234b1": "Reläet är offline",
@@ -11879,24 +11879,24 @@
   "c246e33dafd359cc": "Lägg till",
   "6e9c8c936d00accd": "Auktoriseringsbegäran",
   "574d77de110f6229": "Den här anslutningslänken är ofullständig",
-  "44a4ac4b96c80f53": "Länken saknar sin auktoriseringsbegäran. Kör `t3 connect` igen i terminalen och öppna den nyutskrivna URL:en.",
+  "2c9efd387423aff0": "Länken saknar sin auktoriseringsbegäran. Kör `gabcode connect` igen i terminalen och öppna den nyutskrivna URL:en.",
   "07f8d431b51259fc": "Auktorisering i webbläsaren",
   "4875506ed308b0d1": "Ansluter din terminal",
-  "1bde34f41322fad2": "Omdirigerar för att auktorisera T3 Connect för ditt CLI…",
-  "b46b0a7d4c171cdd": "Logga in för att fortsätta auktorisera T3 Connect för ditt CLI.",
+  "415e2e9700c889af": "Omdirigerar för att auktorisera GabCode Connect för ditt CLI…",
+  "7ff6f56fb1b7bee7": "Logga in för att fortsätta auktorisera GabCode Connect för ditt CLI.",
   "b3a5fbbe45a4bf16": "Publicera",
   "08f25beb431e8577": "Anslut enheter",
-  "b0ad338a0a19ec63": "T3 Connect är aktiverat",
-  "550072068803281e": "Den här miljön är tillgänglig för dina andra enheter via T3 Connect.",
+  "05b0db360ff3252c": "GabCode Connect är aktiverat",
+  "3f5be213d37a377d": "Den här miljön är tillgänglig för dina andra enheter via GabCode Connect.",
   "383fb443fa6bb964": "Den här miljön publicerar agentaktivitet till dina mobilklienter.",
-  "0dfb79192e603a95": "Konfigurera T3 Connect",
+  "86b079829dfe131a": "Konfigurera GabCode Connect",
   "087be4f220cd9c0d": "Aktiverar…",
   "f60a8d6d329437a6": "Publicera den här miljön",
-  "f2b1b2f5a90c10f5": "Gör den här miljön tillgänglig för dina andra enheter via T3 Connect.",
+  "17e3993fabb6f387": "Gör den här miljön tillgänglig för dina andra enheter via GabCode Connect.",
   "33a5b339776a29de": "Publicera agentaktivitet",
   "61b9f342dda10bd9": "Skicka aktivitet från den här miljön till dina mobilklienter för push-aviseringar och liveaktiviteter.",
   "597e777d938cc3f1": "Kräv godkännande för nya enheter",
-  "24cb12984b89efcc": "Enheter som loggar in på ditt T3 Connect-konto väntar tills någon som redan är ansluten här godkänner dem.",
+  "6078f55133671036": "Enheter som loggar in på ditt GabCode Connect-konto väntar tills någon som redan är ansluten här godkänner dem.",
   "830c0d59f168e295": "Knyt ihop dina enheter. Publicera den här miljön och anslut resten, allt på ett ställe.",
   "caaf2ca5395728f5": "Visa inte det här igen",
   "fb4516dffeebe159": "Klar",
@@ -11949,8 +11949,8 @@
   "cc1b93a186ef9ecd": "Validerar den körbara filen",
   "3d8d39f959fa89d0": "Aktiverar installationen",
   "3b60fb128c3c1e17": "Installera reläklienten?",
-  "db8c3606081b39b4": "GabCode förbereder den här miljön för säker åtkomst via T3 Connect.",
-  "9e3333bc5de9dfa8": "GabCode behöver reläklienten för att göra den här miljön tillgänglig via T3 Connect.",
+  "3106f433ae11998b": "GabCode förbereder den här miljön för säker åtkomst via GabCode Connect.",
+  "8a37290dbb95e5fa": "GabCode behöver reläklienten för att göra den här miljön tillgänglig via GabCode Connect.",
   "6ea64dac7a097177": [["step"], " av ", ["total"]],
   "8ad71d41ce8a808e": "Förlopp för installationen av reläklienten",
   "7628f2dff5e2d63e": "Håll GabCode öppet medan reläklienten installeras.",
@@ -11981,7 +11981,7 @@
   ],
   "7fec460e56c58317": ["Uppgradera till T3 Chat Premier för upp till ", ["premier"], " tunnlar."],
   "72ed38b42795f9db": [["used"], " av ", ["limit"], " tunnlar används"],
-  "40dbbd6107c419b3": "T3 Connect-tunnlar som används",
+  "7f5d4945fd35d367": "GabCode Connect-tunnlar som används",
   "be7772d0ebb06b2d": "Byt till Tailscale eller få fler tunnlar genom att länka ditt T3 Chat-abonnemang (förlåt!)",
   "a774184c3c531c9b": "Byt till Tailscale eller få fler tunnlar genom att uppgradera ditt T3 Chat-abonnemang (förlåt!)",
   "a9a310f1ecb28055": "Byt till Tailscale eller avregistrera en miljö som du inte längre använder (förlåt!)",
@@ -12933,7 +12933,7 @@
   "e97ae06dbdd1bb66": "Åtkomst",
   "11940688ec3a7047": "Anslut",
   "f5ccb1b5c018dcf4": "Anslut till en miljö först.",
-  "035b7343f23df8b2": "T3 Connect är inte tillgängligt i den här versionen.",
+  "13972b91ef7a0846": "GabCode Connect är inte tillgängligt i den här versionen.",
   "3086b6040d9dca6a": "Vad får appen göra?",
   "b3ef59c48894e675": ["Vad kan ", ["app"], " göra?"],
   "d3be0244005cb3ff": "Kör kommandon och redigerar filer utan att fråga",
@@ -12943,16 +12943,16 @@
     "."
   ],
   "cf4ca2ac7999d102": ["Den här enheten kan inte bevilja det här på ", ["environment"], "."],
-  "c93c25f45e6809ae": ["T3 Connect på ", ["environment"], " är offline"],
-  "9a99e1e22d33fb41": ["Kan inte kontrollera T3 Connect på ", ["environment"]],
-  "e1c4765720caf75a": "Logga in på T3 Connect",
+  "e448fbce777f9192": ["GabCode Connect på ", ["environment"], " är offline"],
+  "d582c60041446c72": ["Kan inte kontrollera GabCode Connect på ", ["environment"]],
+  "bae7ac51794d2a6e": "Logga in på GabCode Connect",
   "4f22714726648d59": [
     "Appar som Poke och Claude körs i molnet. De behöver en publik adress för att nå ",
     ["environment"],
     "."
   ],
-  "411a35d2618dc960": [
-    "T3 Connect ger ",
+  "88ab3a2799d10a11": [
+    "GabCode Connect ger ",
     ["environment"],
     " den adressen. Varje app behöver fortfarande ditt godkännande."
   ],
@@ -12960,16 +12960,16 @@
   "a7271fd81ffebcb9": ["Uppdatera GabCode på ", ["environment"]],
   "77270e69fabec88c": ["Den här enheten behöver behörigheten Visa relä på ", ["environment"], "."],
   "a9698336bd4db2c3": ["Åtgärd: ", ["fix"]],
-  "36416b5a3acb3ea3": ["Aktivera T3 Connect för ", ["environment"]],
+  "24275546c95b466a": ["Aktivera GabCode Connect för ", ["environment"]],
   "764176096fdf8d5b": [["environment"], " får en publik https-adress, utan routerkonfiguration."],
   "8997cba2abc2b94f": "Bara appar du godkänner kan använda den. Du kan stänga av det i Inställningar.",
   "e0ba31a8b02bd1a8": "Aktivera",
   "92fb7ae87f357ba8": "Hantera tunnlar",
-  "f035d15b725e7af5": "När appen öppnar inloggningssidan väljer du vad den får göra och godkänner med ditt T3 Connect-konto.",
-  "815797a8ec35954c": [
+  "efd6fad2066f91f6": "När appen öppnar inloggningssidan väljer du vad den får göra och godkänner med ditt GabCode Connect-konto.",
+  "e401eb9382970d26": [
     "När ",
     ["app"],
-    " öppnar inloggningssidan väljer du vad den får göra och godkänner med ditt T3 Connect-konto."
+    " öppnar inloggningssidan väljer du vad den får göra och godkänner med ditt GabCode Connect-konto."
   ],
   "c9891dc3d7c338f5": "URL",
   "1f2cb8dd96ddd135": "Meddelande",
@@ -12990,8 +12990,8 @@
   "a25aa3b0fd78e5ae": ["Kopiera ", ["label"]],
   "af036929f69c9eca": ["Länkade: ", ["environments"]],
   "9ec433045537acfc": "Kontrollera igen",
-  "88f60e3d23ebcdd8": "Kontrollerar T3 Connect…",
-  "5492129175e04f8d": "Ditt T3 Connect-konto har slut på tunnlar.",
+  "0a746096dd9905af": "Kontrollerar GabCode Connect…",
+  "841342ee6e568944": "Ditt GabCode Connect-konto har slut på tunnlar.",
   "5b26121e492459c1": [
     "Starta om GabCode på ",
     {
@@ -13042,7 +13042,7 @@
   "aad799ddb3be5d22": "URL:en kopierades",
   "066001599b487d19": ["Kopiera meddelandet och öppna ", ["app"]],
   "f4b1dbf0f214c2f8": "Meddelandet kopierades",
-  "1049e069e412a33c": "Kunde inte nå T3 Connect.",
+  "e726f1bac997d585": "Kunde inte nå GabCode Connect.",
   "78a3e2dfa09aa9e0": "Det här mediet är inte tillgängligt. Försök öppna förhandsvisningen igen.",
   "8d312dd412580772": "Återanslut till den här miljön och försök igen.",
   "8a46b319e4725444": "Det går inte att kopiera bilder. Använd en säker webbläsaranslutning eller spara bilden.",
@@ -13244,8 +13244,8 @@
   "7f07dbeb56cf7789": ["Kunde inte kontrollera projekten igen. ", ["error"]],
   "37594e7aadec2c39": "Telefon",
   "600df5318d6525b5": "GabCode-appen för iPhone och Android",
-  "d555ef79e7e50037": "Kontrollera T3 Connect",
-  "13cf23e550bff7c3": "T3 Connect är på, men appen kan inte nå den här datorn.",
+  "2cc06880e9fb49b1": "Kontrollera GabCode Connect",
+  "cf2426e35dd0f4f3": "GabCode Connect är på, men appen kan inte nå den här datorn.",
   "2a87380f9cfca8b4": "Inloggad. Dela den här datorn så att appen kan nå den.",
   "cbd74fb932556cd7": "Granska kommandot och tryck sedan på Enter för att köra det.",
   "e0d076c5eb27f9e9": "Kunde inte öppna konfigurationsterminalen.",
@@ -13354,10 +13354,10 @@
   ],
   "9190e3b72fb1d2c3": "Använd GabCode på telefonen",
   "37c66042ce1906da": "Skanna med telefonen för att skaffa appen.",
-  "1b4364ef89b07f35": "Kunde inte kontrollera T3 Connect.",
+  "6ec381457e464dda": "Kunde inte kontrollera GabCode Connect.",
   "7b10d40dd15938e5": "Din telefon kan nå den här datorn. Logga in i appen med samma konto.",
-  "8330812e7b81f020": "T3 Connect är på för den här datorn. Logga in i appen med samma konto.",
-  "b625d6ba3be34a56": "Logga in på T3 Connect här och sedan i appen med samma konto.",
+  "5203f353aedac54a": "GabCode Connect är på för den här datorn. Logga in i appen med samma konto.",
+  "bffc7a1d11d33d9a": "Logga in på GabCode Connect här och sedan i appen med samma konto.",
   "fc05a3512bf05489": "Kontrollerar…",
   "8ea6b18a95b11d41": [
     "Kör",
@@ -15670,7 +15670,7 @@
   "20f3cb39c1f669d7": "Kunde inte inaktivera ACP-leverantören",
   "47d6ece51d3ebbb2": "Kunde inte logga ut från ACP-agenten",
   "d625821545e3ae43": "Inbyggda sessioner",
-  "d92270ccb20ba9fd": "Återuppta agentägda konversationer som T3-trådar.",
+  "eb11d17eeb6563a5": "Återuppta agentägda konversationer som GabCode-trådar.",
   "e516960215bf709e": "Lägg till ett projekt innan du importerar sessioner.",
   "8b3cdd5bc557db66": "Loggar ut",
   "5271f62a8c9e39ef": "Logga ut",
@@ -15719,18 +15719,18 @@
   "5cfe84c84ebab779": ["Anslut till ", ["environment"]],
   "92d06a062c5b5236": "Lägg till miljö",
   "57523972fdd8efe5": "Parkoppla den här datorn igen via en annan adress, till exempel dess Tailscale-namn. Den ansluter till de befintliga rutterna i stället för att lägga till en andra dator.",
-  "063bcb497a48e505": [
+  "f04102dc0740356c": [
     "Skapa en parkopplingskod på ",
     ["environment"],
-    ", i dess Inställningar → Delning och åtkomst eller med `t3 auth pairing create`, och ange den här."
+    ", i dess Inställningar → Delning och åtkomst eller med `gabcode auth pairing create`, och ange den här."
   ],
   "b8202934a70c3f04": "Parkoppla en annan miljö med den här klienten.",
   "6376c778fad07067": "Ange en backend-värd och en parkopplingskod.",
   "b9ef8b708adba03c": "Använd lokal SSH-konfiguration, agent och tunnlar för backenden.",
   "e147ee6a5a38e6cd": "Värd",
   "5e11277c0af743da": "Klistra in en fullständig parkopplings-URL här för att fylla i båda fälten automatiskt.",
-  "4573320c3e8ab4b7": "Den här datorn finns på ditt T3 Connect-konto. Använd den som reservväg.",
-  "7a790e431eace2aa": "Lägg till T3 Connect",
+  "ec9e12e7b5a6b28f": "Den här datorn finns på ditt GabCode Connect-konto. Använd den som reservväg.",
+  "750f5ba8c6709ac0": "Lägg till GabCode Connect",
   "5cb52026e1ff75f1": "SSH-värd eller alias",
   "41f365a84e96f8ec": "Läser in värdar…",
   "1c39480bc32ff60c": [
@@ -16251,7 +16251,7 @@
     ["path"],
     " körs först i en ny terminal. Ta bort den för att använda GabCodes."
   ],
-  "97246bfb453c34a1": "Kör GabCodes CLI som `t3` från valfri terminal.",
+  "b14db8f1187e1c2a": "Kör GabCodes CLI som `gabcode` från valfri terminal.",
   "497204e7b2dfae2d": ["Installerad i ", ["path"], ". Öppna en ny terminal för att använda den."],
   "08a21c563e58a6e1": [
     "Installerad i ",
@@ -16266,8 +16266,8 @@
     ["path"],
     ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `t3`."
   ],
-  "9fcba6ab75be131d": "Ta bort",
-  "5a7141d30e272792": "Installera",
+  "86a6b510c1185037": "Ta bort",
+  "df0695a549cddc30": "Installera",
   "73076e4b1abe7154": "OpenRouter-modell",
   "3dd684fce2f7fd48": "Sök transkriberingsmodeller",
   "d6a83a50104ff552": "Kunde inte spara ändringen. Kontrollera anslutningen och försök igen.",
@@ -16409,12 +16409,12 @@
   "90f46dbf8782cfde": "Anslut",
   "2c2103f711ffceb5": "Prova att logga in i webbläsaren",
   "f2400365e53495c3": "Andra sätt att ansluta",
-  "90ad13e5c4703e22": "Använd T3-skrivbordsappen för automatisk återgång",
+  "77c112365e50e29c": "Använd GabCode-skrivbordsappen för automatisk återgång",
   "ee07cdc25d1562d0": "Uppdatera Codex",
   "c4e68ca143d1cb28": "Byt konto",
   "d356add77d113720": "Koppla från",
   "ad6392ce4488c5dc": "Använd befintligt CLI",
-  "a7c971fa72a5be93": "T3 Connect-enheter",
+  "19e3d85f38913adf": "GabCode Connect-enheter",
   "9cadf972da80c2d7": ["Återkalla ", ["name"], "?"],
   "495adccdce09ec07": "Kunde inte återkalla enheten",
   "485d8d60c22f0aaa": [
@@ -16445,7 +16445,7 @@
       "v": "v"
     }
   ],
-  "220872060b083701": "Ingen enhet har anslutit via T3 Connect än.",
+  "0c2decf634ef8a09": "Ingen enhet har anslutit via GabCode Connect än.",
   "4de11659532e840c": "Misslyckades",
   "1bd6cbce8aeaade3": "Inte kontrollerad",
   "7c40c7c6662797ee": "Urklipps-API:t är inte tillgängligt vid kopiering av anslutningsdiagnostiken.",
@@ -16576,7 +16576,7 @@
   "320abbac2c297ca3": "Aktivera nätverksåtkomst?",
   "e3f8e8aa11137a18": "Inaktivera nätverksåtkomst?",
   "9b8bd93127a79f75": "Låt dina andra enheter ansluta till GabCode via nätverket. Parkoppla enheter för att ge dem åtkomst. GabCode startas om.",
-  "d300039807db5dff": "Enheter som är anslutna via ditt lokala nätverk kopplas från. Befintliga tunnlar, som T3 Connect eller Tailscale HTTPS, fortsätter att fungera. GabCode startas om.",
+  "5ff54c184c9c76c0": "Enheter som är anslutna via ditt lokala nätverk kopplas från. Befintliga tunnlar, som GabCode Connect eller Tailscale HTTPS, fortsätter att fungera. GabCode startas om.",
   "cbe80eca0e698d0a": "Starta om och aktivera",
   "2628614d596fcd69": "Starta om och inaktivera",
   "a2d5eb6f5a1d67ea": "Stänga av WSL och byta tillbaka till Windows?",
@@ -16798,7 +16798,7 @@
   "e2ac02a6e1c73828": ["Kunde inte skicka ", ["signal"], "."],
   "ce6972cd8f367f64": ["Kunde inte skicka ", ["signal"]],
   "ffdd21efa04271ce": "Processen har redan avslutats",
-  "9dc8e988e685158a": "Processen är inte en underprocess till T3-servern. Den kan redan ha avslutats.",
+  "96052595397567fe": "Processen är inte en underprocess till GabCode-servern. Den kan redan ha avslutats.",
   "ed33043f6024489c": "Anslut en miljö för att se diagnostik.",
   "09dcfad3da6317c4": "Kontrollerar åtkomst till diagnostik…",
   "3eb589386105b027": "Aktiva processer",
@@ -16812,7 +16812,7 @@
   "d489f6ab9a0ef0cd": "Resurshistorik",
   "2f19f17367b3ab23": "Uppdatera resurshistorik",
   "cb4cf9fd738f6d4d": "CPU-tid",
-  "4721d7f4ca1f7953": "Ungefärlig aktiv CPU-tid för T3-serverns rotprocess och dess underordnade processer under det valda fönstret. Den växer bara medan de samplade processerna använder CPU, och äldre sampel försvinner när fönstret flyttas.",
+  "8cf0b8e73dc4cacc": "Ungefärlig aktiv CPU-tid för GabCode-serverns rotprocess och dess underordnade processer under det valda fönstret. Den växer bara medan de samplade processerna använder CPU, och äldre sampel försvinner när fönstret flyttas.",
   "683c45c1912cd9de": "Sampel",
   "c3b9d0afcb711282": "Processampel som servern håller i minnet. Servern samplar bara medan diagnostiken är öppen, och detta nollställs när servern startar om.",
   "6fc1033f8bf7f4ed": "Intervall",
@@ -16932,9 +16932,9 @@
   "ead3fcfb887f845b": "Lägg till rutt",
   "cc0b642bad761dcd": "Används",
   "9270e2da9105b813": "Inloggning nekad",
-  "cae9a2562d292fb2": "Tas bort när du loggar ut från T3 Connect eller byter konto.",
+  "7f932db3c3cdaa0d": "Tas bort när du loggar ut från GabCode Connect eller byter konto.",
   "191fa21f1cfda1ef": "Värden nekade den här enhetens inloggning. Parkoppla adressen igen med Lägg till rutt.",
-  "1ed563e1ec14a8ef": "Parkoppla adressen så att den fortsätter fungera utan T3 Connect. Värden listar enheten under Delning och åtkomst.",
+  "95bbf425af401932": "Parkoppla adressen så att den fortsätter fungera utan GabCode Connect. Värden listar enheten under Delning och åtkomst.",
   "7fb949a3145125c8": "Parkopplar…",
   "621b9cb6cfa5b290": "Parkoppla direkt",
   "219bc3612d646a01": "Ta bort rutt",
@@ -17028,9 +17028,9 @@
       }
     ]
   ],
-  "63227b6956602b1e": [
+  "dc1e23c62a61181e": [
     ["label"],
-    ", på ditt T3 Connect-konto, inte tillagd i den här appen. ",
+    ", på ditt GabCode Connect-konto, inte tillagd i den här appen. ",
     ["status"]
   ],
   "386326d53cb75a3d": [["status"], ". Länkar okända"],
@@ -17517,9 +17517,9 @@
   "30744965b7824336": "Av",
   "67b629d0f2dcabdb": "När jag ber om det",
   "7649181bd2173f19": "Automatisk",
-  "a0027242afc82925": "Agenter skickar ingen återkoppling till T3-teamet.",
-  "91a956a46952f1f9": "När du ber om det visar agenter en kort rapport om GabCode och skickar den till T3-teamet om du godkänner den.",
-  "c1769347cf24eee5": "Agenter rapporterar även problem med GabCode som de själva stöter på, till exempel ett T3-verktyg som misslyckats.",
+  "9fc843a82512e414": "Agenter skickar ingen återkoppling till GabCode-teamet.",
+  "652a0fa0507e5583": "När du ber om det visar agenter en kort rapport om GabCode och skickar den till GabCode-teamet om du godkänner den.",
+  "f7ceb6e3b264877a": "Agenter rapporterar även problem med GabCode som de själva stöter på, till exempel ett GabCode-verktyg som misslyckats.",
   "7fb7ec3e37bcad13": "Det gick inte att spara. Försök igen.",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Gruppera trådar i sidofältet i projektmappar. Fästa trådar ligger överst, och Snoozade och Klara ligger under mapparna.",
@@ -17530,9 +17530,9 @@
   "6601877529f4e924": "Mapprader på två rader",
   "4d8fc9313e363b2d": "Öppna en tråd i ett eget fönster från titelmenyn eller högerklicksmenyn.",
   "d5955ff43dc976f4": "Fristående trådfönster",
-  "53d1365efb943e75": "Dela en tråd med en gäst som följer den live i en webbläsare och skickar meddelanden som du godkänner. Logga in på T3 Connect för att använda gästlänkar.",
+  "59e219e00c452d7e": "Dela en tråd med en gäst som följer den live i en webbläsare och skickar meddelanden som du godkänner. Logga in på GabCode Connect för att använda gästlänkar.",
   "8d64869059ad6f90": "Gästlänkar",
-  "612cd1682e2c6ea7": "Kör arbetsflöden i flera steg från filer i mappen workflows i serverns T3-hemkatalog. Öppna dem från kommandopaletten. När det är av körs inget i mappen; körningar väntar tills det slås på igen.",
+  "80e620ce64820b04": "Kör arbetsflöden i flera steg från filer i mappen workflows i serverns GabCode-hemkatalog. Öppna dem från kommandopaletten. När det är av körs inget i mappen; körningar väntar tills det slås på igen.",
   "b43641ed4dc3539a": "Arbetsflöden",
   "1740c3938dd7faa9": "Hur många överhoppade körningar varje arbetsflöde behåller i sin historik. Äldre överhoppade körningar tas bort; körningar som gjorde något behålls alltid.",
   "a8db80235fa5f820": "Återställ antal sparade överhoppade körningar till standard",
@@ -17541,7 +17541,7 @@
   "7d1ec3bab21433e1": "Agenter når HTTP MCP-servrar via GabCode, som loggar in på dem och håller inloggningen borta från agentens konfiguration. Servrar som är inloggade någon annanstans loggar in här igen. Öppna trådar byter när deras agent startar om.",
   "889c35cc22f62748": "MCP-gateway",
   "a9a30551ce8c448f": "Simlock-enhetsvärdar",
-  "852caba091be79ab": "På en Mac klonas nya worktrees från en utcheckning som cachas i T3-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
+  "1d3a34dddcda59d1": "På en Mac klonas nya worktrees från en utcheckning som cachas i GabCode-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "eaa192350a5a77de": "Snabb utcheckning av worktree",
   "c883c4e2a030429c": "De valda datorerna använder olika lägen för återkoppling från agenter.",
   "81db114dcfa23e26": "Återkoppling från agenter",
@@ -17550,8 +17550,8 @@
   "66825eec862c9c1c": "Slå bara på det du vill prova. Du kan stänga av dem här senare.",
   "454bb336dd9f898e": "Tillbaka",
   "0cba1f5dd57f69fe": "Jag förstår",
-  "ec7623deed751c05": [
-    "Dela en tråd med en gäst som följer den live i en webbläsare och skickar meddelanden som du godkänner. Kräver T3 Connect: logga in och länka den här datorn under",
+  "56ac56a34432c415": [
+    "Dela en tråd med en gäst som följer den live i en webbläsare och skickar meddelanden som du godkänner. Kräver GabCode Connect: logga in och länka den här datorn under",
     " ",
     {
       "t": "Link",
@@ -17679,7 +17679,7 @@
     ["target"],
     " med full åtkomst och hämtar därför parkopplingskoden. Ingen kod att klistra in."
   ],
-  "d7417ba9f3a49bf5": "Från Delning och åtkomst där, eller t3 pair",
+  "a2885a7245c5d769": "Från Delning och åtkomst där, eller gabcode pair",
   "6cb06b0b48367329": ["Länka även ", ["target"], " tillbaka till ", ["source"]],
   "0af6c0790a164197": ["Agenter på ", ["target"], " kan då också arbeta på ", ["source"], "."],
   "390b19792f7b1601": [
@@ -17924,10 +17924,6 @@
   "ff2669e4562b9ec4": "Uppspelningsposition för inspelningen",
   "7dbd7e8943e8931f": "Öppnar mikrofonen…",
   "efa31f38b611e912": "Kunde inte spela upp inspelningen. Försök spela in igen.",
-  "5e863511e8af63b1": "iPhone och iPad",
-  "9c44d877725e13a7": "Anslut till din server från din telefon eller surfplatta.",
-  "a70037f5ab490816": ["Länk till ", ["store"]],
-  "cdcdc54a444a3636": "Skanna med telefonens kamera.",
   "4d8e39af5dac3ee2": "Alla språk",
   "a08041ce01ad26cd": "Sök modeller",
   "09239b357ef4f844": ["Filtrera efter språk: ", ["languagesLabel"]],
@@ -18727,7 +18723,7 @@
   "400a0f9306c4cf67": "Renderare",
   "c087e1da0dc9378b": "Electrons hjälpprocess",
   "3cbac41eddac50a5": "Övervakare",
-  "82d18b1120d49c38": "T3-process",
+  "d9516b5e4ce7aa52": "GabCode-process",
   "addc78bb457301d6": "Lagringsbyte",
   "dbcb24b060cb8669": "Logiska byte",
   "002cdca641ce0cb6": "Alla I/O-byte",
@@ -18857,7 +18853,7 @@
   "cd6fd6913adfa373": "Antal",
   "4d05417a58dd4fc2": "Ingen instrumenterad I/O i applikationen har registrerats än.",
   "ca04162de1fbce83": "Uppdatera telemetriögonblicksbild",
-  "2b067fba95e3312b": "T3:s systemavtryck",
+  "caaa97552a426235": "GabCode:s systemavtryck",
   "68adbf70a881158a": "Aktiva inbyggda räknare för servern, leverantörer, terminaler, skrivbordsprocesser och själva övervakaren.",
   "d8aa38c63052c605": "Försök starta övervakaren igen",
   "1486685f8451aff4": "Värdens tillstånd",
@@ -18874,8 +18870,8 @@
     }
   ],
   "e3f32bcf2e8f7f4e": "Logiska byte per åtgärd",
-  "1f9cf5bf4b81c465": "Inbyggda räknare visar vilken process som läser eller skriver. De här räknarna på applikationsnivå identifierar kända T3-åtgärder så att processtoppar kan kopplas till specifika lagrings- och loggningsvägar.",
-  "e3349eb2353ee27c": "Godkännande för nya enheter är avstängt, så en återkallad enhet som är inloggad på ditt T3 Connect-konto kan ansluta igen på egen hand.",
+  "39df38fa2f08caca": "Inbyggda räknare visar vilken process som läser eller skriver. De här räknarna på applikationsnivå identifierar kända GabCode-åtgärder så att processtoppar kan kopplas till specifika lagrings- och loggningsvägar.",
+  "9df5ae8af85420af": "Godkännande för nya enheter är avstängt, så en återkallad enhet som är inloggad på ditt GabCode Connect-konto kan ansluta igen på egen hand.",
   "080160002915c666": "Kräv godkännande för nya enheter",
   "73dd0f86f5363431": "Enheten måste godkännas här innan den kan ansluta igen.",
   "7df42b68a7c35187": ["Återansluter: ", ["error"]],
@@ -18903,7 +18899,7 @@
       }
     ]
   ],
-  "356a351409aa54b5": ["Servern ", ["label"]],
+  "e67bb018c38d1161": ["Servern ", ["label"]],
   "7c16da895b8f6c2a": "Uppdatera",
   "36fe056f9e13d36f": ["Lossa ", ["label"]],
   "b71568956ab7ff02": ["Fäst ", ["label"]],
@@ -18918,45 +18914,45 @@
     "Tunneln är ansluten. Ge denna URL till en molnbaserad agent, till exempel ChatGPT: ",
     ["url"]
   ],
-  "eda6494582f84615": [
-    "T3 Connect kan inte nås just nu. En molnbaserad agent kan använda denna URL när tunneln fungerar igen: ",
+  "cc0426096458e5e2": [
+    "GabCode Connect kan inte nås just nu. En molnbaserad agent kan använda denna URL när tunneln fungerar igen: ",
     ["url"]
   ],
   "1172f362d3063199": ["Ge denna URL till en molnbaserad agent, till exempel ChatGPT: ", ["url"]],
   "f43cde9caafdd870": ["Ge denna URL till en agent som körs på den här datorn: ", ["url"]],
   "b1c1013f48732aec": ["Ge denna URL till en agent som kan nå den här miljön: ", ["url"]],
-  "b8f44a763ace96d3": "Aktivera T3 Connect",
-  "fc5549cab6822df0": "Din session har inte behörighet att hantera åtkomst till T3 Connect.",
-  "9b086ada248a0cfa": "T3 Connect länkat",
-  "74d6d38817869b6c": "T3 Connect-tunneln inaktiverad",
-  "7ef07a30b9120e57": "T3 Connect avlänkat",
-  "9ce3c5d5f38998ec": "Miljön är tillgänglig via T3 Connect.",
+  "00265ba380725712": "Aktivera GabCode Connect",
+  "c166b7bbab88eaa0": "Din session har inte behörighet att hantera åtkomst till GabCode Connect.",
+  "9d1036d247423cd9": "GabCode Connect länkat",
+  "2974da87414bb48c": "GabCode Connect-tunneln inaktiverad",
+  "52a9c64fb00b7f91": "GabCode Connect avlänkat",
+  "43e7bbda74853fe5": "Miljön är tillgänglig via GabCode Connect.",
   "5fe066e3511629ad": "Den hanterade tunneln togs bort. Publicering av agentaktivitet är fortfarande på.",
-  "6268eb400821094a": "Miljön är inte längre tillgänglig via T3 Connect.",
+  "22b6187e5dd4ea5b": "Miljön är inte längre tillgänglig via GabCode Connect.",
   "5039c51daa949346": "Agentaktivitet aktiverad",
   "bb7518996f4e5b4a": "Agentaktivitet inaktiverad",
   "1dd3bbf9648270cd": "Miljön slutar publicera agentaktivitet.",
   "9e1e1979787e6e67": "Webhooks hålls kvar i offlineläge",
   "2cab47bc07d1607d": "Webhooks hålls inte längre kvar",
-  "f871334ad1caf132": "T3 Connect behåller webhook-begäranden i upp till 24 timmar medan miljön är offline.",
+  "d646b02d449aa947": "GabCode Connect behåller webhook-begäranden i upp till 24 timmar medan miljön är offline.",
   "286fdd2dd3d73246": "Begäranden till en miljö som är offline misslyckas nu. Det som redan hålls kvar levereras ändå.",
-  "edb54d5ea6d50d9e": "Logga in för att göra miljön tillgänglig för dina andra enheter via T3 Connect.",
-  "4f96b56e5ee2e4dc": "Miljön togs bort från T3 Connect. Slå på den för att länka den igen.",
-  "ab9e1df2e5b6ad0b": "T3 Connect är på, men andra enheter kan inte nå den här miljön.",
-  "62af7bbbac72b205": "T3 Connect är på. Nåbarheten har inte kontrollerats än.",
-  "fecead165d17a845": "T3 Connect är inte synkroniserat. Miljön är bara länkad för att publicera agentaktivitet, så andra enheter kan inte ansluta. Slå på T3 Connect för att reparera det.",
-  "96c9afd98d0a44c0": "Miljön togs bort från T3 Connect. Kör `t3 connect link` på värden för att länka den igen.",
-  "c51a12ec8b9382e7": "Kör `t3 connect link` på värden och starta sedan om GabCode där.",
+  "ebf6bda0dc4dc7b4": "Logga in för att göra miljön tillgänglig för dina andra enheter via GabCode Connect.",
+  "4d1bfba97247c035": "Miljön togs bort från GabCode Connect. Slå på den för att länka den igen.",
+  "56a0f4eaec39cc63": "GabCode Connect är på, men andra enheter kan inte nå den här miljön.",
+  "afa80727772bd3df": "GabCode Connect är på. Nåbarheten har inte kontrollerats än.",
+  "a2d8389300958ccd": "GabCode Connect är inte synkroniserat. Miljön är bara länkad för att publicera agentaktivitet, så andra enheter kan inte ansluta. Slå på GabCode Connect för att reparera det.",
+  "ff61a2165594b51d": "Miljön togs bort från GabCode Connect. Kör `gabcode connect link` på värden för att länka den igen.",
+  "4055ed1879a5ac14": "Kör `gabcode connect link` på värden och starta sedan om GabCode där.",
   "6e2e0ba1e1976ebf": "Logga in för att skicka aktivitet till mobilaviseringar och liveaktiviteter.",
-  "ca17332d83eb1bd3": "Skicka aktivitet till mobilaviseringar och liveaktiviteter utan T3 Connect.",
+  "ff31e29f629c17b2": "Skicka aktivitet till mobilaviseringar och liveaktiviteter utan GabCode Connect.",
   "d7034d415686736e": "Publicera agentaktivitet till mobilklienter",
-  "27a7289166eacd48": "Behåll webhook-begäranden i upp till 24 timmar medan miljön är offline och leverera dem sedan. Av: T3 Connect vidarebefordrar bara begäranden och lagrar ingenting.",
+  "cdd1dc9378424470": "Behåll webhook-begäranden i upp till 24 timmar medan miljön är offline och leverera dem sedan. Av: GabCode Connect vidarebefordrar bara begäranden och lagrar ingenting.",
   "5f669fd5872b89f4": "Håll kvar webhook-begäranden medan miljön är offline",
-  "3d1d92c9a884cd2a": "Kräv godkännande för nya T3 Connect-enheter",
+  "290dbdac3b0f7d3f": "Kräv godkännande för nya GabCode Connect-enheter",
   "3bcb3fc1a1c35db7": "Din session har inte behörighet att hantera åtkomst.",
-  "02e1b594e2acb6ed": "T3 Connect",
+  "2b234ef1f0efa938": "GabCode Connect",
   "74e07ef595e2da40": "Parkoppla den här anslutningen med både behörigheterna Visa relä och Hantera relä för att redigera de här inställningarna.",
-  "381a8aa201ad37bb": "Klicka på ”Lägg till miljö” för att parkoppla en annan miljö, eller anslut en från T3 Connect.",
+  "f218685be8657c05": "Klicka på ”Lägg till miljö” för att parkoppla en annan miljö, eller anslut en från GabCode Connect.",
   "65bd4de1da736b95": "Klicka på ”Lägg till miljö” för att parkoppla en annan miljö.",
   "579a261154e2db62": "Kopiera MCP-URL",
   "4a1e6124e121d54f": "Kopiera spårnings-ID",
@@ -20436,7 +20432,7 @@
   "4d6851557ad60082": "Ej committade ändringar",
   "768b9a26068535b1": "Redigerade spårade filer",
   "80efb3b748eec039": [["counts"], " på alla datorer"],
-  "a075d846d0c9faef": "Mapp där nya worktrees skapas, på valfri enhet, till exempel D:\\worktrees eller ~/worktrees. Befintliga worktrees ligger kvar där de är. Lämna tomt för att använda T3-hemmappen.",
+  "f0b2a65f307be60d": "Mapp där nya worktrees skapas, på valfri enhet, till exempel D:\\worktrees eller ~/worktrees. Befintliga worktrees ligger kvar där de är. Lämna tomt för att använda GabCode-hemmappen.",
   "d8db23c37e3b4683": "Återställ plats för worktrees till standard",
   "06488e13efb35ebc": "Plats för worktrees",
   "95e2dbc011342486": ["Minska ", ["label"]],
@@ -21439,7 +21435,7 @@
   "87826b0c9c56666e": "dölj verktygsanrop kommandon redigeringar sökningar arbetslogg aktivitet tyst chatt zen bara slutliga svar",
   "c5fe746ec731243f": "tillgänglighet a11y skärmläsare nvda jaws voiceover orca skärmläsaren tal meddela läs upp meddelanden aktivitet steg",
   "6a6e92b79568d715": "tillgänglighet a11y skärmläsare nvda jaws voiceover orca skärmläsaren fönstertitel fliktitel alt tab aktivitetsfält trådstatus ordning arbetar godkännande",
-  "88a0f175a2ee5030": "beta dela gäst bjud in länk kollega titta t3 connect tunnel",
+  "72009d794f763e1b": "beta dela gäst bjud in länk kollega titta gabcode connect tunnel",
   "250a9fc4b7e8bbda": "beta arbetsflöde workflow beständiga körningar automatisering steg schema webhook mapp",
   "ad9c3407cab83d7a": "arbetsflöde historik lagring ta bort gamla överhoppade körningar webhook workflow history retention skipped runs",
   "68cb5aca87d53d1d": "beta mcp server gateway logga in oauth token claude codex anslutning proxy",
@@ -21505,10 +21501,8 @@
   "d503b7b5c884e329": "genererade trådtitlar prompt anpassad stil namngivning byt namn generera om",
   "4a586e2689f2d497": "om sök efter uppdateringar ladda ner installera uppgradera version",
   "44d8a71d6a8af6ff": "versionskanal stabil latest nightly förhandsversion",
-  "57e546f4a6e5972e": "Kommandot t3",
+  "ae72b1ee3bd3085f": "Kommandot gabcode",
   "53950e7deed2d40e": "cli terminal skal sökväg installera kommandorad",
-  "91b2507cf21becbe": "Mobilapp",
-  "9fd00997254ee3c0": "telefon surfplatta iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Välkomstsida",
   "52cc0414cbdbfbcf": "introduktion konfiguration första start kom igång agenter importera projekt",
   "c3bdc69d53bbc007": "Integritetspolicy",
@@ -21582,16 +21576,16 @@
   "8e35418e7d8df684": "hanterad tunnel moln andra enheter fjärr tunnlar gräns t3 chat",
   "cbd886a9eb4918dc": "MCP-URL",
   "7d0153532b939385": "externa agenter chatgpt claude codex molnbaserad bot oauth server adress kopiera",
-  "837fdf5088c8882a": "t3 connect enheter godkänn neka lita på återkalla parkopplingskod säkerhet konto",
+  "deaeaf09195cc06b": "gabcode connect enheter godkänn neka lita på återkalla parkopplingskod säkerhet konto",
   "8ff171e5aaff7018": "Håll kvar webhooks i offlineläge",
-  "60669bf712200346": "webhook automatiseringar offline kö brevlåda t3 connect",
+  "5c589b59325d4235": "webhook automatiseringar offline kö brevlåda gabcode connect",
   "2871d7ead7da3488": "mobil pushaviseringar liveaktiviteter live activities moln tunnel",
   "918229b38ab2c831": "Förhandsgranskningstunnel",
   "f3ad6fb1c4a347e5": "localhost loopback portvidarebefordran öppna på den här enheten webbläsarflikar strömma säkerhet port forwarding",
   "c9830652a255727f": "anslutningar server backend lokal fjärråtkomst administrativa behörigheter omfång parkopplingslänkar qr-kod auktoriserade klienter sessioner återkalla slutpunkt",
   "1c1929d5704758d3": "Länkade miljöer",
   "7a08bf5ecf7df3eb": "länka peer annan dator vps agenter arbetar där överlämning parkopplingskod",
-  "e20f0878193be8ee": "lägg till parkoppla backend värd kod ssh-konfiguration agent tunnel sparad t3 connect",
+  "80a23f23462874c9": "lägg till parkoppla backend värd kod ssh-konfiguration agent tunnel sparad gabcode connect",
   "4bfcc5874edbfbc4": "Lastbalansering",
   "71d313d6073a3f20": "automatisk dator miljö resurser cpu minne kapacitet preferens vikt delade projekt",
   "27c0cd860622936f": "Delning av pull requests",

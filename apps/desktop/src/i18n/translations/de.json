@@ -1,6 +1,6 @@
 {
   "d1724184d4778569": "GabCode konnte nicht gestartet werden",
-  "eb7a98801da6a8d7": "Dieses T3-Home ist nicht verfügbar",
+  "d55342e6c2893482": "Dieses GabCode-Home ist nicht verfügbar",
   "a296e790f9a214aa": ["Zu ", ["requestedApp"], " wechseln?"],
   "0ce4afa127b42905": [
     "Beim Wechsel wird ",
@@ -8,6 +8,7 @@
     " geschlossen. Befehle in lokalen Terminals werden beendet, und laufende Agenten können unterbrochen werden."
   ],
   "ca6445ddae9080f7": ["Zu ", ["requestedApp"], " wechseln"],
+  "744985ab3a0d1e4e": "Abbrechen",
   "a1f25b9eb19f653d": ["Wechsel zu ", ["requestedApp"], " nicht möglich"],
   "e596d72661bcd5cc": "Prüfe, ob die App noch installiert ist und du sie öffnen darfst.",
   "bc6141a0927f0417": [
@@ -41,11 +42,6 @@
   "542df728e6d87def": "Auf der Releases-Seite findest du Updates.",
   "c53bda742e62e95f": "Releases öffnen",
   "0f6a308d24919687": "Die verwaltete Richtlinie deiner Organisation hat den Start von GabCode verhindert. Sende die folgenden Details an deinen IT-Administrator.",
-  "1fc350ade9e8d458": "Diese Version von GabCode unterstützt den Migrationsverlauf der Datenbank nicht. Verwende den Build, der zuletzt in die Datenbank geschrieben hat, oder installiere ein kompatibles Update.",
-  "4af29a9384d22aba": "GabCode konnte nicht starten",
-  "2a1bb6d6e945a5e9": "Details kopieren",
-  "36376190a4b2e0fa": "Beenden",
-  "8ac85f6f6b935f15": "Der Server hat keine Ausgabe geschrieben.",
   "4b99117c06a10209": ["Version ", ["version"], ". Logs: ", ["logDir"]],
   "18acd54873bca7e2": [
     "Version ",
@@ -53,48 +49,48 @@
     ". GabCode versucht es im Hintergrund erneut. Logs: ",
     ["logDir"]
   ],
+  "4af29a9384d22aba": "GabCode konnte nicht starten",
+  "2a1bb6d6e945a5e9": "Details kopieren",
+  "36376190a4b2e0fa": "Beenden",
+  "8ac85f6f6b935f15": "Der Server hat keine Ausgabe geschrieben.",
+  "1fc350ade9e8d458": "Diese Version von GabCode unterstützt den Migrationsverlauf der Datenbank nicht. Verwende den Build, der zuletzt in die Datenbank geschrieben hat, oder installiere ein kompatibles Update.",
   "4f12f349194f1c68": "Das WSL-Backend ist weiterhin nicht verfügbar",
   "d9b7d001c67179e1": "GabCode verwendet für diesen Start das Windows-Backend und versucht es beim nächsten App-Start erneut mit WSL.",
   "1d2cdba7f33a334f": "Das WSL-Backend konnte nicht starten",
   "5ad7fc4e5d305b62": "Es wird auf das Windows-Backend ausgewichen, damit GabCode sich öffnen kann. Aktiviere das WSL-Backend unter Einstellungen > Freigabe & Zugriff wieder, sobald die WSL-Distribution repariert ist.",
-  "f2339ac31a810f05": "Ein anderer T3-Code-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `t3 update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `t3 service uninstall` aus und installiere ihn optional mit `t3 service install` aus einer aktuellen CLI neu. Verwende `npx t3@latest`, wenn `t3` fehlt oder veraltet ist, und übergib jedem Befehl `--base-dir` mit dem T3-Home des Dienstes. Öffne GabCode dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln.",
-  "ce29a57f52fa90a9": [
-    "Der T3-Code-Hintergrunddienst verwendet dieses T3-Home (PID ",
+  "35d1c7e007673270": "Ein anderer GabCode-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `gabcode update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `gabcode service uninstall` aus und installiere ihn optional mit `gabcode service install` aus einer aktuellen CLI neu. Verwende `npx gabcode@latest`, wenn `gabcode` fehlt oder veraltet ist, und übergib jedem Befehl `--base-dir` mit dem GabCode-Home des Dienstes. Öffne GabCode dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln.",
+  "c7e80fc27dba5a28": [
+    "Der GabCode-Hintergrunddienst verwendet dieses GabCode-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
     ", Version ",
     ["version"],
-    "). Stoppe ihn mit `t3 service uninstall` und übergib dabei `--base-dir` mit diesem T3-Home, und öffne GabCode dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+    "). Stoppe ihn mit `gabcode service uninstall` und übergib dabei `--base-dir` mit diesem GabCode-Home, und öffne GabCode dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "2c74a10c6ec35fd1": [
-    "Der T3-Code-Hintergrunddienst verwendet dieses T3-Home (PID ",
+  "4e56279dec1e12b4": [
+    "Der GabCode-Hintergrunddienst verwendet dieses GabCode-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
-    "). Stoppe ihn mit `t3 service uninstall` und übergib dabei `--base-dir` mit diesem T3-Home, und öffne GabCode dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+    "). Stoppe ihn mit `gabcode service uninstall` und übergib dabei `--base-dir` mit diesem GabCode-Home, und öffne GabCode dann erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "0720e374c2f42195": [
-    "Ein anderer T3-Code-Server (zum Beispiel `t3 serve` oder einer, der über SSH gestartet wurde) verwendet dieses T3-Home (PID ",
+  "dcde0eadc09e9a63": [
+    "Ein anderer GabCode-Server (zum Beispiel `gabcode serve` oder einer, der über SSH gestartet wurde) verwendet dieses GabCode-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
     ", Version ",
     ["version"],
-    "). Wenn eine T3-Code-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne GabCode erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+    "). Wenn eine GabCode-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne GabCode erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "5908a54b38f63e9a": [
-    "Ein anderer T3-Code-Server (zum Beispiel `t3 serve` oder einer, der über SSH gestartet wurde) verwendet dieses T3-Home (PID ",
+  "cdda8215bf07d114": [
+    "Ein anderer GabCode-Server (zum Beispiel `gabcode serve` oder einer, der über SSH gestartet wurde) verwendet dieses GabCode-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
-    "). Wenn eine T3-Code-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne GabCode erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
+    "). Wenn eine GabCode-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne GabCode erneut. Du kannst auch ein separates T3CODE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "8d0e24a49eef1cd1": "Prüfe den Entwicklungsserver und versuche es erneut.",
-  "84da4a267b180590": "Baue die Web-App in diesen Ordner. Das Fenster lädt neu, sobald index.html erscheint.",
-  "248cca9d2ff58753": "Eigenes Frontend nicht verfügbar",
-  "54aa046892677e0e": "Erneut versuchen",
-  "986a47a9a75b3176": "Mitgeliefertes Frontend verwenden",
   "90ccaf218f2b1927": "Bildschirmaufnahme einrichten",
   "bec9cd92b8557fb9": "Bedienungshilfen einrichten",
   "b4083a48aa3b4572": "Festplattenvollzugriff einrichten",
@@ -111,7 +107,6 @@
   "a1f08ab813037713": "macOS hat GabCode den Zugriff auf dein Mikrofon verweigert",
   "c70195391fbf144a": "macOS hat GabCode den Zugriff auf deine Kamera verweigert",
   "c345d00924a92be1": "Öffnen",
-  "744985ab3a0d1e4e": "Abbrechen",
   "7fbe6d61df6b59b8": ["Diesen ", ["protocol"], "-Link öffnen?"],
   "e2bde7802b0fb8b2": ["Eine Seite im Browser möchte eine andere Anwendung öffnen:\n\n", ["url"]],
   "c4e4ae0b8fe1b147": "Vertrauen und merken",
@@ -218,14 +213,19 @@
   "d0e24bc088b596e9": "Durchsuchen…",
   "823f1de841139edb": "Verwende nur Code, dem du vertraust.",
   "bcc8af7701664bbc": "Dieses Frontend und künftige Änderungen können auf deine verbundenen Umgebungen zugreifen und Befehle mit deinen Berechtigungen ausführen.",
-  "913be9aaf7c9ef7c": "Nutzung auf eigene Gefahr. Die Haftung von T3 Tools ist beschränkt.",
+  "9b93b3c15f62a3ed": "Nutzung auf eigene Gefahr.",
   "5b9857a9cd0e7a6f": "Nutzungsbedingungen",
   "da5fddb339325f89": "Anleitung für eigene Frontends",
   "cb27bf7770f47446": "Vertrauen und verwenden",
-  "0b5b18ce5695dd0c": "Die Identität des Frontend-Servers hat sich geändert",
-  "15966797423d9820": "Diesem Frontend-Server vertrauen?",
+  "248cca9d2ff58753": "Eigenes Frontend nicht verfügbar",
+  "8d0e24a49eef1cd1": "Prüfe den Entwicklungsserver und versuche es erneut.",
+  "84da4a267b180590": "Baue die Web-App in diesen Ordner. Das Fenster lädt neu, sobald index.html erscheint.",
+  "54aa046892677e0e": "Erneut versuchen",
+  "986a47a9a75b3176": "Mitgeliefertes Frontend verwenden",
   "b98a6454af6f04d4": "Über unverschlüsseltes HTTP können andere deinen Code und den Hot-Reload-Datenverkehr mitlesen. Nutze in gemeinsam genutzten Netzwerken HTTPS oder Tailscale.",
   "4a406815f8830c75": "Vergleiche diesen Fingerabdruck mit der Ausgabe im Serverterminal. Fahre nur fort, wenn beide übereinstimmen und du dem Netzwerk vertraust.",
+  "0b5b18ce5695dd0c": "Die Identität des Frontend-Servers hat sich geändert",
+  "15966797423d9820": "Diesem Frontend-Server vertrauen?",
   "45e4a6de6b15817b": "Keine Vorschläge",
   "65f3b974446a77d7": "Link kopieren",
   "699e785bd8e7ccee": "E-Mail-Adresse kopieren",

@@ -15,11 +15,13 @@ const notOnPath = (launcherPath: string | null): DesktopCliCommandState => ({
 
 describe("resolveTriageCommand", () => {
   it("prefers t3 on PATH, then the desktop launcher", async () => {
-    const onPath = { ...notOnPath("/home/me/.t3/bin/t3"), onPath: true };
-    await expect(resolveTriageCommand(desktopWith(async () => onPath))).resolves.toBe("t3 triage");
+    const onPath = { ...notOnPath("/home/me/.t3/bin/gabcode"), onPath: true };
+    await expect(resolveTriageCommand(desktopWith(async () => onPath))).resolves.toBe(
+      "gabcode triage",
+    );
     await expect(
-      resolveTriageCommand(desktopWith(async () => notOnPath("/home/me/.t3/bin/t3"))),
-    ).resolves.toBe("/home/me/.t3/bin/t3 triage");
+      resolveTriageCommand(desktopWith(async () => notOnPath("/home/me/.t3/bin/gabcode"))),
+    ).resolves.toBe("/home/me/.t3/bin/gabcode triage");
   });
 });
 

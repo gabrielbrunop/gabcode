@@ -1,8 +1,8 @@
 # Security policy
 
-Report security vulnerabilities affecting T3 Code or T3 Tools-operated infrastructure to
-[security@t3.codes](mailto:security@t3.codes). Please do not disclose them publicly until we have had
-a reasonable opportunity to investigate and remediate them.
+Report security vulnerabilities in GabCode or in the GabCode Connect relay privately through
+[Report a vulnerability](https://github.com/gabrielbrunop/gabcode/security/advisories/new).
+Please don't disclose them publicly until there has been a reasonable chance to investigate and fix
+them.
 
-See the [full security policy](https://t3.codes/security-policy) for reporting details, scope,
-and safe harbor terms for good-faith research.
+[SECURITY.md](../SECURITY.md) explains what counts as a vulnerability and what is intended.

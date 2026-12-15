@@ -211,7 +211,7 @@ const environmentLinkCommand = Command.make("link", {
   ...authLocationFlags,
   url: Argument.String("url").pipe(
     Argument.withDescription(
-      "Where the other environment answers: its T3 Connect, Tailscale, LAN or loopback address.",
+      "Where the other environment answers: its GabCode Connect, Tailscale, LAN or loopback address.",
     ),
     Argument.optional,
   ),
@@ -220,7 +220,7 @@ const environmentLinkCommand = Command.make("link", {
     Flag.atLeast(0),
   ),
   pairingCode: Flag.String("pairing-code").pipe(
-    Flag.withDescription("A pairing code from the other environment (`t3 pair` there)."),
+    Flag.withDescription("A pairing code from the other environment (`gabcode pair` there)."),
     Flag.optional,
   ),
   from: Flag.String("from").pipe(

@@ -263,16 +263,16 @@ describe("DesktopLifecycle", () => {
         return yield* Deferred.await(relaunched);
       }).pipe(
         Effect.provide(layer),
-        Effect.provideService(HostProcess.ExecutablePath, "/opt/GabCode/t3code"),
+        Effect.provideService(HostProcess.ExecutablePath, "/opt/GabCode/gabcode"),
         Effect.provideService(HostProcess.Arguments, [
-          "/opt/GabCode/t3code",
+          "/opt/GabCode/gabcode",
           "--no-sandbox",
-          "T3CODE://pair?token=spent",
-          "t3code://new?prompt=hello",
+          "GABCODE://pair?token=spent",
+          "gabcode://new?prompt=hello",
         ]),
       );
 
-      assert.deepEqual(options, { execPath: "/opt/GabCode/t3code", args: ["--no-sandbox"] });
+      assert.deepEqual(options, { execPath: "/opt/GabCode/gabcode", args: ["--no-sandbox"] });
     }),
   );
 

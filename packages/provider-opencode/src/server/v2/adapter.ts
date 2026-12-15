@@ -430,7 +430,7 @@ interface PendingRequest {
 const rule = (action: string, effect: Rule["effect"]): Rule => ({ action, resource: "*", effect });
 
 /** OpenCode names tools `<server>_<tool>` and models reject names over 64 chars; a short hashed
- * server name leaves room for the longest T3 tool name. */
+ * server name leaves room for the longest GabCode tool name. */
 export const t3McpServerName = Effect.fn("t3McpServerName")(function* (threadId: string) {
   const crypto = yield* Digest.Digest;
   const digest = yield* crypto
@@ -454,7 +454,7 @@ const userMcpServerPrefix = Effect.fn("userMcpServerPrefix")(function* (threadId
 
 /**
  * The rules that keep T3's MCP servers to their own thread, after the mode's:
- * the last matching rule wins, so every thread's T3 server is denied and then
+ * the last matching rule wins, so every thread's GabCode server is denied and then
  * this thread's own is allowed again, in every mode. A subagent's session
  * inherits the thread's.
  */

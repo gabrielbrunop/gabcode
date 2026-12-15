@@ -100,10 +100,8 @@ runs:
 
     # Filtered installs prefer the current full store, which holds every package,
     # over an older store of their own.
-    # The pnpm store stays a cache tarball on the runner's own disk. A store on a
-    # Blacksmith sticky disk mounts in under a second, but pnpm then copies every
-    # package across filesystems instead of hard-linking it: install took 28-49s
-    # against 9s plus an 11s restore.
+    # The pnpm store stays a cache tarball on the runner's own disk, so pnpm can
+    # hard-link packages instead of copying them across filesystems.
     - name: Restore pnpm store
       id: pnpm_cache
       if: inputs.install == 'true'
@@ -160,7 +158,7 @@ runs:
 
     - name: Enable shared task cache
       if: >-
-        github.repository == 'pingdotgg/t3code' &&
+        github.repository == 'gabrielbrunop/gabcode' &&
         (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
         hashFiles('.task-cache.json') != '' &&
         inputs.task-cache-read-token != ''

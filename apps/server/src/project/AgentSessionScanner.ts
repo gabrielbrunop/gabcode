@@ -942,6 +942,8 @@ function isT3ManagedWorktree(
   const normalized = normalizeForWorktreeMatch(candidatePath, caseFold);
   return (
     normalized.startsWith(normalizeForWorktreeMatch(worktreesDir, caseFold)) ||
+    normalized.includes("/.gabcode/worktrees/") ||
+    // T3 Code, which GabCode installs beside, keeps its sandboxes here; they are not projects either.
     normalized.includes("/.t3/worktrees/")
   );
 }

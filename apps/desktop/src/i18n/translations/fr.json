@@ -1,6 +1,6 @@
 {
   "d1724184d4778569": "Échec du démarrage de GabCode",
-  "eb7a98801da6a8d7": "Ce home T3 n’est pas disponible",
+  "d55342e6c2893482": "Ce home GabCode n’est pas disponible",
   "a296e790f9a214aa": ["Passer à ", ["requestedApp"], " ?"],
   "0ce4afa127b42905": [
     "Le changement fermera ",
@@ -8,6 +8,7 @@
     ". Les commandes des terminaux locaux s’arrêteront et les agents en cours d’exécution pourraient être interrompus."
   ],
   "ca6445ddae9080f7": ["Passer à ", ["requestedApp"]],
+  "744985ab3a0d1e4e": "Annuler",
   "a1f25b9eb19f653d": ["Impossible de passer à ", ["requestedApp"]],
   "e596d72661bcd5cc": "Vérifiez que l’application est toujours installée et que vous avez l’autorisation de l’ouvrir.",
   "bc6141a0927f0417": [
@@ -43,11 +44,6 @@
   "542df728e6d87def": "Consultez la page des versions pour trouver une mise à jour.",
   "c53bda742e62e95f": "Ouvrir les versions",
   "0f6a308d24919687": "La politique gérée de votre organisation a empêché GabCode de démarrer. Envoyez les détails ci-dessous à votre administrateur informatique.",
-  "1fc350ade9e8d458": "Cette version de GabCode ne prend pas en charge l’historique des migrations de la base de données. Utilisez la version qui a écrit en dernier dans la base ou installez une mise à jour compatible.",
-  "4af29a9384d22aba": "GabCode n’a pas pu démarrer",
-  "2a1bb6d6e945a5e9": "Copier les détails",
-  "36376190a4b2e0fa": "Quitter",
-  "8ac85f6f6b935f15": "Le serveur n’a écrit aucune sortie.",
   "4b99117c06a10209": ["Version ", ["version"], ". Journaux : ", ["logDir"]],
   "18acd54873bca7e2": [
     "Version ",
@@ -55,29 +51,34 @@
     ". GabCode réessaie en arrière-plan. Journaux : ",
     ["logDir"]
   ],
+  "4af29a9384d22aba": "GabCode n’a pas pu démarrer",
+  "2a1bb6d6e945a5e9": "Copier les détails",
+  "36376190a4b2e0fa": "Quitter",
+  "8ac85f6f6b935f15": "Le serveur n’a écrit aucune sortie.",
+  "1fc350ade9e8d458": "Cette version de GabCode ne prend pas en charge l’historique des migrations de la base de données. Utilisez la version qui a écrit en dernier dans la base ou installez une mise à jour compatible.",
   "4f12f349194f1c68": "Le backend WSL est toujours indisponible",
   "d9b7d001c67179e1": "GabCode utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
   "1d2cdba7f33a334f": "Le backend WSL n’a pas pu démarrer",
   "5ad7fc4e5d305b62": "Retour au backend Windows pour que GabCode puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée.",
-  "f2339ac31a810f05": "Un autre serveur GabCode, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `t3 update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `t3 service uninstall` puis, si besoin, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `--base-dir` avec le home T3 du service à chaque commande. Rouvrez ensuite GabCode. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution.",
-  "ce29a57f52fa90a9": [
-    "Le service en arrière-plan de GabCode utilise ce home T3 (PID ",
+  "35d1c7e007673270": "Un autre serveur GabCode, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `gabcode update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `gabcode service uninstall` puis, si besoin, réinstallez avec `gabcode service install` depuis une CLI à jour. Utilisez `npx gabcode@latest` si `gabcode` est absent ou obsolète, et passez `--base-dir` avec le home GabCode du service à chaque commande. Rouvrez ensuite GabCode. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution.",
+  "c7e80fc27dba5a28": [
+    "Le service en arrière-plan de GabCode utilise ce home GabCode (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Arrêtez-le avec `t3 service uninstall` en passant `--base-dir` avec ce home T3, puis rouvrez GabCode. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Arrêtez-le avec `gabcode service uninstall` en passant `--base-dir` avec ce home GabCode, puis rouvrez GabCode. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "2c74a10c6ec35fd1": [
-    "Le service en arrière-plan de GabCode utilise ce home T3 (PID ",
+  "4e56279dec1e12b4": [
+    "Le service en arrière-plan de GabCode utilise ce home GabCode (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Arrêtez-le avec `t3 service uninstall` en passant `--base-dir` avec ce home T3, puis rouvrez GabCode. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Arrêtez-le avec `gabcode service uninstall` en passant `--base-dir` avec ce home GabCode, puis rouvrez GabCode. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "0720e374c2f42195": [
-    "Un autre serveur GabCode (par exemple `t3 serve`, ou un serveur démarré via SSH) utilise ce home T3 (PID ",
+  "dcde0eadc09e9a63": [
+    "Un autre serveur GabCode (par exemple `gabcode serve`, ou un serveur démarré via SSH) utilise ce home GabCode (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -85,18 +86,13 @@
     ["version"],
     "). Si une app GabCode sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez GabCode. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "5908a54b38f63e9a": [
-    "Un autre serveur GabCode (par exemple `t3 serve`, ou un serveur démarré via SSH) utilise ce home T3 (PID ",
+  "cdda8215bf07d114": [
+    "Un autre serveur GabCode (par exemple `gabcode serve`, ou un serveur démarré via SSH) utilise ce home GabCode (PID ",
     ["pid"],
     ", port ",
     ["port"],
     "). Si une app GabCode sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez GabCode. Vous pouvez aussi définir un T3CODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "8d0e24a49eef1cd1": "Vérifiez le serveur de développement et réessayez.",
-  "84da4a267b180590": "Compilez l’application web dans ce dossier. La fenêtre se recharge dès que index.html apparaît.",
-  "248cca9d2ff58753": "Frontend personnalisé indisponible",
-  "54aa046892677e0e": "Réessayer",
-  "986a47a9a75b3176": "Utiliser le frontend intégré",
   "90ccaf218f2b1927": "Configurer l’enregistrement de l’écran",
   "bec9cd92b8557fb9": "Configurer l’accessibilité",
   "b4083a48aa3b4572": "Configurer l’accès complet au disque",
@@ -113,7 +109,6 @@
   "a1f08ab813037713": "macOS a empêché GabCode d’utiliser votre micro",
   "c70195391fbf144a": "macOS a empêché GabCode d’utiliser votre caméra",
   "c345d00924a92be1": "Ouvrir",
-  "744985ab3a0d1e4e": "Annuler",
   "7fbe6d61df6b59b8": ["Ouvrir ce lien ", ["protocol"], " ?"],
   "e2bde7802b0fb8b2": ["Une page du navigateur veut ouvrir une autre application :\n\n", ["url"]],
   "c4e4ae0b8fe1b147": "Faire confiance et mémoriser",
@@ -223,14 +218,19 @@
   "d0e24bc088b596e9": "Parcourir…",
   "823f1de841139edb": "N’utilisez que du code de confiance.",
   "bcc8af7701664bbc": "Cette interface et ses futures modifications peuvent accéder à vos environnements connectés et exécuter des commandes avec vos droits.",
-  "913be9aaf7c9ef7c": "Utilisation à vos risques et périls. La responsabilité de T3 Tools est limitée.",
+  "9b93b3c15f62a3ed": "Utilisation à vos risques et périls.",
   "5b9857a9cd0e7a6f": "Conditions d’utilisation",
   "da5fddb339325f89": "Guide des interfaces personnalisées",
   "cb27bf7770f47446": "Faire confiance et utiliser",
-  "0b5b18ce5695dd0c": "L’identité du serveur de l’interface a changé",
-  "15966797423d9820": "Faire confiance à ce serveur d’interface ?",
+  "248cca9d2ff58753": "Frontend personnalisé indisponible",
+  "8d0e24a49eef1cd1": "Vérifiez le serveur de développement et réessayez.",
+  "84da4a267b180590": "Compilez l’application web dans ce dossier. La fenêtre se recharge dès que index.html apparaît.",
+  "54aa046892677e0e": "Réessayer",
+  "986a47a9a75b3176": "Utiliser le frontend intégré",
   "b98a6454af6f04d4": "En HTTP non chiffré, votre code et le trafic de rechargement à chaud peuvent être visibles. Utilisez HTTPS ou Tailscale sur les réseaux partagés.",
   "4a406815f8830c75": "Comparez cette empreinte à celle du terminal du serveur. Continuez uniquement si elles correspondent et si vous faites confiance au réseau.",
+  "0b5b18ce5695dd0c": "L’identité du serveur de l’interface a changé",
+  "15966797423d9820": "Faire confiance à ce serveur d’interface ?",
   "45e4a6de6b15817b": "Aucune suggestion",
   "65f3b974446a77d7": "Copier le lien",
   "699e785bd8e7ccee": "Copier l’adresse e-mail",

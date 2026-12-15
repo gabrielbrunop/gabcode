@@ -104,7 +104,7 @@ Traps that have broken multiple adapters:
 - **Early Stop.** Cancelling before the provider registers the prompt can be ignored or strand a
   session. Gate cancellation on the provider's turn-started signal.
 - **Work outliving a turn.** Background tasks, subagents, and provider-initiated continuations can
-  report after T3's turn settles. Route subagent updates by subagent (not active run), request
+  report after GabCode's turn settles. Route subagent updates by subagent (not active run), request
   continuations when needed, and report pending background work so idle cleanup does not kill the
   session.
 - **Terminal settlement.** Every terminal path (completion, Stop, provider error, process exit) must

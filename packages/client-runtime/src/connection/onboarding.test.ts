@@ -676,7 +676,7 @@ describe("connection onboarding", () => {
   );
 });
 
-describe("pairing directly over T3 Connect", () => {
+describe("pairing directly over GabCode Connect", () => {
   const RELAY = new RelayConnectionTarget({
     environmentId: PAIRED_ENVIRONMENT_ID,
     label: "Paired environment",
@@ -700,7 +700,7 @@ describe("pairing directly over T3 Connect", () => {
       }),
     ),
   };
-  // Paired by hand, so its session is not T3 Connect's to hand out.
+  // Paired by hand, so its session is not GabCode Connect's to hand out.
   const MANUAL = {
     target: new BearerConnectionTarget({
       environmentId: PAIRED_ENVIRONMENT_ID,
@@ -736,7 +736,7 @@ describe("pairing directly over T3 Connect", () => {
     /** The environment the found address answers as. */
     readonly answersAs?: string;
     readonly sessionKeyPairing?: boolean;
-    /** The route the live session uses; T3 Connect unless set. */
+    /** The route the live session uses; GabCode Connect unless set. */
     readonly activeTarget?: ConnectionTarget;
   }) =>
     Effect.gen(function* () {
@@ -897,7 +897,7 @@ describe("pairing directly over T3 Connect", () => {
     }),
   );
 
-  it.effect("mints nothing over a session T3 Connect did not issue", () =>
+  it.effect("mints nothing over a session GabCode Connect did not issue", () =>
     Effect.gen(function* () {
       const calls: Array<{ readonly url: string; readonly body: unknown }> = [];
       const registered: Array<ConnectionRegistration> = [];
@@ -905,7 +905,7 @@ describe("pairing directly over T3 Connect", () => {
         Effect.flip,
       );
 
-      expect(error.message).toContain("through T3 Connect");
+      expect(error.message).toContain("through GabCode Connect");
       expect(calls).toEqual([]);
       expect(registered).toEqual([]);
     }),

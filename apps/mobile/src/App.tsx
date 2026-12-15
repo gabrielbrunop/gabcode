@@ -117,6 +117,7 @@ import { installAppUpdateChecks } from "./features/updates/app-updates";
 import { perfProbe } from "./features/development/perf-probe-hooks";
 
 import "../global.css";
+import { APP_SCHEMES } from "@t3tools/shared/appIdentity";
 
 if (process.env.EXPO_PUBLIC_SHOWCASE === "1") {
   prepareNativeShowcaseCapture();
@@ -145,9 +146,9 @@ function getAppStateFromPath(path: string, options: Parameters<typeof getStateFr
 const appLinking = {
   prefixes: [
     Linking.createURL("/"),
-    "t3code://",
-    "t3code-dev://",
-    "t3code-preview://",
+    `${APP_SCHEMES.production}://`,
+    `${APP_SCHEMES.development}://`,
+    `${APP_SCHEMES.preview}://`,
     DEFAULT_HOSTED_APP_URL,
   ],
   config: { initialRouteName: "Home" },

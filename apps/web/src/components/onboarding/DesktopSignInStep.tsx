@@ -73,7 +73,7 @@ function isCancelled(error: unknown) {
 }
 
 /**
- * The first step of desktop setup: an optional T3 Connect sign-in before agent setup. It shows
+ * The first step of desktop setup: an optional GabCode Connect sign-in before agent setup. It shows
  * only while a fresh desktop install is signed out of a configured, allowed Connect. In every
  * other case, and after Skip or a sign-in, it renders `children` (agent setup).
  */

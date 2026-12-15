@@ -604,29 +604,29 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Creating T3 threads",
-            completed: "Created T3 threads",
-            failed: "Failed to create T3 threads",
-            declined: "Declined to create T3 threads",
-            stopped: "Stopped creating T3 threads",
-            other: "Creating T3 threads",
+            inProgress: "Creating GabCode threads",
+            completed: "Created GabCode threads",
+            failed: "Failed to create GabCode threads",
+            declined: "Declined to create GabCode threads",
+            stopped: "Stopped creating GabCode threads",
+            other: "Creating GabCode threads",
           },
         )}`,
     },
   ],
   [
-    "Start\nStarting\nStarted\na T3 thread",
+    "Start\nStarting\nStarted\na GabCode thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Starting a T3 thread",
-            completed: "Started a T3 thread",
-            failed: "Failed to start a T3 thread",
-            declined: "Declined to start a T3 thread",
-            stopped: "Stopped starting a T3 thread",
-            other: "Starting a T3 thread",
+            inProgress: "Starting a GabCode thread",
+            completed: "Started a GabCode thread",
+            failed: "Failed to start a GabCode thread",
+            declined: "Declined to start a GabCode thread",
+            stopped: "Stopped starting a GabCode thread",
+            other: "Starting a GabCode thread",
           },
         )}`,
     },
@@ -638,63 +638,63 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Listing T3 threads",
-            completed: "Listed T3 threads",
-            failed: "Failed to list T3 threads",
-            declined: "Declined to list T3 threads",
-            stopped: "Stopped listing T3 threads",
-            other: "Listing T3 threads",
+            inProgress: "Listing GabCode threads",
+            completed: "Listed GabCode threads",
+            failed: "Failed to list GabCode threads",
+            declined: "Declined to list GabCode threads",
+            stopped: "Stopped listing GabCode threads",
+            other: "Listing GabCode threads",
           },
         )}`,
     },
   ],
   [
-    "Read\nReading\nRead\na T3 thread",
+    "Read\nReading\nRead\na GabCode thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Reading a T3 thread",
-            completed: "Read a T3 thread",
-            failed: "Failed to read a T3 thread",
-            declined: "Declined to read a T3 thread",
-            stopped: "Stopped reading a T3 thread",
-            other: "Reading a T3 thread",
+            inProgress: "Reading a GabCode thread",
+            completed: "Read a GabCode thread",
+            failed: "Failed to read a GabCode thread",
+            declined: "Declined to read a GabCode thread",
+            stopped: "Stopped reading a GabCode thread",
+            other: "Reading a GabCode thread",
           },
         )}`,
     },
   ],
   [
-    "Send\nSending\nSent\nto a T3 thread",
+    "Send\nSending\nSent\nto a GabCode thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Sending to a T3 thread",
-            completed: "Sent to a T3 thread",
-            failed: "Failed to send to a T3 thread",
-            declined: "Declined to send to a T3 thread",
-            stopped: "Stopped sending to a T3 thread",
-            other: "Sending to a T3 thread",
+            inProgress: "Sending to a GabCode thread",
+            completed: "Sent to a GabCode thread",
+            failed: "Failed to send to a GabCode thread",
+            declined: "Declined to send to a GabCode thread",
+            stopped: "Stopped sending to a GabCode thread",
+            other: "Sending to a GabCode thread",
           },
         )}`,
     },
   ],
   [
-    "Wait\nWaiting\nWaited\nfor a T3 thread",
+    "Wait\nWaiting\nWaited\nfor a GabCode thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Waiting for a T3 thread",
-            completed: "Waited for a T3 thread",
-            failed: "Failed to wait for a T3 thread",
-            declined: "Declined to wait for a T3 thread",
-            stopped: "Stopped waiting for a T3 thread",
-            other: "Waiting for a T3 thread",
+            inProgress: "Waiting for a GabCode thread",
+            completed: "Waited for a GabCode thread",
+            failed: "Failed to wait for a GabCode thread",
+            declined: "Declined to wait for a GabCode thread",
+            stopped: "Stopped waiting for a GabCode thread",
+            other: "Waiting for a GabCode thread",
           },
         )}`,
     },
@@ -734,18 +734,18 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
-    "Interrupt\nInterrupting\nRequested an interrupt of\na T3 thread",
+    "Interrupt\nInterrupting\nRequested an interrupt of\na GabCode thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Interrupting a T3 thread",
-            completed: "Requested an interrupt of a T3 thread",
-            failed: "Failed to interrupt a T3 thread",
-            declined: "Declined to interrupt a T3 thread",
-            stopped: "Stopped interrupting a T3 thread",
-            other: "Interrupting a T3 thread",
+            inProgress: "Interrupting a GabCode thread",
+            completed: "Requested an interrupt of a GabCode thread",
+            failed: "Failed to interrupt a GabCode thread",
+            declined: "Declined to interrupt a GabCode thread",
+            stopped: "Stopped interrupting a GabCode thread",
+            other: "Interrupting a GabCode thread",
           },
         )}`,
     },
@@ -1539,12 +1539,12 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Updating T3 thread metadata",
-            completed: "Updated T3 thread metadata",
-            failed: "Failed to update T3 thread metadata",
-            declined: "Declined to update T3 thread metadata",
-            stopped: "Stopped updating T3 thread metadata",
-            other: "Updating T3 thread metadata",
+            inProgress: "Updating GabCode thread metadata",
+            completed: "Updated GabCode thread metadata",
+            failed: "Failed to update GabCode thread metadata",
+            declined: "Declined to update GabCode thread metadata",
+            stopped: "Stopped updating GabCode thread metadata",
+            other: "Updating GabCode thread metadata",
           },
         )}`,
     },

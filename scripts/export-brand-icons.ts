@@ -24,6 +24,7 @@ import {
 import { encodePngIco, WINDOWS_ICON_SIZES } from "./lib/icon-export.ts";
 
 const ANDROID_ASSET_DIRECTORY = "apps/mobile/assets";
+const DOCS_PUBLIC_DIRECTORY = "apps/docs/public";
 // Android draws adaptive icon layers on a 108dp canvas; 432px is its xxxhdpi size.
 const ANDROID_LAYER_SIZE = 432;
 const ANDROID_NOTIFICATION_SIZE = 96;
@@ -202,6 +203,22 @@ export const exportBrandIcons = Effect.fn("exportBrandIcons")(function* (checkOn
       );
     }
     generated.set(override.targetRelativePath, contents);
+  }
+
+  // The docs site shows the release icon: as its header logo, scaled by the browser, and its tab icons.
+  generated.set(
+    `${DOCS_PUBLIC_DIRECTORY}/logo.svg`,
+    Buffer.from(brandIconSvg("production", "rounded")),
+  );
+  for (const [source, target] of [
+    [BRAND_ASSET_PATHS.production.webFaviconIco, "favicon.ico"],
+    [BRAND_ASSET_PATHS.production.webAppleTouchPng, "apple-touch-icon.png"],
+  ] as const) {
+    const contents = generated.get(source);
+    if (contents === undefined) {
+      return yield* Effect.die(new Error(`Generated docs icon is missing: ${source}`));
+    }
+    generated.set(`${DOCS_PUBLIC_DIRECTORY}/${target}`, contents);
   }
 
   if (checkOnly) {

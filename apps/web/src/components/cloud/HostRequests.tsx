@@ -25,7 +25,7 @@ import { ClerkUserProfileRow } from "../clerk/ClerkUserProfilePage";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
 
-/** Machines asking to join this account through `t3 connect --for`. Hidden when there are none. */
+/** Machines asking to join this account through `gabcode connect --for`. Hidden when there are none. */
 export function T3ConnectHostRequests() {
   const gt = useGT();
   const m = useMessages();

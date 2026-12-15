@@ -111,8 +111,8 @@ function EmptyMobileClients() {
         </EmptyTitle>
         <EmptyDescription>
           <T>
-            Install GabCode on your phone and sign in to T3 Connect to get push notifications and
-            Live Activities.
+            Install GabCode on your phone and sign in to GabCode Connect to get push notifications
+            and Live Activities.
           </T>
         </EmptyDescription>
       </EmptyHeader>

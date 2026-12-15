@@ -3,9 +3,9 @@
     "details": [
       {
         "appIDs": [
-          "ARK85ZXQ4Z.com.t3tools.t3code",
-          "ARK85ZXQ4Z.com.t3tools.t3code.preview",
-          "ARK85ZXQ4Z.com.t3tools.t3code.dev"
+          "6K3C64FC4T.dev.gabcode.phone",
+          "6K3C64FC4T.dev.gabcode.phone.preview",
+          "6K3C64FC4T.dev.gabcode.phone.dev"
         ],
         "components": [{ "/": "/threads/*" }]
       }

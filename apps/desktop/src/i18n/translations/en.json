@@ -1,6 +1,6 @@
 {
   "d1724184d4778569": "GabCode failed to start",
-  "eb7a98801da6a8d7": "This T3 home is unavailable",
+  "d55342e6c2893482": "This GabCode home is unavailable",
   "a296e790f9a214aa": ["Switch to ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
     "Switching will close ",
@@ -55,25 +55,25 @@
   "d9b7d001c67179e1": "GabCode will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "5ad7fc4e5d305b62": "Falling back to the Windows backend so GabCode can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "f2339ac31a810f05": "Another GabCode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen GabCode. You can also set a separate T3CODE_HOME and pair with the running server.",
-  "ce29a57f52fa90a9": [
-    "The GabCode background service is using this T3 home (PID ",
+  "35d1c7e007673270": "Another GabCode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `gabcode update`. If the older launcher cannot update, run `gabcode service uninstall` and optionally reinstall with `gabcode service install` from a current CLI. Use `npx gabcode@latest` if `gabcode` is missing or outdated, and pass `--base-dir` with the service's GabCode home to each command. Then reopen GabCode. You can also set a separate T3CODE_HOME and pair with the running server.",
+  "c7e80fc27dba5a28": [
+    "The GabCode background service is using this GabCode home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen GabCode. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop it with `gabcode service uninstall`, passing `--base-dir` with this GabCode home, and reopen GabCode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "2c74a10c6ec35fd1": [
-    "The GabCode background service is using this T3 home (PID ",
+  "4e56279dec1e12b4": [
+    "The GabCode background service is using this GabCode home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen GabCode. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop it with `gabcode service uninstall`, passing `--base-dir` with this GabCode home, and reopen GabCode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "0720e374c2f42195": [
-    "Another GabCode server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
+  "dcde0eadc09e9a63": [
+    "Another GabCode server (for example `gabcode serve`, or one started over SSH) is using this GabCode home (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -81,8 +81,8 @@
     ["version"],
     "). If a GabCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen GabCode. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
-  "5908a54b38f63e9a": [
-    "Another GabCode server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID ",
+  "cdda8215bf07d114": [
+    "Another GabCode server (for example `gabcode serve`, or one started over SSH) is using this GabCode home (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -210,7 +210,7 @@
   "d0e24bc088b596e9": "Browse…",
   "823f1de841139edb": "Only use code you trust.",
   "bcc8af7701664bbc": "This frontend and future edits can access your connected environments and run commands with your permissions.",
-  "913be9aaf7c9ef7c": "Use at your own risk. T3 Tools’ liability is limited.",
+  "9b93b3c15f62a3ed": "Use at your own risk.",
   "5b9857a9cd0e7a6f": "Terms of Service",
   "da5fddb339325f89": "Custom frontend guide",
   "cb27bf7770f47446": "Trust and Use",

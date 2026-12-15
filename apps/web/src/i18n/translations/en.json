@@ -30,7 +30,7 @@
   "ee9ff58cbf4e181d": "This project's Claude settings turn auto mode off.",
   "4066a6fa46581d96": "Claude's settings turn auto mode off.",
   "38a44e5419e8155a": [["organization"], "'s policy does not allow connecting from other devices."],
-  "9f63780fba436eaf": [["organization"], "'s policy does not allow T3 Connect."],
+  "b646df7629b58820": [["organization"], "'s policy does not allow GabCode Connect."],
   "ce3cd163937e0408": [["organization"], "'s policy does not allow webhook tasks."],
   "dd55ffa14363ed2b": [["organization"], "'s policy does not allow importing browser cookies."],
   "dd955cc248d3f3c2": [
@@ -2563,9 +2563,9 @@
   "b069ded57ef01684": "Review the onboarding copy",
   "01f591cca48d38b4": "Upgrade the editor to the new API",
   "10205cfa484b5416": "Find out why the sidebar jumps when the window is resized in split view",
-  "b4dc01021faf4127": "Link this environment to T3 Connect for a public URL.",
-  "c197c95f5ed66584": "Only this computer can call this address. Link T3 Connect for a public URL.",
-  "656bc2938fa43ab7": "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link T3 Connect for a public URL.",
+  "0aa6e78bce487e36": "Link this environment to GabCode Connect for a public URL.",
+  "22832657c69b22cb": "Only this computer can call this address. Link GabCode Connect for a public URL.",
+  "b42bce96e821b4c8": "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link GabCode Connect for a public URL.",
   "50bf2c8a1914d74d": "No longer registered on this server",
   "ff740b9a85183f7a": "Runs as part of other workflows",
   "3a22d6e521b377c5": "Started by hand",
@@ -2603,7 +2603,7 @@
   ],
   "f2364cf2e915fb11": "Could not create the websocket authorization proof.",
   "fa218ed09d743bea": "Your cloud sign-in changed. Sign in again to authorize the environment.",
-  "b333695edbedd54d": "Waiting for the T3 Connect sign-in to load.",
+  "0458ed57e03113e5": "Waiting for the GabCode Connect sign-in to load.",
   "84d2e00915e85ac4": "Could not create the environment authorization proof.",
   "bb92b468263bf828": "Could not load the environment authorization key.",
   "10a08bee0ec77b65": "Timed out renewing the environment credential.",
@@ -2618,19 +2618,19 @@
     " to connect."
   ],
   "061db4286660c980": "This device is offline",
-  "7ada273df5553bca": "This device is still loading its T3 Connect sign-in",
+  "c51c204dfdea0357": "This device is still loading its GabCode Connect sign-in",
   "bc1e9f13486ec3a5": [["host"], " is waiting for someone to approve this device"],
   "19ceadd082c49263": [["host"], " runs an older GabCode"],
   "1264a8595d7f54c0": "This device's clock is off",
   "4b3c32488aeb6888": ["This device's session on ", ["host"], " expired"],
   "4f999b756625e3c9": ["This device's access to ", ["host"], " was revoked"],
   "4ddf03f85c226f6b": ["GabCode on ", ["host"], " did not receive this device's sign-in"],
-  "96b19540d3b0d48b": "T3 Connect rejected this device's sign-in proof",
+  "f2b7fcef19530757": "GabCode Connect rejected this device's sign-in proof",
   "380cb5d4347bdc0b": ["GabCode on ", ["host"], " rejected this device's sign-in proof"],
-  "7f1fbbeca06af652": [["host"], " is not linked to your T3 Connect account"],
-  "a74cb03733de05dd": "T3 Connect returned an error",
+  "eb8f8837c5c719cb": [["host"], " is not linked to your GabCode Connect account"],
+  "4667a4c702edbab1": "GabCode Connect returned an error",
   "9cb566bb725d2984": [["host"], "'s tunnel is still being set up"],
-  "57dea97fc7fb406f": ["T3 Connect is not turned on for ", ["host"]],
+  "d2a8c37e6ca7ea31": ["GabCode Connect is not turned on for ", ["host"]],
   "ec84381209552a7a": [["host"], "'s tunnel is offline"],
   "8121fe67fbce0da6": ["Tunnel works, but GabCode on ", ["host"], " did not answer"],
   "5f956fe9525b7422": ["GabCode on ", ["host"], " sent an unexpected answer"],
@@ -2639,17 +2639,17 @@
   "89afd6fd3f7e1da0": [["host"], "'s tunnel refused the connection"],
   "b55a208cde6310e5": [["host"], " did not answer in time"],
   "0e7c41f9168ff3d4": "This device could not prepare the connection",
-  "232d79ff914c910d": "T3 Connect did not accept this device's sign-in",
-  "c987a6d0235cc6c4": "This device can't reach T3 Connect",
+  "77d6ddb3e6d431d9": "GabCode Connect did not accept this device's sign-in",
+  "d1e53a5362810d8b": "This device can't reach GabCode Connect",
   "8f820ec6dbabefd2": ["This device can't reach ", ["host"], "'s tunnel"],
-  "5ec39810fe974f5c": ["T3 Connect could not reach ", ["host"], "'s tunnel"],
+  "505736e442ebde90": ["GabCode Connect could not reach ", ["host"], "'s tunnel"],
   "99764ff16fb386f2": ["This device does not have permission to access ", ["host"]],
   "9d3e6f935a13520f": ["GabCode on ", ["host"], " did not accept this device"],
   "8c05e6f7aabcd519": ["GabCode on ", ["host"], " did not answer"],
-  "bb54c41bcdcd711b": [
+  "15cce145f3e46576": [
     "On ",
     ["host"],
-    ", check Settings > Sharing & access or run `t3 connect status`."
+    ", check Settings > Sharing & access or run `gabcode connect status`."
   ],
   "bac48a0ec5576873": "Connect this device to the internet. GabCode reconnects on its own.",
   "3362c6311241f088": "Wait a moment. GabCode retries on its own.",
@@ -2666,17 +2666,23 @@
     ["host"],
     ", open Settings > Sharing & access and approve this device."
   ],
-  "f3e316ff9ac84c8f": ["Or run `t3 auth connect-device approve ", ["code"], "` on ", ["host"], "."],
+  "dc0828159a5e548b": [
+    "Or run `gabcode auth connect-device approve ",
+    ["code"],
+    "` on ",
+    ["host"],
+    "."
+  ],
   "3e7f00795063a824": ["Update GabCode on ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Turn on automatic date and time on this device and on ",
     ["host"],
     ", then retry."
   ],
-  "f121312ffb55e385": [
+  "ff4c17b9deb68482": [
     "This device's session on ",
     ["host"],
-    " expired. Retry, or sign out of T3 Connect and sign in again."
+    " expired. Retry, or sign out of GabCode Connect and sign in again."
   ],
   "296de0abdaad2844": [
     "This device's session on ",
@@ -2699,7 +2705,7 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Retry. If it keeps failing, sign out of T3 Connect and sign in again.",
+  "33ea162482a79af3": "Retry. If it keeps failing, sign out of GabCode Connect and sign in again.",
   "16c7db717f07a9cc": [
     "Check whether a reverse proxy in front of ",
     ["host"],
@@ -2712,11 +2718,11 @@
     ["host"],
     ", or pair this device again."
   ],
-  "959db46811a67482": "Check that this device is signed in to the same T3 Connect account as the host.",
-  "08623649139481e8": [
+  "0a9075342e83fd7a": "Check that this device is signed in to the same GabCode Connect account as the host.",
+  "a300e25f78c738b4": [
     "On ",
     ["host"],
-    ", open Settings > Sharing & access and turn T3 Connect on."
+    ", open Settings > Sharing & access and turn GabCode Connect on."
   ],
   "c6e309c9417b7443": "Wait a minute. GabCode retries on its own.",
   "e028b3b17892a8e6": "Wait a few minutes. GabCode retries on its own.",
@@ -2735,15 +2741,15 @@
     ["host"],
     " from this device and add it again."
   ],
-  "a300aff809415eee": "Sign out of T3 Connect and sign in again.",
+  "564ce65bba6610a4": "Sign out of GabCode Connect and sign in again.",
   "e074b845dd506894": "Check this device's internet connection.",
-  "886730f4461ac81a": "A VPN, firewall, or ad blocker on this device can block T3 Connect.",
+  "22bc3008d49583cf": "A VPN, firewall, or ad blocker on this device can block GabCode Connect.",
   "78e71c35396e1200": "A VPN, firewall, or DNS filter on this device can block the tunnel.",
   "1a91e028fcc66d25": "Try another network, or add a direct route such as a Tailscale address.",
-  "cfce15ec99663778": [
+  "eb64094dd24da3c3": [
     "This device's sign-in to ",
     ["host"],
-    " does not grant the required access. Retry, or sign out of T3 Connect and sign in again."
+    " does not grant the required access. Retry, or sign out of GabCode Connect and sign in again."
   ],
   "be9c037310085460": [
     "This device's sign-in to ",
@@ -2752,10 +2758,10 @@
     ["host"],
     " that grants the needed permissions."
   ],
-  "7857a282917b9297": [
+  "772940939fc8f8ca": [
     "GabCode on ",
     ["host"],
-    " did not accept this device's sign-in. Retry, or sign out of T3 Connect and sign in again."
+    " did not accept this device's sign-in. Retry, or sign out of GabCode Connect and sign in again."
   ],
   "a13e24621d73dee1": [
     "This device's sign-in to ",
@@ -2820,14 +2826,14 @@
     ["host"],
     ", a different machine. Add it as its own environment instead."
   ],
-  "a00650204a67f954": "Only an address T3 Connect found can be paired directly.",
+  "459f842890ac44dc": "Only an address GabCode Connect found can be paired directly.",
   "3706b4712aa54731": "Connect to this environment before pairing directly.",
-  "4d46008614db6682": "Connect to this environment through T3 Connect before pairing directly.",
+  "c68184d76cdcb131": "Connect to this environment through GabCode Connect before pairing directly.",
   "01380b8c416ded42": "Update GabCode on this environment to pair directly.",
   "2f27f3ecb9bf8c15": ["The environment could not issue a pairing code: ", ["cause"]],
   "fdf05ae83a79abfe": "This environment is no longer saved.",
   "515cd49a93147b17": "This device could not sign the pairing request.",
-  "392aee0f679754d8": "You signed out of T3 Connect while pairing.",
+  "727c8b537edbc9af": "You signed out of GabCode Connect while pairing.",
   "9e0bfb0117e752dd": "The environment URL is invalid.",
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
@@ -2887,7 +2893,7 @@
   "4f334daae8d6f5fd": "This browser cannot receive the device's WebRTC stream.",
   "f1b60a28c714227b": "This browser cannot decode the Android stream (WebCodecs unavailable).",
   "65dacd78e64ee408": "This browser cannot decode this device's stream (WebCodecs unavailable).",
-  "d3136d981487784d": "Your DNS or firewall may be blocking T3 Connect. Try another network, such as a different Wi-Fi or mobile data.",
+  "fb00c90b96003db9": "Your DNS or firewall may be blocking GabCode Connect. Try another network, such as a different Wi-Fi or mobile data.",
   "6fe2a1d2cdd2b639": "It may be overloaded, asleep, or off the network.",
   "94bf1f38fc8b649e": [["host"], " did not confirm the message within 60 seconds."],
   "43f8b64a91308514": "Git URL",
@@ -2924,9 +2930,9 @@
   "c0f95819f7b40c4a": "Relay rejected the authenticated request.",
   "d97bd3895f42af39": "Relay rejected an expired environment link proof.",
   "ef1c3cc4ca798ef0": ["Relay rejected the environment link proof (", ["reason"], ")."],
-  "f1d9007e232392b0": "Relay has no active link for this environment. If it was deregistered from T3 Connect, link it again on that machine.",
-  "8589743dd6d95593": "The environment's T3 Connect tunnel is still being set up.",
-  "7ce2293d65777d54": "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn T3 Connect on.",
+  "047fbdafdbe1ec51": "Relay has no active link for this environment. If it was deregistered from GabCode Connect, link it again on that machine.",
+  "a2fc2f76bb4ff571": "The environment's GabCode Connect tunnel is still being set up.",
+  "6b3a7c8f9baee3f1": "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn GabCode Connect on.",
   "0185144978496216": ["Relay rejected the environment connection request (", ["reason"], ")."],
   "7862e9408c2e2094": "Relay rejected the environment connection request.",
   "a7ae4d73f8f95762": ["Relay could not reach the environment endpoint (", ["reason"], ")."],
@@ -2940,10 +2946,10 @@
     "."
   ],
   "0eb6b4d6d8d550e8": ["Relay cannot provision the managed endpoint (", ["reason"], ")."],
-  "9d908d3bc33e3492": [
+  "5cc574345ed372e2": [
     "Relay refused the link: this account already has its maximum of ",
     ["maxTunnels"],
-    " managed tunnels. Unlink an environment, or link a paid T3 Chat account in your T3 Connect account settings on web or desktop. Pro raises the default limit to ",
+    " managed tunnels. Unlink an environment, or link a paid T3 Chat account in your GabCode Connect account settings on web or desktop. Pro raises the default limit to ",
     ["pro"],
     " and Premier to ",
     ["premier"],
@@ -2965,7 +2971,7 @@
   "95690dfe04bff138": ["Relay encountered an internal error (", ["reason"], ")."],
   "451052f59781a678": "Relay timed out before it finished the request (HTTP 504). Try again in a few minutes. If it keeps failing, copy the trace ID when you report it.",
   "cd1b7f7fe4209f60": ["Relay returned an unexpected HTTP ", ["status"], "."],
-  "940b60f0c025aff6": "Offline for a while, so its T3 Connect tunnel was removed. Start GabCode on that computer and update it to the latest version to reconnect.",
+  "9246d75f1bafbe76": "Offline for a while, so its GabCode Connect tunnel was removed. Start GabCode on that computer and update it to the latest version to reconnect.",
   "2047a3b7ca77f365": "Could not load relay DPoP proof key.",
   "9516251633488486": "Relay DPoP access token exchange timed out.",
   "1860144bdea16f13": "Relay environment listing timed out.",
@@ -3025,15 +3031,15 @@
   "732a89aba392f0e2": "Relay granted unexpected DPoP access token scopes.",
   "5f452876d6f22e93": "Could not create relay token DPoP proof.",
   "5ccb5d6ac62fb4c4": "Could not create relay request DPoP proof.",
-  "6901989f53524711": "Could not obtain the T3 Connect session token.",
-  "33a1468c910c1c59": "Timed out obtaining the T3 Connect session token.",
-  "8d8c6560ae7c6983": "The T3 Connect session token is unavailable.",
-  "5dcd1920bf4390e5": "Sign in to T3 Connect before deregistering an environment.",
-  "90eecee7de5a621f": "Sign in to T3 Connect before linking T3 Chat.",
-  "165d0f587b040a74": "Sign in to T3 Connect before unlinking T3 Chat.",
-  "92ec6fee3f2afee1": "Sign in to T3 Connect before adding or rejecting a machine.",
-  "4ab74e5b04bcbbdb": "Sign in to T3 Connect before loading relay data.",
-  "f50c2c167df8c59e": "Could not load T3 Connect data.",
+  "1a102fbfe23e5d59": "Could not obtain the GabCode Connect session token.",
+  "9f36e564660168a4": "Timed out obtaining the GabCode Connect session token.",
+  "143bc41d4aa4adff": "The GabCode Connect session token is unavailable.",
+  "ef0f4008fb77d73d": "Sign in to GabCode Connect before deregistering an environment.",
+  "044386d3bbbb7811": "Sign in to GabCode Connect before linking T3 Chat.",
+  "c5e96ca322d32c5e": "Sign in to GabCode Connect before unlinking T3 Chat.",
+  "298f8f10d02d9388": "Sign in to GabCode Connect before adding or rejecting a machine.",
+  "c6d37e127c4d3181": "Sign in to GabCode Connect before loading relay data.",
+  "44988e31bad50705": "Could not load GabCode Connect data.",
   "3d04fa76db44a4c8": ["This connection requires ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " is not connected."],
   "0521142bfed308ba": [
@@ -3085,7 +3091,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["'", ["name"], "' exceeds the ", ["size"], " attachment limit."],
-  "7a852a806bf97a90": "Could not reach that environment through T3 Connect with this account.",
+  "c8180210b526df81": "Could not reach that environment through GabCode Connect with this account.",
   "2cab5cc58b8bf952": "Device tool versions have not been checked.",
   "faf9a54c3da0cfa0": "Device hub",
   "dd60f32ec278b01d": "Agent tools",
@@ -3104,7 +3110,7 @@
   "805d4132c9755233": "Versions have not been checked. Reconnect the host and check versions.",
   "ee8f10f9673d9aa2": "Update pending. Required tools will install automatically when next used. The host needs network access; an older install is not used as a fallback.",
   "97ecf466ac79272d": "Required tools are installed automatically when needed. Checking versions does not install or start anything.",
-  "6f99299bcc321604": "This environment's T3 server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
+  "cc3a0e340030b630": "This environment's GabCode server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
   "eb6ece736b73c30b": "No DPoP signer is available to authorize the environment request.",
   "1cc3606699b32265": "Could not create the environment request authorization proof.",
   "80f2e896f90df81a": "The environment is not connected.",
@@ -3362,20 +3368,20 @@
   "bc5b3e98befaf0e5": ["Environment ", ["environmentId"], " is offline."],
   "a73d2c3ed489108b": ["Environment ", ["environmentId"], " is blocked."],
   "c1600e511e771dce": ["Environment ", ["environmentId"], " is not connected."],
-  "90164b8a5bf68c9f": [
-    "Could not confirm that the server resumed on t3@",
+  "2255eb8eb38e6042": [
+    "Could not confirm that the server resumed on gabcode@",
     ["version"],
     ". Reconnect to check the update outcome."
   ],
-  "0c081aa150cccda2": [
-    "The t3@",
+  "42bbaa05d92264fe": [
+    "The gabcode@",
     ["version"],
     " update ended before the server accepted the restart."
   ],
   "a21dc78925a16ea3": "The desktop app resumed without installing the prepared update.",
-  "a39fc2719a7760d6": ["The t3@", ["version"], " update committed."],
-  "94a4108f41bb9fa7": ["The t3@", ["version"], " update rolled-back."],
-  "b0e78051d0f50f7d": ["The t3@", ["version"], " update failed."],
+  "538ebdf37018b6fe": ["The gabcode@", ["version"], " update committed."],
+  "2ab958e315bea48d": ["The gabcode@", ["version"], " update rolled-back."],
+  "db8c746288d4df8c": ["The gabcode@", ["version"], " update failed."],
   "271334d88b8554f9": "Server update failed.",
   "65a0c52354e19a48": [
     "This ",
@@ -4334,87 +4340,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "8a23d7bf4515d042": [
     [
       "status",
       "select",
       {
-        "completed": "Created T3 threads",
-        "declined": "Declined to create T3 threads",
-        "failed": "Failed to create T3 threads",
-        "inProgress": "Creating T3 threads",
-        "other": "Creating T3 threads",
-        "stopped": "Stopped creating T3 threads"
+        "completed": "Created GabCode threads",
+        "declined": "Declined to create GabCode threads",
+        "failed": "Failed to create GabCode threads",
+        "inProgress": "Creating GabCode threads",
+        "other": "Creating GabCode threads",
+        "stopped": "Stopped creating GabCode threads"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "6a744ab3dbdecded": [
     [
       "status",
       "select",
       {
-        "completed": "Started a T3 thread",
-        "declined": "Declined to start a T3 thread",
-        "failed": "Failed to start a T3 thread",
-        "inProgress": "Starting a T3 thread",
-        "other": "Starting a T3 thread",
-        "stopped": "Stopped starting a T3 thread"
+        "completed": "Started a GabCode thread",
+        "declined": "Declined to start a GabCode thread",
+        "failed": "Failed to start a GabCode thread",
+        "inProgress": "Starting a GabCode thread",
+        "other": "Starting a GabCode thread",
+        "stopped": "Stopped starting a GabCode thread"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "691070a9c75bfaac": [
     [
       "status",
       "select",
       {
-        "completed": "Listed T3 threads",
-        "declined": "Declined to list T3 threads",
-        "failed": "Failed to list T3 threads",
-        "inProgress": "Listing T3 threads",
-        "other": "Listing T3 threads",
-        "stopped": "Stopped listing T3 threads"
+        "completed": "Listed GabCode threads",
+        "declined": "Declined to list GabCode threads",
+        "failed": "Failed to list GabCode threads",
+        "inProgress": "Listing GabCode threads",
+        "other": "Listing GabCode threads",
+        "stopped": "Stopped listing GabCode threads"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "81249f5ff1f729ad": [
     [
       "status",
       "select",
       {
-        "completed": "Read a T3 thread",
-        "declined": "Declined to read a T3 thread",
-        "failed": "Failed to read a T3 thread",
-        "inProgress": "Reading a T3 thread",
-        "other": "Reading a T3 thread",
-        "stopped": "Stopped reading a T3 thread"
+        "completed": "Read a GabCode thread",
+        "declined": "Declined to read a GabCode thread",
+        "failed": "Failed to read a GabCode thread",
+        "inProgress": "Reading a GabCode thread",
+        "other": "Reading a GabCode thread",
+        "stopped": "Stopped reading a GabCode thread"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "b824c6b8dc77d504": [
     [
       "status",
       "select",
       {
-        "completed": "Sent to a T3 thread",
-        "declined": "Declined to send to a T3 thread",
-        "failed": "Failed to send to a T3 thread",
-        "inProgress": "Sending to a T3 thread",
-        "other": "Sending to a T3 thread",
-        "stopped": "Stopped sending to a T3 thread"
+        "completed": "Sent to a GabCode thread",
+        "declined": "Declined to send to a GabCode thread",
+        "failed": "Failed to send to a GabCode thread",
+        "inProgress": "Sending to a GabCode thread",
+        "other": "Sending to a GabCode thread",
+        "stopped": "Stopped sending to a GabCode thread"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "811d06c8550658b4": [
     [
       "status",
       "select",
       {
-        "completed": "Waited for a T3 thread",
-        "declined": "Declined to wait for a T3 thread",
-        "failed": "Failed to wait for a T3 thread",
-        "inProgress": "Waiting for a T3 thread",
-        "other": "Waiting for a T3 thread",
-        "stopped": "Stopped waiting for a T3 thread"
+        "completed": "Waited for a GabCode thread",
+        "declined": "Declined to wait for a GabCode thread",
+        "failed": "Failed to wait for a GabCode thread",
+        "inProgress": "Waiting for a GabCode thread",
+        "other": "Waiting for a GabCode thread",
+        "stopped": "Stopped waiting for a GabCode thread"
       }
     ]
   ],
@@ -4446,17 +4452,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "3d3debfd2d552382": [
     [
       "status",
       "select",
       {
-        "completed": "Requested an interrupt of a T3 thread",
-        "declined": "Declined to interrupt a T3 thread",
-        "failed": "Failed to interrupt a T3 thread",
-        "inProgress": "Interrupting a T3 thread",
-        "other": "Interrupting a T3 thread",
-        "stopped": "Stopped interrupting a T3 thread"
+        "completed": "Requested an interrupt of a GabCode thread",
+        "declined": "Declined to interrupt a GabCode thread",
+        "failed": "Failed to interrupt a GabCode thread",
+        "inProgress": "Interrupting a GabCode thread",
+        "other": "Interrupting a GabCode thread",
+        "stopped": "Stopped interrupting a GabCode thread"
       }
     ]
   ],
@@ -5104,17 +5110,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "8fe0ecdf61934d8f": [
     [
       "status",
       "select",
       {
-        "completed": "Updated T3 thread metadata",
-        "declined": "Declined to update T3 thread metadata",
-        "failed": "Failed to update T3 thread metadata",
-        "inProgress": "Updating T3 thread metadata",
-        "other": "Updating T3 thread metadata",
-        "stopped": "Stopped updating T3 thread metadata"
+        "completed": "Updated GabCode thread metadata",
+        "declined": "Declined to update GabCode thread metadata",
+        "failed": "Failed to update GabCode thread metadata",
+        "inProgress": "Updating GabCode thread metadata",
+        "other": "Updating GabCode thread metadata",
+        "stopped": "Stopped updating GabCode thread metadata"
       }
     ]
   ],
@@ -5498,7 +5504,7 @@
   "499d4cb718be8538": "Usage limit reached",
   "257edec5a125ff6e": "Provider error",
   "680804065f42e3a9": "Thread created",
-  "40a7e6fe2f6fce24": "Feedback for the T3 team",
+  "81f52189c87ed4a8": "Feedback for GabCode",
   "fd895c390f33d87d": "Move this thread",
   "804788512db53b4b": ["Link ", ["target"]],
   "3731506899160dae": "Tool call",
@@ -5577,9 +5583,9 @@
   "db5c97ba37b447fc": "View relay",
   "ab1791be94df42b5": "Inspect managed relay connectivity.",
   "c4753af3e09f2b90": "Manage relay",
-  "33b60e0f1fb5dd0a": "Update relay preferences or unlink T3 Connect.",
+  "79a54223721f2c22": "Update relay preferences or unlink GabCode Connect.",
   "131302c65dab486f": "Configure relay (admin)",
-  "e1b7c11173f4c01a": "Set up or replace T3 Connect, including its trusted pairing credential issuer.",
+  "9e2370385276a56d": "Set up or replace GabCode Connect, including its trusted pairing credential issuer.",
   "b71c623f6b725126": "Connect to this environment to view this session’s permissions.",
   "e15223b5e89cdd51": "This environment did not accept your session. Reconnect to try again.",
   "599f8a0035749616": "Could not verify your permissions. Retrying automatically.",
@@ -5615,10 +5621,10 @@
   "144baf682119b751": "This link names a pull request GabCode cannot read.",
   "7e2a2a42f64ae9aa": "This link has no prompt.",
   "8f4a7e60cd6f0a8b": "This link names a repository GabCode cannot read.",
-  "f6dd82054d2c8b75": [
+  "26ee0089429e6824": [
     "After you stop, ",
     ["environment"],
-    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. T3 requests zero data retention; your OpenRouter account may allow safety retention."
+    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. GabCode requests zero data retention; your OpenRouter account may allow safety retention."
   ],
   "3dddfb8a85fbfab9": [
     "After you stop, ",
@@ -5663,15 +5669,15 @@
   "40c8e225eed10ca7": "Update a scheduled task",
   "0e50139ae52e8574": "Delete a scheduled task",
   "426e688beafeafb5": "Ask for a secret",
-  "65c6ae1b8c479bd9": "Create T3 threads",
-  "0bf893cf81f4d690": "Start a T3 thread",
-  "991645bf3b64de7e": "List T3 threads",
-  "fd3ad10da61be23e": "Read a T3 thread",
-  "a4ec28193a956093": "Send to a T3 thread",
-  "aff5dac41c1f2c66": "Wait for a T3 thread",
+  "6e6459f302a992b6": "Create GabCode threads",
+  "091fe4223ed9a787": "Start a GabCode thread",
+  "aec3e6b807449955": "List GabCode threads",
+  "966cf78cfd85c68f": "Read a GabCode thread",
+  "b5bb31ad5a8c93b3": "Send to a GabCode thread",
+  "54cc02602af757d8": "Wait for a GabCode thread",
   "6c0f36e93d8e8707": "Stop a workflow",
   "ad9eee7524568002": "Update background waits",
-  "19b48fcc52328f1a": "Interrupt a T3 thread",
+  "225fe1af7f8f2d90": "Interrupt a GabCode thread",
   "c2df5bdda884d8bc": "Hand off thread to a git worktree",
   "d27ed5407327d529": "Get thread worktree status",
   "fc504215ae399b8d": "Get preview browser status",
@@ -5718,7 +5724,7 @@
   "b8f026420851a65e": "Search thread content",
   "5f92fd5ae0997594": "Read thread transfers",
   "51dba0dc3fafe4af": "Organize a thread",
-  "aabc7679b1936396": "Update T3 thread metadata",
+  "f2ea546bd589d627": "Update GabCode thread metadata",
   "bfe15d7f26aa7012": "List workspace branches",
   "509b376752a0aaac": "List preview tabs",
   "289a225a6b746ff3": "Close a preview tab",
@@ -6140,7 +6146,7 @@
     ["port"],
     " runs on another machine, and port forwarding isn't available for it right now."
   ],
-  "fe1dd442722d35a9": "Could not read T3 Connect link state.",
+  "bfce802b7251ba92": "Could not read GabCode Connect link state.",
   "1bd3d2043eeca3bf": "Could not open DPoP key storage.",
   "2921b05cd53a6a10": "Could not read DPoP key.",
   "5794512fbf5eb6cb": "Could not write DPoP key.",
@@ -6171,32 +6177,32 @@
   "81f6e90eef5f263d": ["Could not reach the environment: ", ["detail"]],
   "6c350cb3d31f0b1f": "Could not read environment cloud link state.",
   "e7ed649228ac3e85": ["Could not read environment cloud link state: ", ["detail"]],
-  "f99a177868fc0817": "Could not check T3 Connect.",
-  "06a651fec1e45057": ["Could not check T3 Connect: ", ["detail"]],
+  "e5811019c4249577": "Could not check GabCode Connect.",
+  "aa8a513be9ca3607": ["Could not check GabCode Connect: ", ["detail"]],
   "b2c710b504122c28": "Could not update environment cloud preferences.",
   "8a14edbbeff4ced8": ["Could not update environment cloud preferences: ", ["detail"]],
   "fdbd1c065b321168": "Could not unlink the environment from cloud.",
   "c95c7a4b64686703": ["Could not unlink the environment from cloud: ", ["detail"]],
-  "df6ab8940d546eec": "Disconnected locally, but T3 Connect did not confirm it removed this environment",
+  "0d0834a5cf6c9488": "Disconnected locally, but GabCode Connect did not confirm it removed this environment",
   "49976d69bc531856": [["name"], " is not configured."],
   "8644905e6409f91f": [["url"], " failed"],
   "f8df23da823ee450": "Could not obtain environment link proof.",
   "0bb9f236205a2fd7": ["Could not obtain environment link proof: ", ["detail"]],
   "e2899c8054fbb173": "Could not configure environment relay access.",
   "c378c8beacc25fb8": ["Could not configure environment relay access: ", ["detail"]],
-  "e8ff40bafb2c5f3f": "T3 Connect timed out. Try again.",
-  "a5caf3bdb8b7f889": "Could not reach T3 Connect. Check your network.",
-  "f8dffda1d3226be0": "T3 Connect is unavailable. Try again.",
-  "23b3f2a1a09d7f81": "Could not update T3 Connect access.",
+  "6e4c54bd38c57cc2": "GabCode Connect timed out. Try again.",
+  "9bc7eb419b653da1": "Could not reach GabCode Connect. Check your network.",
+  "423c33ffe2ec7e3b": "GabCode Connect is unavailable. Try again.",
+  "f6cc02e65006f2c9": "Could not update GabCode Connect access.",
   "385a9f8ad88f5675": [["message"], " Trace ID: ", ["traceId"]],
-  "ebd5f3f3d85b74f5": "Could not update T3 Connect",
+  "d27b4f2a33e557de": "Could not update GabCode Connect",
   "2ca15ba9ec14d00b": "Copy trace ID",
   "a5f88f29cfa6eec8": "Choose an environment first.",
-  "1bd57949b37ef271": "This connection needs permission to view and manage T3 Connect settings.",
-  "5bc460c4c96a778f": "Wait until the current T3 Connect settings can be read.",
-  "835eef455a42162d": "Disconnected here, but T3 Connect still lists it. Remove it in Account.",
-  "05b23bfec4b2894d": "Sign in to T3 Connect before enabling this.",
-  "36d30c17a8318d98": "This connection needs the relay configuration permission to configure T3 Connect.",
+  "a8f2c1bd90434911": "This connection needs permission to view and manage GabCode Connect settings.",
+  "d3cee7c6d98d09d7": "Wait until the current GabCode Connect settings can be read.",
+  "4cde6d214cf6917f": "Disconnected here, but GabCode Connect still lists it. Remove it in Account.",
+  "b9c9cd1c09bc55d9": "Sign in to GabCode Connect before enabling this.",
+  "985ea07738738c91": "This connection needs the relay configuration permission to configure GabCode Connect.",
   "4dab407e4b5bb516": "Choose a folder on the other machine.",
   "36ece9a6a959f73c": "Could not start the clone.",
   "26ae99e654c28a70": "This machine",
@@ -7644,7 +7650,7 @@
   "ec8df24926ead85a": [["serverLabel"], " update failed"],
   "29a18fcd5f9d57b0": [["serverLabel"], " updated"],
   "4b827101f8a6eebf": ["Desktop app relaunched on ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Reconnected on t3@", ["version"], "."],
+  "aa70704f963de846": ["Reconnected on gabcode@", ["version"], "."],
   "90d7f42565532a9d": "Clipboard API is unavailable while copying update command.",
   "a44c52a5872e5f6a": "Failed to copy update command to the clipboard.",
   "d301890d58e8e79d": "Clipboard API is unavailable while copying relaunch command.",
@@ -7664,12 +7670,12 @@
     ["serverLabel"],
     ", then restart t3 with your usual options."
   ],
-  "966bdcf0e0beaf09": [
+  "5ec237e6ef35b6e1": [
     "Stop t3 on ",
     ["serverLabel"],
     ", then relaunch with `",
     ["command"],
-    "` using the same subcommand and options. This does not update an installed t3 command."
+    "` using the same subcommand and options. This does not update an installed gabcode command."
   ],
   "bb3c0629dd10fa7b": "Could not copy update command",
   "fb49c752bbe175cf": [
@@ -8485,20 +8491,20 @@
     ["label"],
     ", a different machine. Add it as its own environment instead."
   ],
-  "297e4d3560d0afe9": [
+  "9c7719911cde256b": [
     ["label"],
     " runs GabCode ",
     ["serverVersion"],
     ", but this desktop is ",
     ["appVersion"],
-    ", and that server could not accept its pairing. Restart the T3 server on ",
+    ", and that server could not accept its pairing. Restart the GabCode server on ",
     ["label"],
     " so it runs ",
     ["appVersion"],
     ", then retry."
   ],
-  "c491de1edb2de01a": "Sign in to T3 Connect to connect this environment.",
-  "1ffd2114f5398807": "The T3 Connect session is unavailable.",
+  "62fa4c210d0f14d9": "Sign in to GabCode Connect to connect this environment.",
+  "0bee9f997652586a": "The GabCode Connect session is unavailable.",
   "584160a2f4e6cbc8": ["Could not load the desktop primary credential: ", ["cause"]],
   "a35015b99f6767d7": "SSH environments are only available in the desktop app.",
   "56bf3393b6277ba5": ["Could not disconnect the SSH environment: ", ["cause"]],
@@ -9068,8 +9074,8 @@
   "1b97c33e42a717f1": "The draft's environment is unavailable for transcript cleanup.",
   "1db011556ef33d67": "The original transcript was added.",
   "6efe47ed9a984825": "Transcript cleanup failed",
-  "148bdf408bc16284": "The t3 command is unavailable.",
-  "1fd1fd941607f813": "Failed to load the t3 command state.",
+  "1aac2e0f5fa1f685": "The gabcode command is unavailable.",
+  "83cade5b5b4c9a72": "Failed to load the gabcode command state.",
   "9b0bc9933df21dd0": "Desktop network access is unavailable.",
   "cd762e21e23327b2": "Failed to load desktop server exposure state.",
   "fdc822182cb2f080": "Failed to load advertised desktop endpoints.",
@@ -9114,12 +9120,12 @@
   "47ab21883dc618d5": "Open this page in its own window",
   "9da717fbc5b08a6d": "For your safety, agent sign-ins cannot be approved inside another site.",
   "292e4d639a9c548c": "Could not load sign-in",
-  "a8a2b3f10923f3d5": "T3 Connect sign-in did not load. Check your connection, then try again.",
+  "3a7973db0ab25497": "GabCode Connect sign-in did not load. Check your connection, then try again.",
   "8083855caa76e0e9": "Agent sign-in",
-  "d932b7ebd3eaf0d5": "Connecting to T3 Connect",
+  "4349e7f3dc7803dc": "Connecting to GabCode Connect",
   "c676da8becd21c5a": "One moment while your account loads.",
   "d6c43dfe20214413": "Sign in to approve",
-  "28febb238a1a8954": "Sign in to T3 Connect with the account this environment is linked to.",
+  "6bfcc045e59a797c": "Sign in to GabCode Connect with the account this environment is linked to.",
   "f1002e7e5d33605c": "Use a sign-in code instead",
   "5913b58cf86d9b58": "Use another account",
   "cbb0ab0547a749c5": "Read only",
@@ -9206,13 +9212,13 @@
   ],
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
   "e9f4b93c4ec30453": "Sign-in code",
-  "808cd8bc1471de81": [
+  "c1e794660556c8d4": [
     "Get one from Use GabCode in another app (MCP), Settings → Sharing & access, or",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3 auth pairing create"
+      "c": "gabcode auth pairing create"
     },
     " on this machine."
   ],
@@ -9708,7 +9714,7 @@
   "2b36dc7c5be8ad4e": "Next media",
   "49e543f73bb88d18": "Reconnect to this environment and open the media again.",
   "d6b607cda6d4b09c": "The environment returned an invalid media URL.",
-  "4e0710d19dfc2e7e": "Send this report to the T3 team?",
+  "49d5d4a5fc5a9a8a": "Send this report to GabCode?",
   "87d0ae0723ba75d1": "This is everything that leaves your machine. Nothing is sent unless you press Send.",
   "bf19826f81484328": "Include the conversation",
   "ddb7e6f8ce99e657": "Only someone who can run agents on this machine can send or decline it.",
@@ -11593,11 +11599,11 @@
   "5f22769ea6e0ca23": "Mobile clients",
   "e3fdf96d0915cc82": "Mobile devices that get notifications from your environments.",
   "fe4e834cd36123fe": "No mobile clients",
-  "4598aa6cb1b164ba": "Install GabCode on your phone and sign in to T3 Connect to get push notifications and Live Activities.",
+  "26fa4746888a1fe9": "Install GabCode on your phone and sign in to GabCode Connect to get push notifications and Live Activities.",
   "de111af2fe5653a6": "Could not load mobile clients",
-  "789f6d23627d33da": "T3 Connect settings",
-  "095fd3460c161958": "It's no longer on your T3 Connect account.",
-  "fba00de8e861f8c1": "T3 Connect settings",
+  "654a7dc6237090da": "GabCode Connect settings",
+  "3ec3b3243ebbaa12": "It's no longer on your GabCode Connect account.",
+  "fee77923a9368a1f": "GabCode Connect settings",
   "9bcc27e193d36027": [
     "Remove ",
     {
@@ -11607,17 +11613,16 @@
     " from this device?"
   ],
   "e4881cc289fa945c": "This forgets its pairing, credentials, and cached threads here.",
-  "eb464eca3db75e1b": [
-    "It stays on your T3 Connect account and keeps its host space. Deregister it in",
-    " ",
+  "4a519a30dc7d070f": [
+    "It stays on your GabCode Connect account and keeps its host space. Deregister it in ",
     {
       "i": 1,
       "v": "v"
     },
     " to free it."
   ],
-  "2addce828118b02b": [
-    "This doesn't change your T3 Connect account. To deregister it there, use",
+  "c97703347ff8fbf8": [
+    "This doesn't change your GabCode Connect account. To deregister it there, use",
     " ",
     {
       "i": 1,
@@ -11626,8 +11631,8 @@
     "."
   ],
   "3bd17825c03a079e": "Remove from this device",
-  "16a86ee8ddca9ea4": [
-    "Link a paid T3 Chat account for more T3 Connect tunnels: up to ",
+  "dbaea60ba315d9b3": [
+    "Link a paid T3 Chat account for more GabCode Connect tunnels: up to ",
     ["pro"],
     " with Pro, ",
     ["premier"],
@@ -11678,7 +11683,7 @@
     "for more tunnels"
   ],
   "c62b030942233a2e": "Could not load T3 Chat link",
-  "2b1386a3500f4e07": "This T3 Connect server does not support T3 Chat linking.",
+  "cbcd9cc012cf4dce": "This GabCode Connect server does not support T3 Chat linking.",
   "ac298836b1483a1a": [
     "Confirm on",
     " ",
@@ -11689,8 +11694,8 @@
     },
     ", then select Refresh."
   ],
-  "cf09d31e268af127": "Retry T3 Connect",
-  "6fa695d3a822bb9e": "Sign in to T3 Connect",
+  "93332cf41f5b63ec": "Retry GabCode Connect",
+  "ee691607b04f0d16": "Sign in to GabCode Connect",
   "e6c774f715d65012": "Link date unavailable",
   "94faa9bf76c95da8": ["Linked ", ["date"]],
   "d72c13c30407b66f": "Managed tunnel",
@@ -11699,7 +11704,7 @@
   "531e92cd18322177": "Deregistering…",
   "69ab232e17f6e4b2": "Deregister",
   "5edb5dd2581f34f0": "Server deregistered",
-  "e9942aa9c39c7e16": "T3 Connect access was revoked and a host space is now available.",
+  "dd445b90bb9be5c6": "GabCode Connect access was revoked and a host space is now available.",
   "899d14ca4313cbfc": "Could not deregister the server.",
   "c99e8d1021a90ea8": "Could not deregister server",
   "e8205a3b0f0edb04": "Environments registered to your account. Connections on this device are managed in Settings.",
@@ -11713,25 +11718,25 @@
     },
     "” will be removed from this account."
   ],
-  "f5dfd8cd69fc27fd": "T3 Connect access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.",
+  "be5d51d5e1f28576": "GabCode Connect access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.",
   "7364ee75aca1673d": "Upgrade on T3 Chat",
-  "aba7671e39196e96": "Could not load T3 Connect environments",
+  "b9ada46f4f4454a3": "Could not load GabCode Connect environments",
   "6e9c36110fff2893": "Loading environments…",
-  "9a436356fa2081b5": "No T3 Connect environments",
-  "a781423e2493c002": "Link an environment from its local Settings to make it available through T3 Connect.",
+  "c42b29dcb182f8c0": "No GabCode Connect environments",
+  "d9662581311b537e": "Link an environment from its local Settings to make it available through GabCode Connect.",
   "48beca36dbecf6fa": "Could not start linking",
   "242daa80a976a113": "Could not unlink T3 Chat",
-  "afae21a9147c094f": "T3 Connect route added",
+  "2df00efd182dd34c": "GabCode Connect route added",
   "3012aa4f77a3c1cb": "Environment added",
-  "156c6b6e6375a621": [
+  "30e93ebb30793bb7": [
     ["environment"],
-    " falls back to T3 Connect when its other routes are unreachable."
+    " falls back to GabCode Connect when its other routes are unreachable."
   ],
-  "a6a6f858f8f062a2": ["Connecting to ", ["environment"], " through T3 Connect."],
-  "a66adbf37d8ff53b": "Could not connect the T3 Connect environment.",
+  "efd52454f44d3895": ["Connecting to ", ["environment"], " through GabCode Connect."],
+  "6f1b150ec258088d": "Could not connect the GabCode Connect environment.",
   "2b8428279389cdb2": "Could not connect environment",
   "a96f5ab812199261": "You appear to be offline.",
-  "8085d385a04ac120": "Saved without T3 Connect",
+  "ad77e9c84c38accf": "Saved without GabCode Connect",
   "3f8d665962f5a2a4": "Not added",
   "129078f5268de503": "Relay online",
   "05ef30f104d234b1": "Relay offline",
@@ -11746,24 +11751,24 @@
   "c246e33dafd359cc": "Add",
   "6e9c8c936d00accd": "Authorization request",
   "574d77de110f6229": "This connect link is incomplete",
-  "44a4ac4b96c80f53": "The link is missing its authorization request. Re-run `t3 connect` in your terminal and open the freshly printed URL.",
+  "2c9efd387423aff0": "The link is missing its authorization request. Re-run `gabcode connect` in your terminal and open the freshly printed URL.",
   "07f8d431b51259fc": "Browser authorization",
   "4875506ed308b0d1": "Connecting your terminal",
-  "1bde34f41322fad2": "Redirecting to authorize T3 Connect for your CLI…",
-  "b46b0a7d4c171cdd": "Sign in to continue authorizing T3 Connect for your CLI.",
+  "415e2e9700c889af": "Redirecting to authorize GabCode Connect for your CLI…",
+  "7ff6f56fb1b7bee7": "Sign in to continue authorizing GabCode Connect for your CLI.",
   "b3a5fbbe45a4bf16": "Publish",
   "08f25beb431e8577": "Connect devices",
-  "b0ad338a0a19ec63": "T3 Connect enabled",
-  "550072068803281e": "This environment is available to your other devices through T3 Connect.",
+  "05b0db360ff3252c": "GabCode Connect enabled",
+  "3f5be213d37a377d": "This environment is available to your other devices through GabCode Connect.",
   "383fb443fa6bb964": "This environment publishes agent activity to your mobile clients.",
-  "0dfb79192e603a95": "Set up T3 Connect",
+  "86b079829dfe131a": "Set up GabCode Connect",
   "087be4f220cd9c0d": "Enabling…",
   "f60a8d6d329437a6": "Publish this environment",
-  "f2b1b2f5a90c10f5": "Make this environment available to your other devices through T3 Connect.",
+  "17e3993fabb6f387": "Make this environment available to your other devices through GabCode Connect.",
   "33a5b339776a29de": "Publish agent activity",
   "61b9f342dda10bd9": "Send activity from this environment to your mobile clients for push notifications and Live Activities.",
   "597e777d938cc3f1": "Require approval for new devices",
-  "24cb12984b89efcc": "Devices that sign in to your T3 Connect account wait until someone already connected here approves them.",
+  "6078f55133671036": "Devices that sign in to your GabCode Connect account wait until someone already connected here approves them.",
   "830c0d59f168e295": "Mesh your devices together. Publish this environment and connect the rest, all in one place.",
   "caaf2ca5395728f5": "Don't show this again",
   "fb4516dffeebe159": "Done",
@@ -11817,8 +11822,8 @@
   "cc1b93a186ef9ecd": "Validating executable",
   "3d8d39f959fa89d0": "Activating installation",
   "3b60fb128c3c1e17": "Install relay client?",
-  "db8c3606081b39b4": "GabCode is preparing this environment for secure access through T3 Connect.",
-  "9e3333bc5de9dfa8": "GabCode needs the relay client to make this environment available through T3 Connect.",
+  "3106f433ae11998b": "GabCode is preparing this environment for secure access through GabCode Connect.",
+  "8a37290dbb95e5fa": "GabCode needs the relay client to make this environment available through GabCode Connect.",
   "6ea64dac7a097177": [["step"], " of ", ["total"]],
   "8ad71d41ce8a808e": "Relay client installation progress",
   "7628f2dff5e2d63e": "Keep GabCode open while the relay client is installed.",
@@ -11849,7 +11854,7 @@
   ],
   "7fec460e56c58317": ["Upgrade to T3 Chat Premier for up to ", ["premier"], " tunnels."],
   "72ed38b42795f9db": [["used"], " of ", ["limit"], " tunnels in use"],
-  "40dbbd6107c419b3": "T3 Connect tunnels in use",
+  "7f5d4945fd35d367": "GabCode Connect tunnels in use",
   "be7772d0ebb06b2d": "Switch to Tailscale or get more tunnels by linking your T3 Chat sub (sorry!)",
   "a774184c3c531c9b": "Switch to Tailscale or get more tunnels by upgrading your T3 Chat sub (sorry!)",
   "a9a310f1ecb28055": "Switch to Tailscale or deregister an environment you no longer use (sorry!)",
@@ -12792,22 +12797,22 @@
   "e97ae06dbdd1bb66": "Access",
   "11940688ec3a7047": "Connect",
   "f5ccb1b5c018dcf4": "Connect to an environment first.",
-  "035b7343f23df8b2": "T3 Connect is not available in this build.",
+  "13972b91ef7a0846": "GabCode Connect is not available in this build.",
   "3086b6040d9dca6a": "What can the app do?",
   "b3ef59c48894e675": ["What can ", ["app"], " do?"],
   "d3be0244005cb3ff": "Runs commands and edits files without asking",
   "832bf164aa82a72b": ["This device needs the Manage access permission on ", ["environment"], "."],
   "cf4ca2ac7999d102": ["This device cannot grant this on ", ["environment"], "."],
-  "c93c25f45e6809ae": [["environment"], "'s T3 Connect is offline"],
-  "9a99e1e22d33fb41": ["Can't check T3 Connect on ", ["environment"]],
-  "e1c4765720caf75a": "Sign in to T3 Connect",
+  "e448fbce777f9192": [["environment"], "'s GabCode Connect is offline"],
+  "d582c60041446c72": ["Can't check GabCode Connect on ", ["environment"]],
+  "bae7ac51794d2a6e": "Sign in to GabCode Connect",
   "4f22714726648d59": [
     "Apps like Poke and Claude run in the cloud. They need a public address to reach ",
     ["environment"],
     "."
   ],
-  "411a35d2618dc960": [
-    "T3 Connect gives ",
+  "88ab3a2799d10a11": [
+    "GabCode Connect gives ",
     ["environment"],
     " that address. Each app still needs your approval."
   ],
@@ -12815,16 +12820,16 @@
   "a7271fd81ffebcb9": ["Update GabCode on ", ["environment"]],
   "77270e69fabec88c": ["This device needs the View relay permission on ", ["environment"], "."],
   "a9698336bd4db2c3": ["Fix: ", ["fix"]],
-  "36416b5a3acb3ea3": ["Turn on T3 Connect for ", ["environment"]],
+  "24275546c95b466a": ["Turn on GabCode Connect for ", ["environment"]],
   "764176096fdf8d5b": [["environment"], " gets a public https address, with no router setup."],
   "8997cba2abc2b94f": "Only apps you approve can use it. You can turn it off in Settings.",
   "e0ba31a8b02bd1a8": "Turn on",
   "92fb7ae87f357ba8": "Manage tunnels",
-  "f035d15b725e7af5": "When the app opens the sign-in page, choose what it may do and approve with your T3 Connect account.",
-  "815797a8ec35954c": [
+  "efd6fad2066f91f6": "When the app opens the sign-in page, choose what it may do and approve with your GabCode Connect account.",
+  "e401eb9382970d26": [
     "When ",
     ["app"],
-    " opens the sign-in page, choose what it may do and approve with your T3 Connect account."
+    " opens the sign-in page, choose what it may do and approve with your GabCode Connect account."
   ],
   "c9891dc3d7c338f5": "URL",
   "1f2cb8dd96ddd135": "Message",
@@ -12845,8 +12850,8 @@
   "a25aa3b0fd78e5ae": ["Copy ", ["label"]],
   "af036929f69c9eca": ["Linked: ", ["environments"]],
   "9ec433045537acfc": "Check again",
-  "88f60e3d23ebcdd8": "Checking T3 Connect…",
-  "5492129175e04f8d": "Your T3 Connect account is out of tunnels.",
+  "0a746096dd9905af": "Checking GabCode Connect…",
+  "841342ee6e568944": "Your GabCode Connect account is out of tunnels.",
   "5b26121e492459c1": [
     "Restart GabCode on ",
     {
@@ -12897,7 +12902,7 @@
   "aad799ddb3be5d22": "URL copied",
   "066001599b487d19": ["Copy message and open ", ["app"]],
   "f4b1dbf0f214c2f8": "Message copied",
-  "1049e069e412a33c": "Could not reach T3 Connect.",
+  "e726f1bac997d585": "Could not reach GabCode Connect.",
   "78a3e2dfa09aa9e0": "This media is unavailable. Try reopening the preview.",
   "8d312dd412580772": "Reconnect to this environment and try again.",
   "8a46b319e4725444": "Image copying is unavailable. Use a secure browser connection or save the image.",
@@ -13099,8 +13104,8 @@
   "7f07dbeb56cf7789": ["Could not check projects again. ", ["error"]],
   "37594e7aadec2c39": "Phone",
   "600df5318d6525b5": "GabCode app for iPhone and Android",
-  "d555ef79e7e50037": "Check T3 Connect",
-  "13cf23e550bff7c3": "T3 Connect is on, but the app cannot reach this computer.",
+  "2cc06880e9fb49b1": "Check GabCode Connect",
+  "cf2426e35dd0f4f3": "GabCode Connect is on, but the app cannot reach this computer.",
   "2a87380f9cfca8b4": "Signed in. Share this computer so the app can reach it.",
   "cbd74fb932556cd7": "Review the command, then press Enter to run it.",
   "e0d076c5eb27f9e9": "Could not open the setup terminal.",
@@ -13209,10 +13214,10 @@
   ],
   "9190e3b72fb1d2c3": "Use GabCode on your phone",
   "37c66042ce1906da": "Scan with your phone to get the app.",
-  "1b4364ef89b07f35": "Could not check T3 Connect.",
+  "6ec381457e464dda": "Could not check GabCode Connect.",
   "7b10d40dd15938e5": "Your phone can reach this computer. Sign in to the app with the same account.",
-  "8330812e7b81f020": "T3 Connect is on for this computer. Sign in to the app with the same account.",
-  "b625d6ba3be34a56": "Sign in to T3 Connect here, then in the app with the same account.",
+  "5203f353aedac54a": "GabCode Connect is on for this computer. Sign in to the app with the same account.",
+  "bffc7a1d11d33d9a": "Sign in to GabCode Connect here, then in the app with the same account.",
   "fc05a3512bf05489": "Checking…",
   "8ea6b18a95b11d41": [
     "Run",
@@ -15560,7 +15565,7 @@
   "20f3cb39c1f669d7": "Could not disable ACP provider",
   "47d6ece51d3ebbb2": "Could not log out of ACP agent",
   "d625821545e3ae43": "Native sessions",
-  "d92270ccb20ba9fd": "Resume agent-owned conversations as T3 threads.",
+  "eb11d17eeb6563a5": "Resume agent-owned conversations as GabCode threads.",
   "e516960215bf709e": "Add a project before importing sessions.",
   "8b3cdd5bc557db66": "Logging out",
   "5271f62a8c9e39ef": "Log out",
@@ -15609,18 +15614,18 @@
   "5cfe84c84ebab779": ["Connect to ", ["environment"]],
   "92d06a062c5b5236": "Add Environment",
   "57523972fdd8efe5": "Pair this machine again over another address, such as its Tailscale name. It joins the existing routes instead of adding a second machine.",
-  "063bcb497a48e505": [
+  "f04102dc0740356c": [
     "Create a pairing code on ",
     ["environment"],
-    ", in its Settings → Sharing & access or with `t3 auth pairing create`, and enter it here."
+    ", in its Settings → Sharing & access or with `gabcode auth pairing create`, and enter it here."
   ],
   "b8202934a70c3f04": "Pair another environment to this client.",
   "6376c778fad07067": "Enter a backend host and pairing code.",
   "b9ef8b708adba03c": "Use local SSH config, agent, and tunnels for the backend.",
   "e147ee6a5a38e6cd": "Host",
   "5e11277c0af743da": "Paste a full pairing URL here to fill both fields automatically.",
-  "4573320c3e8ab4b7": "This machine is on your T3 Connect account. Use it as a fallback route.",
-  "7a790e431eace2aa": "Add T3 Connect",
+  "ec9e12e7b5a6b28f": "This machine is on your GabCode Connect account. Use it as a fallback route.",
+  "750f5ba8c6709ac0": "Add GabCode Connect",
   "5cb52026e1ff75f1": "SSH host or alias",
   "41f365a84e96f8ec": "Loading hosts…",
   "1c39480bc32ff60c": [
@@ -16142,7 +16147,7 @@
     ["path"],
     " runs first in a new terminal. Remove it to use GabCode's."
   ],
-  "97246bfb453c34a1": "Run GabCode's CLI as `t3` from any terminal.",
+  "b14db8f1187e1c2a": "Run GabCode's CLI as `gabcode` from any terminal.",
   "497204e7b2dfae2d": ["Installed at ", ["path"], ". Open a new terminal to use it."],
   "08a21c563e58a6e1": [
     "Installed at ",
@@ -16157,8 +16162,8 @@
     ["path"],
     ", which is not on your PATH yet. Add its folder to your PATH to run `t3`."
   ],
-  "9fcba6ab75be131d": "Remove",
-  "5a7141d30e272792": "Install",
+  "86a6b510c1185037": "Remove",
+  "df0695a549cddc30": "Install",
   "73076e4b1abe7154": "OpenRouter model",
   "3dd684fce2f7fd48": "Search transcription models",
   "d6a83a50104ff552": "Couldn’t save this change. Check your connection and try again.",
@@ -16300,12 +16305,12 @@
   "90f46dbf8782cfde": "Connect",
   "2c2103f711ffceb5": "Try sign-in in your browser",
   "f2400365e53495c3": "Other ways to connect",
-  "90ad13e5c4703e22": "Use T3 desktop for automatic return",
+  "77c112365e50e29c": "Use GabCode desktop for automatic return",
   "ee07cdc25d1562d0": "Update Codex",
   "c4e68ca143d1cb28": "Change account",
   "d356add77d113720": "Disconnect",
   "ad6392ce4488c5dc": "Use existing CLI",
-  "a7c971fa72a5be93": "T3 Connect devices",
+  "19e3d85f38913adf": "GabCode Connect devices",
   "9cadf972da80c2d7": ["Revoke ", ["name"], "?"],
   "495adccdce09ec07": "Could not revoke the device",
   "485d8d60c22f0aaa": [
@@ -16336,7 +16341,7 @@
       "v": "v"
     }
   ],
-  "220872060b083701": "No device has connected through T3 Connect yet.",
+  "0c2decf634ef8a09": "No device has connected through GabCode Connect yet.",
   "4de11659532e840c": "Failed",
   "1bd6cbce8aeaade3": "Not checked",
   "7c40c7c6662797ee": "Clipboard API is unavailable while copying connection diagnostics.",
@@ -16466,7 +16471,7 @@
   "320abbac2c297ca3": "Enable network access?",
   "e3f8e8aa11137a18": "Disable network access?",
   "9b8bd93127a79f75": "Let your other devices connect to GabCode over the network. Pair devices to give them access. GabCode will restart.",
-  "d300039807db5dff": "Devices connected over your local network will disconnect. Existing tunnels, such as T3 Connect or Tailscale HTTPS, keep working. GabCode will restart.",
+  "5ff54c184c9c76c0": "Devices connected over your local network will disconnect. Existing tunnels, such as GabCode Connect or Tailscale HTTPS, keep working. GabCode will restart.",
   "cbe80eca0e698d0a": "Restart and enable",
   "2628614d596fcd69": "Restart and disable",
   "a2d5eb6f5a1d67ea": "Turn off WSL and switch back to Windows?",
@@ -16687,7 +16692,7 @@
   "e2ac02a6e1c73828": ["Failed to send ", ["signal"], "."],
   "ce6972cd8f367f64": ["Could not send ", ["signal"]],
   "ffdd21efa04271ce": "Process already exited",
-  "9dc8e988e685158a": "The process is not a child of the T3 Server. It might already have exited.",
+  "96052595397567fe": "The process is not a child of the GabCode Server. It might already have exited.",
   "ed33043f6024489c": "Connect an environment to see diagnostics.",
   "09dcfad3da6317c4": "Checking diagnostics access…",
   "3eb589386105b027": "Live Processes",
@@ -16701,7 +16706,7 @@
   "d489f6ab9a0ef0cd": "Resource History",
   "2f19f17367b3ab23": "Refresh resource history",
   "cb4cf9fd738f6d4d": "CPU Time",
-  "4721d7f4ca1f7953": "Approximate active CPU time for the T3 server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.",
+  "8cf0b8e73dc4cacc": "Approximate active CPU time for the GabCode server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.",
   "683c45c1912cd9de": "Samples",
   "c3b9d0afcb711282": "In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.",
   "6fc1033f8bf7f4ed": "Interval",
@@ -16821,9 +16826,9 @@
   "ead3fcfb887f845b": "Add route",
   "cc0b642bad761dcd": "In use",
   "9270e2da9105b813": "Sign-in refused",
-  "cae9a2562d292fb2": "Removed when you sign out of T3 Connect or switch accounts.",
+  "7f932db3c3cdaa0d": "Removed when you sign out of GabCode Connect or switch accounts.",
   "191fa21f1cfda1ef": "The host refused this device's sign-in. Pair this address again with Add route.",
-  "1ed563e1ec14a8ef": "Pair this address so it keeps working without T3 Connect. The host lists this device under Sharing & access.",
+  "95bbf425af401932": "Pair this address so it keeps working without GabCode Connect. The host lists this device under Sharing & access.",
   "7fb949a3145125c8": "Pairing…",
   "621b9cb6cfa5b290": "Pair directly",
   "219bc3612d646a01": "Remove route",
@@ -16923,9 +16928,9 @@
       }
     ]
   ],
-  "63227b6956602b1e": [
+  "dc1e23c62a61181e": [
     ["label"],
-    ", on your T3 Connect account, not added to this app. ",
+    ", on your GabCode Connect account, not added to this app. ",
     ["status"]
   ],
   "386326d53cb75a3d": [["status"], ". Links unknown"],
@@ -17412,9 +17417,9 @@
   "30744965b7824336": "Off",
   "67b629d0f2dcabdb": "When I ask",
   "7649181bd2173f19": "Automatic",
-  "a0027242afc82925": "Agents send no feedback to the T3 team.",
-  "91a956a46952f1f9": "When you ask, agents show you a short report about GabCode and send it to the T3 team if you approve.",
-  "c1769347cf24eee5": "Agents also report GabCode problems they hit on their own, such as a T3 tool that failed.",
+  "9fc843a82512e414": "Agents send no feedback to GabCode.",
+  "652a0fa0507e5583": "When you ask, agents show you a short report about GabCode and send it to GabCode if you approve.",
+  "f7ceb6e3b264877a": "Agents also report GabCode problems they hit on their own, such as a GabCode tool that failed.",
   "7fb7ec3e37bcad13": "Couldn't save. Try again.",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.",
@@ -17425,9 +17430,9 @@
   "6601877529f4e924": "Two-line folder rows",
   "4d8fc9313e363b2d": "Open a thread in its own window, from its title or right-click menu.",
   "d5955ff43dc976f4": "Thread pop-out windows",
-  "53d1365efb943e75": "Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to T3 Connect to use guest links.",
+  "59e219e00c452d7e": "Share a thread with a guest who watches live in a browser and sends messages you approve. Sign in to GabCode Connect to use guest links.",
   "8d64869059ad6f90": "Guest links",
-  "612cd1682e2c6ea7": "Run multi-step workflows from files in the workflows folder of this server's T3 home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
+  "80e620ce64820b04": "Run multi-step workflows from files in the workflows folder of this server's GabCode home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.",
   "b43641ed4dc3539a": "Workflows",
   "1740c3938dd7faa9": "How many skipped runs each workflow keeps in its history. Older skipped runs are deleted; runs that did something are always kept.",
   "a8db80235fa5f820": "Reset skipped runs kept to default",
@@ -17436,7 +17441,7 @@
   "7d1ec3bab21433e1": "Agents reach HTTP MCP servers through GabCode, which signs them in and keeps the sign-in out of the agent's config. Servers signed in elsewhere sign in again here. Open threads switch over when their agent restarts.",
   "889c35cc22f62748": "MCP gateway",
   "a9a30551ce8c448f": "Simlock device hosts",
-  "852caba091be79ab": "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
+  "1d3a34dddcda59d1": "On a Mac, clone new worktrees from a checkout cached in the GabCode home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "eaa192350a5a77de": "Fast worktree checkout",
   "c883c4e2a030429c": "The selected machines use different agent feedback modes.",
   "81db114dcfa23e26": "Agent feedback",
@@ -17445,15 +17450,15 @@
   "66825eec862c9c1c": "Turn on only what you want to try. You can turn any of them off here later.",
   "454bb336dd9f898e": "Go back",
   "0cba1f5dd57f69fe": "I understand",
-  "ec7623deed751c05": [
-    "Share a thread with a guest who watches it live in a browser and sends messages you approve. Needs T3 Connect: sign in and link this machine in",
+  "56ac56a34432c415": [
+    "Share a thread with a guest who watches live in a browser and sends messages you approve. Needs GabCode Connect: sign in and link this machine in",
     " ",
     {
       "t": "Link",
       "i": 1,
       "c": "Sharing & access"
     },
-    ". Turning it off stops every guest link."
+    ". Turning it off ends all guest links."
   ],
   "4b2ce9878058f13e": [
     "Let the Device panel lease simulators and emulators from your own",
@@ -17574,7 +17579,7 @@
     ["target"],
     " at full access, so it gets the pairing code. No code to paste."
   ],
-  "d7417ba9f3a49bf5": "From Sharing & access there, or t3 pair",
+  "a2885a7245c5d769": "From Sharing & access there, or gabcode pair",
   "6cb06b0b48367329": ["Also link ", ["target"], " back to ", ["source"]],
   "0af6c0790a164197": ["Agents on ", ["target"], " can then work on ", ["source"], " too."],
   "390b19792f7b1601": [
@@ -17819,10 +17824,6 @@
   "ff2669e4562b9ec4": "Recording playback position",
   "7dbd7e8943e8931f": "Opening microphone…",
   "efa31f38b611e912": "Could not play this recording. Try recording again.",
-  "5e863511e8af63b1": "iPhone and iPad",
-  "9c44d877725e13a7": "Connect to your server from your phone or tablet.",
-  "a70037f5ab490816": [["store"], " link"],
-  "cdcdc54a444a3636": "Scan with your phone camera.",
   "4d8e39af5dac3ee2": "All languages",
   "a08041ce01ad26cd": "Search models",
   "09239b357ef4f844": ["Filter by language: ", ["languagesLabel"]],
@@ -18620,7 +18621,7 @@
   "400a0f9306c4cf67": "Renderer",
   "c087e1da0dc9378b": "Electron utility",
   "3cbac41eddac50a5": "Monitor",
-  "82d18b1120d49c38": "T3 process",
+  "d9516b5e4ce7aa52": "GabCode process",
   "addc78bb457301d6": "Storage bytes",
   "dbcb24b060cb8669": "Logical bytes",
   "002cdca641ce0cb6": "All I/O bytes",
@@ -18756,7 +18757,7 @@
   "cd6fd6913adfa373": "Count",
   "4d05417a58dd4fc2": "No instrumented application I/O has been recorded yet.",
   "ca04162de1fbce83": "Refresh telemetry snapshot",
-  "2b067fba95e3312b": "T3 system footprint",
+  "caaa97552a426235": "GabCode system footprint",
   "68adbf70a881158a": "Live native counters for the server, providers, terminals, desktop processes, and the monitor itself.",
   "d8aa38c63052c605": "Retry monitor",
   "1486685f8451aff4": "Host state",
@@ -18773,8 +18774,8 @@
     }
   ],
   "e3f32bcf2e8f7f4e": "Logical bytes by operation",
-  "1f9cf5bf4b81c465": "Native counters identify which process is reading or writing. These application-level counters identify known T3 operations so process spikes can be correlated with specific persistence and logging paths.",
-  "e3349eb2353ee27c": "Approval for new devices is off, so a revoked device signed in to your T3 Connect account can connect again on its own.",
+  "39df38fa2f08caca": "Native counters identify which process is reading or writing. These application-level counters identify known GabCode operations so process spikes can be correlated with specific persistence and logging paths.",
+  "9df5ae8af85420af": "Approval for new devices is off, so a revoked device signed in to your GabCode Connect account can connect again on its own.",
   "080160002915c666": "Require approval for new devices",
   "73dd0f86f5363431": "The device has to be approved here before it can connect again.",
   "7df42b68a7c35187": ["Reconnecting: ", ["error"]],
@@ -18799,7 +18800,7 @@
       }
     ]
   ],
-  "356a351409aa54b5": [["label"], " server"],
+  "e67bb018c38d1161": [["label"], " server"],
   "7c16da895b8f6c2a": "Update",
   "36fe056f9e13d36f": ["Unpin ", ["label"]],
   "b71568956ab7ff02": ["Pin ", ["label"]],
@@ -18814,45 +18815,45 @@
     "Tunnel connected. Give this URL to a hosted agent, such as ChatGPT: ",
     ["url"]
   ],
-  "eda6494582f84615": [
-    "T3 Connect is unreachable right now, so a hosted agent can use this URL after the tunnel recovers: ",
+  "cc0426096458e5e2": [
+    "GabCode Connect is unreachable right now, so a hosted agent can use this URL after the tunnel recovers: ",
     ["url"]
   ],
   "1172f362d3063199": ["Give this URL to a hosted agent, such as ChatGPT: ", ["url"]],
   "f43cde9caafdd870": ["Give this URL to an agent running on this machine: ", ["url"]],
   "b1c1013f48732aec": ["Give this URL to an agent that can reach this environment: ", ["url"]],
-  "b8f44a763ace96d3": "Enable T3 Connect",
-  "fc5549cab6822df0": "Your session does not have permission to manage T3 Connect access.",
-  "9b086ada248a0cfa": "T3 Connect linked",
-  "74d6d38817869b6c": "T3 Connect tunnel disabled",
-  "7ef07a30b9120e57": "T3 Connect unlinked",
-  "9ce3c5d5f38998ec": "This environment is available through T3 Connect.",
+  "00265ba380725712": "Enable GabCode Connect",
+  "c166b7bbab88eaa0": "Your session does not have permission to manage GabCode Connect access.",
+  "9d1036d247423cd9": "GabCode Connect linked",
+  "2974da87414bb48c": "GabCode Connect tunnel disabled",
+  "52a9c64fb00b7f91": "GabCode Connect unlinked",
+  "43e7bbda74853fe5": "This environment is available through GabCode Connect.",
   "5fe066e3511629ad": "The managed tunnel was removed. Agent activity publishing stays on.",
-  "6268eb400821094a": "This environment is no longer available through T3 Connect.",
+  "22b6187e5dd4ea5b": "This environment is no longer available through GabCode Connect.",
   "5039c51daa949346": "Agent activity enabled",
   "bb7518996f4e5b4a": "Agent activity disabled",
   "1dd3bbf9648270cd": "This environment will stop publishing agent activity.",
   "9e1e1979787e6e67": "Webhooks held while offline",
   "2cab47bc07d1607d": "Webhooks no longer held",
-  "f871334ad1caf132": "T3 Connect keeps webhook requests for up to 24 hours while this environment is offline.",
+  "d646b02d449aa947": "GabCode Connect keeps webhook requests for up to 24 hours while this environment is offline.",
   "286fdd2dd3d73246": "Requests to an offline environment now fail. Anything already held is still delivered.",
-  "edb54d5ea6d50d9e": "Sign in to make this environment available to your other devices through T3 Connect.",
-  "4f96b56e5ee2e4dc": "This environment was removed from T3 Connect. Turn it on to link it again.",
-  "ab9e1df2e5b6ad0b": "T3 Connect is on, but other devices cannot reach this environment.",
-  "62af7bbbac72b205": "T3 Connect is on. Reachability has not been checked yet.",
-  "fecead165d17a845": "T3 Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn T3 Connect on to repair it.",
-  "96c9afd98d0a44c0": "This environment was removed from T3 Connect. Run `t3 connect link` on the host to link it again.",
-  "c51a12ec8b9382e7": "Run `t3 connect link` on the host, then restart GabCode there.",
+  "ebf6bda0dc4dc7b4": "Sign in to make this environment available to your other devices through GabCode Connect.",
+  "4d1bfba97247c035": "This environment was removed from GabCode Connect. Turn it on to link it again.",
+  "56a0f4eaec39cc63": "GabCode Connect is on, but other devices cannot reach this environment.",
+  "afa80727772bd3df": "GabCode Connect is on. Reachability has not been checked yet.",
+  "a2d8389300958ccd": "GabCode Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn GabCode Connect on to repair it.",
+  "ff61a2165594b51d": "This environment was removed from GabCode Connect. Run `gabcode connect link` on the host to link it again.",
+  "4055ed1879a5ac14": "Run `gabcode connect link` on the host, then restart GabCode there.",
   "6e2e0ba1e1976ebf": "Sign in to send activity to mobile notifications and Live Activities.",
-  "ca17332d83eb1bd3": "Send activity to mobile notifications and Live Activities without T3 Connect.",
+  "ff31e29f629c17b2": "Send activity to mobile notifications and Live Activities without GabCode Connect.",
   "d7034d415686736e": "Publish agent activity to mobile clients",
-  "27a7289166eacd48": "Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: T3 Connect only forwards requests and stores nothing.",
+  "cdd1dc9378424470": "Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: GabCode Connect only forwards requests and stores nothing.",
   "5f669fd5872b89f4": "Hold webhook requests while this environment is offline",
-  "3d1d92c9a884cd2a": "Require approval for new T3 Connect devices",
+  "290dbdac3b0f7d3f": "Require approval for new GabCode Connect devices",
   "3bcb3fc1a1c35db7": "Your session does not have permission to manage access.",
-  "02e1b594e2acb6ed": "T3 Connect",
+  "2b234ef1f0efa938": "GabCode Connect",
   "74e07ef595e2da40": "To edit these settings, pair this connection with both View relay and Manage relay permissions.",
-  "381a8aa201ad37bb": "Click “Add environment” to pair another environment, or connect one from T3 Connect.",
+  "f218685be8657c05": "Click “Add environment” to pair another environment, or connect one from GabCode Connect.",
   "65bd4de1da736b95": "Click “Add environment” to pair another environment.",
   "579a261154e2db62": "Copy MCP URL",
   "4a1e6124e121d54f": "Copy trace ID",
@@ -20332,7 +20333,7 @@
   "4d6851557ad60082": "Uncommitted changes",
   "768b9a26068535b1": "Edited tracked files",
   "80efb3b748eec039": [["counts"], " on every machine"],
-  "a075d846d0c9faef": "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the T3 home folder.",
+  "f0b2a65f307be60d": "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the GabCode home folder.",
   "d8db23c37e3b4683": "Reset worktree location to default",
   "06488e13efb35ebc": "Worktree location",
   "95e2dbc011342486": ["Decrease ", ["label"]],
@@ -21299,7 +21300,7 @@
   "87826b0c9c56666e": "hide tool calls commands edits searches work log activity quiet chat zen final answers only",
   "c5fe746ec731243f": "accessibility a11y screen reader nvda jaws voiceover orca narrator speech announce read aloud messages activity steps",
   "6a6e92b79568d715": "accessibility a11y screen reader nvda jaws voiceover orca narrator window title tab title alt tab taskbar thread status order working approval",
-  "88a0f175a2ee5030": "beta share guest invite link teammate watch t3 connect tunnel",
+  "72009d794f763e1b": "beta share guest invite link teammate watch gabcode connect tunnel",
   "250a9fc4b7e8bbda": "beta workflow durable runs automation steps schedule webhook folder",
   "ad9c3407cab83d7a": "workflow history retention delete old skipped runs webhook",
   "68cb5aca87d53d1d": "beta mcp server gateway sign in oauth token claude codex connector proxy",
@@ -21365,10 +21366,8 @@
   "d503b7b5c884e329": "generated thread titles prompt custom style naming rename regenerate",
   "4a586e2689f2d497": "about check for updates download install upgrade release",
   "44d8a71d6a8af6ff": "release channel stable latest nightly prerelease",
-  "57e546f4a6e5972e": "t3 command",
+  "ae72b1ee3bd3085f": "gabcode command",
   "53950e7deed2d40e": "cli terminal shell path install command line",
-  "91b2507cf21becbe": "Mobile app",
-  "9fd00997254ee3c0": "phone tablet iPhone iPad iOS Android App Store Google Play QR",
   "85f5f7c3376675f8": "Welcome page",
   "52cc0414cbdbfbcf": "onboarding setup first run getting started agents import projects",
   "c3bdc69d53bbc007": "Privacy policy",
@@ -21442,16 +21441,16 @@
   "8e35418e7d8df684": "managed tunnel cloud other devices remote tunnels limit t3 chat",
   "cbd886a9eb4918dc": "MCP URL",
   "7d0153532b939385": "outside agents chatgpt claude codex hosted bot oauth server address copy",
-  "837fdf5088c8882a": "t3 connect devices approve deny trust revoke pairing code security account",
+  "deaeaf09195cc06b": "gabcode connect devices approve deny trust revoke pairing code security account",
   "8ff171e5aaff7018": "Hold webhooks while offline",
-  "60669bf712200346": "webhook automations offline queue mailbox t3 connect",
+  "5c589b59325d4235": "webhook automations offline queue mailbox gabcode connect",
   "2871d7ead7da3488": "mobile push notifications live activities cloud tunnel",
   "918229b38ab2c831": "Preview tunnel",
   "f3ad6fb1c4a347e5": "localhost loopback port forwarding open on this device browser tabs stream security",
   "c9830652a255727f": "connections server backend local remote access administrative permissions scope pairing links qr code authorized clients sessions revoke endpoint",
   "1c1929d5704758d3": "Linked environments",
   "7a08bf5ecf7df3eb": "link peer another machine vps agents work there handoff pairing code",
-  "e20f0878193be8ee": "add pair backend host code ssh config agent tunnel saved t3 connect",
+  "80a23f23462874c9": "add pair backend host code ssh config agent tunnel saved gabcode connect",
   "4bfcc5874edbfbc4": "Load balancing",
   "71d313d6073a3f20": "automatic machine environment resources cpu memory capacity preference weight shared projects",
   "27c0cd860622936f": "Pull request sharing",

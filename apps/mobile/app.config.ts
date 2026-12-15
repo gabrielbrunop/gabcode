@@ -2,6 +2,7 @@ import type { ExpoConfig } from "expo/config";
 
 import { BRAND_ASSET_PATHS } from "../../scripts/lib/brand-assets.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
+import { APP_DOMAIN, APP_HOSTED_URL, APP_SCHEMES } from "../../packages/shared/src/appIdentity.ts";
 
 type AppVariant = "development" | "preview" | "production";
 
@@ -68,29 +69,36 @@ const RELEASE_ASSETS = {
   androidNotificationColor: "#3a6ab5",
 } as const;
 
+// Clerk's production instance answers on this subdomain of gabcode.dev.
+const CLERK_DOMAIN = `clerk.${APP_DOMAIN}`;
+// Over-the-air updates and EAS builds need an Expo project of GabCode's own; without one the
+// app runs the JavaScript it was built with.
+const expoProjectId = repoEnv.GABCODE_EXPO_PROJECT_ID?.trim() || undefined;
+const expoOwner = repoEnv.GABCODE_EXPO_OWNER?.trim() || undefined;
+
 const VARIANT_CONFIG = {
   development: {
     appName: "GabCode Dev",
-    scheme: "t3code-dev",
-    iosBundleIdentifier: "com.t3tools.t3code.dev",
-    androidPackage: "com.t3tools.t3code.dev",
-    relyingParty: "clerk.t3.codes",
+    scheme: APP_SCHEMES.development,
+    iosBundleIdentifier: "dev.gabcode.phone.dev",
+    androidPackage: "dev.gabcode.phone.dev",
+    relyingParty: CLERK_DOMAIN,
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
     appName: "GabCode Preview",
-    scheme: "t3code-preview",
-    iosBundleIdentifier: "com.t3tools.t3code.preview",
-    androidPackage: "com.t3tools.t3code.preview",
-    relyingParty: "clerk.t3.codes",
+    scheme: APP_SCHEMES.preview,
+    iosBundleIdentifier: "dev.gabcode.phone.preview",
+    androidPackage: "dev.gabcode.phone.preview",
+    relyingParty: CLERK_DOMAIN,
     assets: PREVIEW_ASSETS,
   },
   production: {
     appName: "GabCode",
-    scheme: "t3code",
-    iosBundleIdentifier: "com.t3tools.t3code",
-    androidPackage: "com.t3tools.t3code",
-    relyingParty: "clerk.t3.codes",
+    scheme: APP_SCHEMES.production,
+    iosBundleIdentifier: "dev.gabcode.phone",
+    androidPackage: "dev.gabcode.phone",
+    relyingParty: CLERK_DOMAIN,
     assets: RELEASE_ASSETS,
   },
 } as const;
@@ -109,8 +117,8 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
-// Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
-const HOSTED_APP_HOST = "app.t3.codes";
+// Copied thread links open the app. The hosted app's /.well-known lists every variant's identifiers.
+const HOSTED_APP_HOST = new URL(APP_HOSTED_URL).host;
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;
@@ -244,8 +252,8 @@ const config: ExpoConfig = {
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
   updates: {
-    enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
-    url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+    enabled: expoProjectId !== undefined && repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
+    ...(expoProjectId ? { url: `https://u.expo.dev/${expoProjectId}` } : {}),
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
   },
@@ -254,7 +262,7 @@ const config: ExpoConfig = {
     requireFullScreen: process.env.T3_SHOWCASE_CAPTURE_BUILD === "1",
     bundleIdentifier: iosBundleIdentifier,
     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
-    appleTeamId: "ARK85ZXQ4Z",
+    appleTeamId: "6K3C64FC4T",
     associatedDomains: [
       `applinks:${variant.relyingParty}`,
       `webcredentials:${variant.relyingParty}`,
@@ -494,11 +502,11 @@ const config: ExpoConfig = {
       tracesToken: repoEnv.EXPO_PUBLIC_OTLP_TRACES_TOKEN ?? null,
     },
     eas: {
-      projectId: "d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+      ...(expoProjectId ? { projectId: expoProjectId } : {}),
       observe: { endpointUrl: observeEndpointUrl },
     },
   },
-  owner: "pingdotgg",
+  ...(expoOwner ? { owner: expoOwner } : {}),
   experiments: {
     // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.
     reactCompiler: true,

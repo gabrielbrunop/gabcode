@@ -1,6 +1,6 @@
 {
   "d1724184d4778569": "GabCode kunde inte starta",
-  "eb7a98801da6a8d7": "Den här T3-hemkatalogen är inte tillgänglig",
+  "d55342e6c2893482": "Den här GabCode-hemkatalogen är inte tillgänglig",
   "a296e790f9a214aa": ["Byt till ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
     "Vid bytet stängs ",
@@ -8,6 +8,7 @@
     ". Kommandon i lokala terminaler stoppas, och agenter som körs kan avbrytas."
   ],
   "ca6445ddae9080f7": ["Byt till ", ["requestedApp"]],
+  "744985ab3a0d1e4e": "Avbryt",
   "a1f25b9eb19f653d": ["Det går inte att byta till ", ["requestedApp"]],
   "e596d72661bcd5cc": "Kontrollera att appen fortfarande är installerad och att du har behörighet att öppna den.",
   "bc6141a0927f0417": [
@@ -43,11 +44,6 @@
   "542df728e6d87def": "Sök efter uppdateringar på versionssidan.",
   "c53bda742e62e95f": "Öppna versioner",
   "0f6a308d24919687": "Din organisations hanterade policy hindrade GabCode från att starta. Skicka informationen nedan till din IT-administratör.",
-  "1fc350ade9e8d458": "Den här versionen av GabCode stöder inte databasens migreringshistorik. Använd den version som senast skrev till databasen eller installera en kompatibel uppdatering.",
-  "4af29a9384d22aba": "GabCode kunde inte starta",
-  "2a1bb6d6e945a5e9": "Kopiera detaljer",
-  "36376190a4b2e0fa": "Avsluta",
-  "8ac85f6f6b935f15": "Servern skrev ingen utdata.",
   "4b99117c06a10209": ["Version ", ["version"], ". Loggar: ", ["logDir"]],
   "18acd54873bca7e2": [
     "Version ",
@@ -55,29 +51,34 @@
     ". GabCode försöker igen i bakgrunden. Loggar: ",
     ["logDir"]
   ],
+  "4af29a9384d22aba": "GabCode kunde inte starta",
+  "2a1bb6d6e945a5e9": "Kopiera detaljer",
+  "36376190a4b2e0fa": "Avsluta",
+  "8ac85f6f6b935f15": "Servern skrev ingen utdata.",
+  "1fc350ade9e8d458": "Den här versionen av GabCode stöder inte databasens migreringshistorik. Använd den version som senast skrev till databasen eller installera en kompatibel uppdatering.",
   "4f12f349194f1c68": "WSL-backend är fortfarande inte tillgänglig",
   "d9b7d001c67179e1": "GabCode använder Windows-backend för den här starten och försöker med WSL igen nästa gång appen startar.",
   "1d2cdba7f33a334f": "WSL-backend kunde inte starta",
   "5ad7fc4e5d305b62": "Faller tillbaka på Windows-backend så att GabCode kan öppnas. Aktivera WSL-backend igen i Inställningar > Delning och åtkomst när WSL-distributionen är åtgärdad.",
-  "f2339ac31a810f05": "En annan GabCode-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `t3 update`. Om den äldre startaren inte kan uppdatera kör du `t3 service uninstall` och installerar eventuellt om med `t3 service install` från ett aktuellt CLI. Använd `npx t3@latest` om `t3` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens T3-hemkatalog till varje kommando. Öppna sedan GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs.",
-  "ce29a57f52fa90a9": [
-    "GabCodes bakgrundstjänst använder den här T3-hemkatalogen (PID ",
+  "35d1c7e007673270": "En annan GabCode-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `gabcode update`. Om den äldre startaren inte kan uppdatera kör du `gabcode service uninstall` och installerar eventuellt om med `gabcode service install` från ett aktuellt CLI. Använd `npx gabcode@latest` om `gabcode` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens GabCode-hemkatalog till varje kommando. Öppna sedan GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs.",
+  "c7e80fc27dba5a28": [
+    "GabCodes bakgrundstjänst använder den här GabCode-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Stoppa den med `t3 service uninstall`, med `--base-dir` satt till den här T3-hemkatalogen, och öppna GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
+    "). Stoppa den med `gabcode service uninstall`, med `--base-dir` satt till den här GabCode-hemkatalogen, och öppna GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
-  "2c74a10c6ec35fd1": [
-    "GabCodes bakgrundstjänst använder den här T3-hemkatalogen (PID ",
+  "4e56279dec1e12b4": [
+    "GabCodes bakgrundstjänst använder den här GabCode-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Stoppa den med `t3 service uninstall`, med `--base-dir` satt till den här T3-hemkatalogen, och öppna GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
+    "). Stoppa den med `gabcode service uninstall`, med `--base-dir` satt till den här GabCode-hemkatalogen, och öppna GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
-  "0720e374c2f42195": [
-    "En annan GabCode-server (till exempel `t3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
+  "dcde0eadc09e9a63": [
+    "En annan GabCode-server (till exempel `gabcode serve` eller en som startats över SSH) använder den här GabCode-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -85,18 +86,13 @@
     ["version"],
     "). Om en GabCode-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
-  "5908a54b38f63e9a": [
-    "En annan GabCode-server (till exempel `t3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
+  "cdda8215bf07d114": [
+    "En annan GabCode-server (till exempel `gabcode serve` eller en som startats över SSH) använder den här GabCode-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
     "). Om en GabCode-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
-  "8d0e24a49eef1cd1": "Kontrollera utvecklingsservern och försök igen.",
-  "84da4a267b180590": "Bygg webbappen till den här mappen. Fönstret laddas om när index.html dyker upp.",
-  "248cca9d2ff58753": "Eget gränssnitt är inte tillgängligt",
-  "54aa046892677e0e": "Försök igen",
-  "986a47a9a75b3176": "Använd det medföljande gränssnittet",
   "90ccaf218f2b1927": "Konfigurera skärminspelning",
   "bec9cd92b8557fb9": "Konfigurera hjälpmedel",
   "b4083a48aa3b4572": "Konfigurera Full skivåtkomst",
@@ -113,7 +109,6 @@
   "a1f08ab813037713": "macOS har blockerat GabCode från att använda din mikrofon",
   "c70195391fbf144a": "macOS har blockerat GabCode från att använda din kamera",
   "c345d00924a92be1": "Öppna",
-  "744985ab3a0d1e4e": "Avbryt",
   "7fbe6d61df6b59b8": ["Öppna den här ", ["protocol"], "-länken?"],
   "e2bde7802b0fb8b2": ["En sida i webbläsaren vill öppna ett annat program:\n\n", ["url"]],
   "c4e4ae0b8fe1b147": "Lita på och kom ihåg",
@@ -220,14 +215,19 @@
   "d0e24bc088b596e9": "Bläddra…",
   "823f1de841139edb": "Använd bara kod du litar på.",
   "bcc8af7701664bbc": "Gränssnittet och framtida ändringar kan komma åt dina anslutna miljöer och köra kommandon med dina behörigheter.",
-  "913be9aaf7c9ef7c": "Använd på egen risk. T3 Tools har begränsat ansvar.",
+  "9b93b3c15f62a3ed": "Använd på egen risk.",
   "5b9857a9cd0e7a6f": "Användarvillkor",
   "da5fddb339325f89": "Guide till anpassade gränssnitt",
   "cb27bf7770f47446": "Lita på och använd",
-  "0b5b18ce5695dd0c": "Gränssnittsserverns identitet har ändrats",
-  "15966797423d9820": "Litar du på den här gränssnittsservern?",
+  "248cca9d2ff58753": "Eget gränssnitt är inte tillgängligt",
+  "8d0e24a49eef1cd1": "Kontrollera utvecklingsservern och försök igen.",
+  "84da4a267b180590": "Bygg webbappen till den här mappen. Fönstret laddas om när index.html dyker upp.",
+  "54aa046892677e0e": "Försök igen",
+  "986a47a9a75b3176": "Använd det medföljande gränssnittet",
   "b98a6454af6f04d4": "Med okrypterad HTTP kan andra se din kod och trafiken vid direktuppdateringar. Använd HTTPS eller Tailscale i delade nätverk.",
   "4a406815f8830c75": "Jämför fingeravtrycket med det som visas i serverns terminal. Fortsätt bara om de stämmer överens och du litar på nätverket.",
+  "0b5b18ce5695dd0c": "Gränssnittsserverns identitet har ändrats",
+  "15966797423d9820": "Litar du på den här gränssnittsservern?",
   "45e4a6de6b15817b": "Inga förslag",
   "65f3b974446a77d7": "Kopiera länk",
   "699e785bd8e7ccee": "Kopiera e-postadress",

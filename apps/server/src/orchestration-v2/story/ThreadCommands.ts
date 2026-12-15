@@ -576,10 +576,10 @@ export const Thread = {
         commandId: ctx.nextCommandId("watch-pr"),
         threadId: tid,
         host: "github.com",
-        repository: "pingdotgg/t3code",
+        repository: "gabrielbrunop/gabcode",
         number,
         watching: true,
-        link: { url: `https://github.com/pingdotgg/t3code/pull/${number}`, source: "agent" },
+        link: { url: `https://github.com/gabrielbrunop/gabcode/pull/${number}`, source: "agent" },
       }),
   }),
 

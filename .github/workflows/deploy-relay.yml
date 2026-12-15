@@ -1,4 +1,4 @@
-name: Deploy T3 Connect relay
+name: Deploy GabCode Connect relay
 
 on:
   push:
@@ -25,8 +25,8 @@ jobs:
   deploy_relay:
     name: Deploy production relay
     # A manual run from another branch would deploy that branch to production.
-    if: github.repository == 'pingdotgg/t3code' && github.ref == 'refs/heads/main'
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    if: github.repository == 'gabrielbrunop/gabcode' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read

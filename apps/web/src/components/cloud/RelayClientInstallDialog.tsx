@@ -73,8 +73,8 @@ export function RelayClientInstallDialog() {
           </DialogTitle>
           <DialogDescription>
             {isInstalling
-              ? gt`GabCode is preparing this environment for secure access through T3 Connect.`
-              : gt`GabCode needs the relay client to make this environment available through T3 Connect.`}
+              ? gt`GabCode is preparing this environment for secure access through GabCode Connect.`
+              : gt`GabCode needs the relay client to make this environment available through GabCode Connect.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel scrollFade={false}>
