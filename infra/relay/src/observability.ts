@@ -132,11 +132,15 @@ export const RelayObservability = Effect.gen(function* () {
     ],
   });
 
-  const mobileSourceMaps = yield* Cloudflare.R2.Bucket("MobileSourceMapsBucket", {
-    name: mobileSourceMapsBucketName(stage),
-    // R2 refuses to delete a non-empty bucket, which would half tear down every non-prod stage.
-    forceDestroy: stage !== "prod",
-  });
+  // Source maps only serve symbolicating crash reports, which reach Axiom alone;
+  // without it the account need not have R2 activated at all.
+  const mobileSourceMaps = axiom
+    ? yield* Cloudflare.R2.Bucket("MobileSourceMapsBucket", {
+        name: mobileSourceMapsBucketName(stage),
+        // R2 refuses to delete a non-empty bucket, which would half tear down every non-prod stage.
+        forceDestroy: stage !== "prod",
+      })
+    : undefined;
 
   return { axiom, mobileSourceMaps, analyticsToken } as const;
 });

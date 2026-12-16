@@ -48,7 +48,9 @@ export default Alchemy.Stack(
     const managedEndpointZone = yield* ManagedEndpointZone.pipe(Effect.orDie);
     const relayApiZone = yield* RelayApiZone.pipe(Effect.orDie);
     const { axiom, mobileSourceMaps } = yield* RelayObservability;
-    const mobileSourceMapsUploadCredentials = yield* MobileSourceMapsUploadCredentials;
+    const mobileSourceMapsUploadCredentials = mobileSourceMaps
+      ? yield* MobileSourceMapsUploadCredentials
+      : undefined;
     const api = yield* RelayWorker.Api;
     if (isPreviewStage(stage)) {
       const { managedEndpointZoneName } = yield* RelayDeploymentConfig;
@@ -112,9 +114,13 @@ export default Alchemy.Stack(
             mobileMetricsDataset: axiom.mobileMetrics.name,
           }
         : {}),
-      mobileSourceMapsBucket: mobileSourceMaps.bucketName,
-      // The MOBILE_SOURCEMAPS_R2 secret for GitHub Actions and EAS Build.
-      mobileSourceMapsUploadCredentials,
+      ...(mobileSourceMaps && mobileSourceMapsUploadCredentials
+        ? {
+            mobileSourceMapsBucket: mobileSourceMaps.bucketName,
+            // The MOBILE_SOURCEMAPS_R2 secret for GitHub Actions and EAS Build.
+            mobileSourceMapsUploadCredentials,
+          }
+        : {}),
     };
   }).pipe(Effect.provide(RelayWorker.layer)),
 );

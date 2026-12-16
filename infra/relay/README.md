@@ -170,6 +170,8 @@ The `production` GitHub environment must define these Actions secrets:
 - `CLERK_SECRET_KEY`
 - `APNS_PRIVATE_KEY`
 - `FCM_SERVICE_ACCOUNT` when Android push is enabled
+- `RELAY_USAGE_METRICS_TOKEN`, the bearer the cluster's Prometheus scrapes `/internal/usage`
+  with; the same value lives in the cluster's `gabcode-relay-usage-scrape` Secret
 
 The account-scoped repository credentials are consumed by Alchemy while provisioning relay stages; they
 are not bound into the relay Worker. With Axiom on, the deployment uses an Axiom personal access

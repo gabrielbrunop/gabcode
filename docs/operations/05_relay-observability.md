@@ -1,6 +1,6 @@
 # Relay observability
 
-Axiom is optional: a deploy without `AXIOM_ORG_ID` creates none of what follows, keeps only Cloudflare's Worker logs, acknowledges and drops mobile crash reports, and gives clients no tracing settings. With it, the relay Alchemy stack (`infra/relay`) provisions stage-scoped Axiom datasets (`t3-code-relay-traces-<stage>`, `t3-code-mobile-logs-<stage>`, `t3-code-mobile-metrics-<stage>`), scoped write-only ingest tokens and health dashboards (`t3-code-relay-health`, `t3-code-mobile-health`). The `t3-code-mobile-sourcemaps-<stage>` R2 bucket exists either way.
+Axiom is optional: a deploy without `AXIOM_ORG_ID` creates none of what follows, keeps only Cloudflare's Worker logs, acknowledges and drops mobile crash reports, and gives clients no tracing settings. With it, the relay Alchemy stack (`infra/relay`) provisions stage-scoped Axiom datasets (`t3-code-relay-traces-<stage>`, `t3-code-mobile-logs-<stage>`, `t3-code-mobile-metrics-<stage>`), scoped write-only ingest tokens and health dashboards (`t3-code-relay-health`, `t3-code-mobile-health`). The `t3-code-mobile-sourcemaps-<stage>` R2 bucket, which symbolicates mobile crash reports, comes with Axiom too, so an account without Axiom needs no R2.
 
 Prefer Axiom dashboards and APL queries over tailing the Cloudflare Worker. Scripted queries use account-level `AXIOM_TOKEN` + `AXIOM_ORG_ID` (runtime ingest tokens are write-only). Effect HTTP attributes live under `attributes.http.*`, and relay custom annotations live under `attributes.custom`.
 
@@ -16,6 +16,12 @@ Threshold monitors in [`infra/relay/src/monitoring.ts`](../../infra/relay/src/mo
 - **Database queries waiting / Hyperdrive clients waiting:** The 5-minute cron records Hyperdrive pool peaks (from Cloudflare GraphQL Analytics) on `relay.database_health.sample`. Brief bursts of waiting clients are normal, so the Hyperdrive alert pages only when every reading in 15 min shows queueing. Check Postgres CPU on the Gab Cloud cluster's Grafana: waiting clients with CPU well below 100% means Hyperdrive's origin connection limit in [`db.ts`](../../infra/relay/src/db.ts) is too low; CPU pinned near 100% means the queries are the problem, and raising the limit only adds load. Hyperdrive goes directly to Postgres, with no PgBouncer in between.
 - **Database metrics missing:** No Hyperdrive pool reading arrived in 30 min. Either the cron stopped or the relay's analytics token lost access; `relay.database_health.hyperdrive_failed` on the sample span, with a matching warning log, says which.
 - **Account deletions failing:** A Clerk account deletion keeps failing. `select * from relay_account_deletions where completed_at is null order by attempts desc` shows which, and the failed `relay.account_deletion.delete_account` span under each `relay.account_deletion.process_pending` sweep names the stage (usually Cloudflare tunnel teardown). The row stays and retries every 5 minutes until it succeeds.
+
+## Cloudflare Free plan usage
+
+The relay's Cloudflare account is on the Workers Free plan. `GET /internal/usage` (bearer `RELAY_USAGE_METRICS_TOKEN`, production only; [`FreePlanUsage.ts`](../../infra/relay/src/usage/FreePlanUsage.ts)) reports, from Cloudflare GraphQL Analytics, today's account-wide use of each daily allowance (Worker requests, queue operations, Hyperdrive queries, Durable Object requests), the last 15 minutes of Worker outcomes and the last hour's CPU p99. The Gab Cloud cluster scrapes it every 5 minutes and e-mails the owner at 70% and 90% of an allowance, on any `exceededCpu`/`exceededMemory` request, and when the relay stops answering; the rules live in the platform repository at `clusters/production/gabcode/services/usage-alerts.yaml`. Allowances reset at 00:00 UTC. Upgrading to Workers Paid lifts them, and the endpoint's limits in `FREE_PLAN_DAILY_LIMITS` then no longer apply.
+
+On Free, Cloudflare Email Sending delivers only to addresses verified in the account, so account deletion notices to users fail; deletions still complete, and each notice is retried for a day, then dropped.
 
 ## Mobile crashes and errors
 

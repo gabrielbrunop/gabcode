@@ -77,6 +77,7 @@ import * as MobileRegistrations from "./agentActivity/MobileRegistrations.ts";
 import * as HookForwarder from "./hooks/HookForwarder.ts";
 import * as ManagedTunnelBinding from "./environments/ManagedTunnelBinding.ts";
 import * as DatabaseHealth from "./databaseHealth.ts";
+import * as FreePlanUsage from "./usage/FreePlanUsage.ts";
 import * as AccountDeletion from "./accounts/AccountDeletion.ts";
 import * as AccountEmails from "./accounts/AccountEmails.ts";
 import * as HeldHooks from "./hooks/HeldHooks.ts";
@@ -171,6 +172,13 @@ export const layer = Api.make(
     const apnsDeliveryQueueSender = yield* Cloudflare.Queues.WriteQueue(apnsDeliveryQueue);
     const fcmDeliveryQueueSender = yield* Cloudflare.Queues.WriteQueue(fcmDeliveryQueue);
 
+    // Only production sets it; the cluster that alerts the owner scrapes that one deploy.
+    const usageMetricsToken = Option.getOrUndefined(
+      Option.filter(
+        yield* Config.option(Config.Redacted("RELAY_USAGE_METRICS_TOKEN")),
+        (value) => Redacted.value(value).trim().length > 0,
+      ),
+    );
     const clerkSecretKey = yield* Config.Redacted("CLERK_SECRET_KEY");
     const clerkPublishableKey = yield* Config.String("CLERK_PUBLISHABLE_KEY");
     const clerkJwtAudience = yield* Config.String("CLERK_JWT_AUDIENCE");
@@ -248,7 +256,9 @@ export const layer = Api.make(
         },
       },
     );
-    const mobileSourceMaps = yield* Cloudflare.R2.ReadBucket(observability.mobileSourceMaps);
+    const mobileSourceMaps = observability.mobileSourceMaps
+      ? yield* Cloudflare.R2.ReadBucket(observability.mobileSourceMaps)
+      : undefined;
     // Outputs yield their runtime accessors here, at init; the accessors run per request.
     const axiom = observability.axiom;
     const mobileTelemetryAxiom = axiom
@@ -471,23 +481,27 @@ export const layer = Api.make(
       Effect.provide(MobileTelemetry.layerSourceMaps),
       Effect.provideService(MobileTelemetry.SourceMapObjects, {
         get: (key) =>
-          mobileSourceMaps.get(key).pipe(
-            Effect.map((object) =>
-              object === null
-                ? undefined
-                : {
-                    size: object.size,
-                    text: object.text().pipe(
-                      Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext),
-                      Effect.mapError(
-                        (cause) => new MobileTelemetry.SourceMapObjectError({ key, cause }),
-                      ),
-                    ),
-                  },
-            ),
-            Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext),
-            Effect.mapError((cause) => new MobileTelemetry.SourceMapObjectError({ key, cause })),
-          ),
+          mobileSourceMaps === undefined
+            ? Effect.undefined
+            : mobileSourceMaps.get(key).pipe(
+                Effect.map((object) =>
+                  object === null
+                    ? undefined
+                    : {
+                        size: object.size,
+                        text: object.text().pipe(
+                          Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext),
+                          Effect.mapError(
+                            (cause) => new MobileTelemetry.SourceMapObjectError({ key, cause }),
+                          ),
+                        ),
+                      },
+                ),
+                Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext),
+                Effect.mapError(
+                  (cause) => new MobileTelemetry.SourceMapObjectError({ key, cause }),
+                ),
+              ),
       }),
     );
     const layerMobileTelemetry = MobileTelemetry.layer.pipe(
@@ -651,6 +665,12 @@ export const layer = Api.make(
         ),
         HttpApiScalar.layer(RelayApi, { path: "/docs" }),
         RelayHttpApi.layerDocsRedirectRoute,
+        FreePlanUsage.layerRoute({
+          token: usageMetricsToken,
+          source: Effect.all({ accountId: analyticsAccountId, apiToken: analyticsTokenValue }).pipe(
+            Effect.provideService(Alchemy.RuntimeContext, alchemyRuntimeContext),
+          ),
+        }),
       ).pipe(
         Layer.provide([Etag.layerWeak, layerHttpPlatformNotSupported, RelayHttpApi.layerCors]),
       ),
