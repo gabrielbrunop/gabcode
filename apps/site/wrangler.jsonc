@@ -8,6 +8,9 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page",
+    // The site and docs link to pages without a trailing slash; serve them there instead
+    // of redirecting each docs link to its folder.
+    "html_handling": "drop-trailing-slash",
   },
   "routes": [{ "pattern": "gabcode.dev", "custom_domain": true }],
   "workers_dev": false,
