@@ -10,10 +10,10 @@ describe("t3code/prefer-redacted-config", () => {
     `
       import * as Config from "effect/Config";
 
-      export const token = Config.String("T3CODE_BITBUCKET_ACCESS_TOKEN");
+      export const token = Config.String("GABCODE_BITBUCKET_ACCESS_TOKEN");
     `,
     (output) => {
-      assert.match(output, /Config\.Redacted\("T3CODE_BITBUCKET_ACCESS_TOKEN"\)/);
+      assert.match(output, /Config\.Redacted\("GABCODE_BITBUCKET_ACCESS_TOKEN"\)/);
     },
   );
 
@@ -22,9 +22,9 @@ describe("t3code/prefer-redacted-config", () => {
     `
       import * as Config from "effect/Config";
 
-      export const token = Config.Redacted("T3CODE_BITBUCKET_ACCESS_TOKEN");
+      export const token = Config.Redacted("GABCODE_BITBUCKET_ACCESS_TOKEN");
       export const keyId = Config.String("APPLE_API_KEY_ID");
-      export const email = Config.String("T3CODE_BITBUCKET_EMAIL");
+      export const email = Config.String("GABCODE_BITBUCKET_EMAIL");
     `,
   );
 });

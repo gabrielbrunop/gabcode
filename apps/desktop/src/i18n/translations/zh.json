@@ -47,7 +47,7 @@
   "d9b7d001c67179e1": "本次启动 GabCode 将使用 Windows 后端，并在下次启动应用时重试 WSL。",
   "1d2cdba7f33a334f": "WSL 后端无法启动",
   "5ad7fc4e5d305b62": "正在回退到 Windows 后端，以便打开 GabCode。修复 WSL 发行版后，请在“设置 > 共享与访问”中重新启用 WSL 后端。",
-  "35d1c7e007673270": "另一个 GabCode 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `gabcode update`。如果旧版启动器无法更新，请运行 `gabcode service uninstall`，并可使用当前 CLI 运行 `gabcode service install` 重新安装。如果 `gabcode` 缺失或过旧，请使用 `npx gabcode@latest`，并在每条命令中通过 `--base-dir` 指定该服务的 GabCode 主目录。然后重新打开 GabCode。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。",
+  "35d1c7e007673270": "另一个 GabCode 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `gabcode update`。如果旧版启动器无法更新，请运行 `gabcode service uninstall`，并可使用当前 CLI 运行 `gabcode service install` 重新安装。如果 `gabcode` 缺失或过旧，请使用 `npx gabcode@latest`，并在每条命令中通过 `--base-dir` 指定该服务的 GabCode 主目录。然后重新打开 GabCode。你也可以设置单独的 GABCODE_HOME，并与正在运行的服务器配对。",
   "c7e80fc27dba5a28": [
     "GabCode 后台服务正在使用此 GabCode 主目录（PID ",
     ["pid"],
@@ -55,14 +55,14 @@
     ["port"],
     "，版本 ",
     ["version"],
-    "）。请使用 `gabcode service uninstall` 停止它，并通过 `--base-dir` 传入此 GabCode 主目录，然后重新打开 GabCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "）。请使用 `gabcode service uninstall` 停止它，并通过 `--base-dir` 传入此 GabCode 主目录，然后重新打开 GabCode。你也可以设置单独的 GABCODE_HOME 并与正在运行的服务器配对。"
   ],
   "4e56279dec1e12b4": [
     "GabCode 后台服务正在使用此 GabCode 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
-    "）。请使用 `gabcode service uninstall` 停止它，并通过 `--base-dir` 传入此 GabCode 主目录，然后重新打开 GabCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "）。请使用 `gabcode service uninstall` 停止它，并通过 `--base-dir` 传入此 GabCode 主目录，然后重新打开 GabCode。你也可以设置单独的 GABCODE_HOME 并与正在运行的服务器配对。"
   ],
   "dcde0eadc09e9a63": [
     "另一个 GabCode 服务器（例如 `gabcode serve`，或通过 SSH 启动的服务器）正在使用此 GabCode 主目录（PID ",
@@ -71,14 +71,14 @@
     ["port"],
     "，版本 ",
     ["version"],
-    "）。如果是另一台机器上的 GabCode 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 GabCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "）。如果是另一台机器上的 GabCode 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 GabCode。你也可以设置单独的 GABCODE_HOME 并与正在运行的服务器配对。"
   ],
   "cdda8215bf07d114": [
     "另一个 GabCode 服务器（例如 `gabcode serve`，或通过 SSH 启动的服务器）正在使用此 GabCode 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
-    "）。如果是另一台机器上的 GabCode 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 GabCode。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
+    "）。如果是另一台机器上的 GabCode 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 GabCode。你也可以设置单独的 GABCODE_HOME 并与正在运行的服务器配对。"
   ],
   "90ccaf218f2b1927": "设置屏幕录制",
   "bec9cd92b8557fb9": "设置辅助功能",

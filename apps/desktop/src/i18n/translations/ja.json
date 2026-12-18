@@ -58,7 +58,7 @@
   "d9b7d001c67179e1": "今回の起動では Windows バックエンドを使用し、次回アプリの起動時に WSL を再試行します。",
   "1d2cdba7f33a334f": "WSL バックエンドを起動できませんでした",
   "5ad7fc4e5d305b62": "GabCode を開けるように Windows バックエンドに切り替えます。WSL ディストリビューションを修正したら、設定 > 共有とアクセスで WSL バックエンドを再度有効にしてください。",
-  "35d1c7e007673270": "バックグラウンドサービスなどの別の GabCode サーバーがこのデータディレクトリを使用しているか、古いバックグラウンドサービスがこのディレクトリ用に設定されています。そのサーバーを停止するか、`gabcode update` を試してください。古いランチャーが更新できない場合は、`gabcode service uninstall` を実行し、必要に応じて最新の CLI から `gabcode service install` で再インストールしてください。`gabcode` がない、または古い場合は `npx gabcode@latest` を使い、各コマンドにサービスの GabCode ホームを指定した `--base-dir` を渡してください。その後、GabCode を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。",
+  "35d1c7e007673270": "バックグラウンドサービスなどの別の GabCode サーバーがこのデータディレクトリを使用しているか、古いバックグラウンドサービスがこのディレクトリ用に設定されています。そのサーバーを停止するか、`gabcode update` を試してください。古いランチャーが更新できない場合は、`gabcode service uninstall` を実行し、必要に応じて最新の CLI から `gabcode service install` で再インストールしてください。`gabcode` がない、または古い場合は `npx gabcode@latest` を使い、各コマンドにサービスの GabCode ホームを指定した `--base-dir` を渡してください。その後、GabCode を開き直してください。別の GABCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。",
   "c7e80fc27dba5a28": [
     "GabCode のバックグラウンドサービスがこの GabCode ホームを使用しています (PID ",
     ["pid"],
@@ -66,14 +66,14 @@
     ["port"],
     "、バージョン ",
     ["version"],
-    ")。この GabCode ホームを指定した `--base-dir` を付けて `gabcode service uninstall` で停止し、GabCode を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。この GabCode ホームを指定した `--base-dir` を付けて `gabcode service uninstall` で停止し、GabCode を開き直してください。別の GABCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
   "4e56279dec1e12b4": [
     "GabCode のバックグラウンドサービスがこの GabCode ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
-    ")。この GabCode ホームを指定した `--base-dir` を付けて `gabcode service uninstall` で停止し、GabCode を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。この GabCode ホームを指定した `--base-dir` を付けて `gabcode service uninstall` で停止し、GabCode を開き直してください。別の GABCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
   "dcde0eadc09e9a63": [
     "別の GabCode サーバー (`gabcode serve` や SSH 経由で起動したものなど) がこの GabCode ホームを使用しています (PID ",
@@ -82,14 +82,14 @@
     ["port"],
     "、バージョン ",
     ["version"],
-    ")。別のマシンの GabCode アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、GabCode を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。別のマシンの GabCode アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、GabCode を開き直してください。別の GABCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
   "cdda8215bf07d114": [
     "別の GabCode サーバー (`gabcode serve` や SSH 経由で起動したものなど) がこの GabCode ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
-    ")。別のマシンの GabCode アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、GabCode を開き直してください。別の T3CODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。別のマシンの GabCode アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、GabCode を開き直してください。別の GABCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
   "90ccaf218f2b1927": "画面収録を設定",
   "bec9cd92b8557fb9": "アクセシビリティを設定",

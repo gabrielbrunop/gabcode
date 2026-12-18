@@ -747,7 +747,7 @@ it.layer(NodeServices.layer)("gabcode update checks the database before switchin
       Effect.provideService(HostProcess.Environment, {
         PATH: "",
         GH_TOKEN: "gh-secret",
-        T3CODE_RELEASE_BASE_URL: "https://mirror.example.com/t3code",
+        GABCODE_RELEASE_BASE_URL: "https://mirror.example.com/t3code",
       }),
     ),
   );

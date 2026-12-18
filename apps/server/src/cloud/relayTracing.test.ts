@@ -35,12 +35,12 @@ it.effect("a policy with telemetry off stops relay tracing to GabCode Connect", 
 
 it("reports the server's relay tracing policy to clients", () => {
   assert.isTrue(allowedFor({}, undefined));
-  assert.isFalse(allowedFor({ T3CODE_TELEMETRY_ENABLED: "false" }, undefined));
+  assert.isFalse(allowedFor({ GABCODE_TELEMETRY_ENABLED: "false" }, undefined));
   assert.isFalse(allowedFor({ CI: "true" }, undefined));
-  assert.isTrue(allowedFor({ CI: "true", T3CODE_TELEMETRY_ENABLED: "true" }, undefined));
+  assert.isTrue(allowedFor({ CI: "true", GABCODE_TELEMETRY_ENABLED: "true" }, undefined));
   assert.isFalse(
     allowedFor(
-      { T3CODE_TELEMETRY_ENABLED: "true" },
+      { GABCODE_TELEMETRY_ENABLED: "true" },
       { organization: "Example Corp", lockedSettings: [], limits: { telemetry: false } },
     ),
   );

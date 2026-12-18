@@ -39,8 +39,8 @@ const setup = Effect.gen(function* () {
       Effect.provideService(HostProcess.Environment, {
         PATH: "/usr/bin",
         SHELL: "/bin/zsh",
-        T3CODE_INSTALL_BIN_DIR: binDir,
-        T3CODE_NPM_LAUNCHER_PATH: path.join(npmPackage, "bin/gabcode.mjs"),
+        GABCODE_INSTALL_BIN_DIR: binDir,
+        GABCODE_NPM_LAUNCHER_PATH: path.join(npmPackage, "bin/gabcode.mjs"),
         ...env,
       }),
     );
@@ -132,7 +132,7 @@ it.layer(NodeServices.layer)("gabcode install", (it) => {
       yield* provide(installCli());
       assert.equal(yield* fs.readFileString(link), posixLauncherScript(executable));
 
-      // install.sh can have written the script through a symlinked T3CODE_HOME.
+      // install.sh can have written the script through a symlinked GABCODE_HOME.
       yield* fs.makeDirectory(path.dirname(older));
       yield* fs.writeFileString(older, "", { mode: 0o755 });
       yield* fs.symlink(path.join(root, ".gabcode"), alias);

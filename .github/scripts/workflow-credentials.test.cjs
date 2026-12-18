@@ -96,7 +96,7 @@ test("the release version bump is pushed by a job that installs nothing, with a 
 test("a version override rewrites only the app version", () => {
   const config = read("../apps/mobile/app.config.ts");
   const next = setMobileVersion(config, "9.8.7");
-  assert.match(next, /^ {2}version: repoEnv\.T3CODE_MOBILE_VERSION \?\? "9\.8\.7",$/m);
+  assert.match(next, /^ {2}version: repoEnv\.GABCODE_MOBILE_VERSION \?\? "9\.8\.7",$/m);
   assert.equal(setMobileVersion(next, "9.8.7"), next);
   assert.deepEqual(
     next.split("\n").filter((line, index) => line !== config.split("\n")[index]).length,

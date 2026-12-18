@@ -60,7 +60,7 @@
   "d9b7d001c67179e1": "GabCode använder Windows-backend för den här starten och försöker med WSL igen nästa gång appen startar.",
   "1d2cdba7f33a334f": "WSL-backend kunde inte starta",
   "5ad7fc4e5d305b62": "Faller tillbaka på Windows-backend så att GabCode kan öppnas. Aktivera WSL-backend igen i Inställningar > Delning och åtkomst när WSL-distributionen är åtgärdad.",
-  "35d1c7e007673270": "En annan GabCode-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `gabcode update`. Om den äldre startaren inte kan uppdatera kör du `gabcode service uninstall` och installerar eventuellt om med `gabcode service install` från ett aktuellt CLI. Använd `npx gabcode@latest` om `gabcode` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens GabCode-hemkatalog till varje kommando. Öppna sedan GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs.",
+  "35d1c7e007673270": "En annan GabCode-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `gabcode update`. Om den äldre startaren inte kan uppdatera kör du `gabcode service uninstall` och installerar eventuellt om med `gabcode service install` från ett aktuellt CLI. Använd `npx gabcode@latest` om `gabcode` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens GabCode-hemkatalog till varje kommando. Öppna sedan GabCode igen. Du kan också ange en separat GABCODE_HOME och parkoppla med servern som körs.",
   "c7e80fc27dba5a28": [
     "GabCodes bakgrundstjänst använder den här GabCode-hemkatalogen (PID ",
     ["pid"],
@@ -68,14 +68,14 @@
     ["port"],
     ", version ",
     ["version"],
-    "). Stoppa den med `gabcode service uninstall`, med `--base-dir` satt till den här GabCode-hemkatalogen, och öppna GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
+    "). Stoppa den med `gabcode service uninstall`, med `--base-dir` satt till den här GabCode-hemkatalogen, och öppna GabCode igen. Du kan också ange en separat GABCODE_HOME och parkoppla med servern som körs."
   ],
   "4e56279dec1e12b4": [
     "GabCodes bakgrundstjänst använder den här GabCode-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Stoppa den med `gabcode service uninstall`, med `--base-dir` satt till den här GabCode-hemkatalogen, och öppna GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
+    "). Stoppa den med `gabcode service uninstall`, med `--base-dir` satt till den här GabCode-hemkatalogen, och öppna GabCode igen. Du kan också ange en separat GABCODE_HOME och parkoppla med servern som körs."
   ],
   "dcde0eadc09e9a63": [
     "En annan GabCode-server (till exempel `gabcode serve` eller en som startats över SSH) använder den här GabCode-hemkatalogen (PID ",
@@ -84,14 +84,14 @@
     ["port"],
     ", version ",
     ["version"],
-    "). Om en GabCode-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
+    "). Om en GabCode-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna GabCode igen. Du kan också ange en separat GABCODE_HOME och parkoppla med servern som körs."
   ],
   "cdda8215bf07d114": [
     "En annan GabCode-server (till exempel `gabcode serve` eller en som startats över SSH) använder den här GabCode-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Om en GabCode-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna GabCode igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
+    "). Om en GabCode-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna GabCode igen. Du kan också ange en separat GABCODE_HOME och parkoppla med servern som körs."
   ],
   "90ccaf218f2b1927": "Konfigurera skärminspelning",
   "bec9cd92b8557fb9": "Konfigurera hjälpmedel",

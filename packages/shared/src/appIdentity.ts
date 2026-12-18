@@ -1,7 +1,7 @@
 // GabCode's public identity. It differs from T3 Code's in every name the operating system, other
 // apps or the network see, so both install side by side and never share data or links.
 
-/** The data directory under the user's home; `T3CODE_HOME` overrides it. */
+/** The data directory under the user's home; `GABCODE_HOME` overrides it. */
 export const APP_HOME_DIRECTORY = ".gabcode";
 
 export const APP_SCHEMES = {

@@ -26,7 +26,7 @@ GabCode Connect could not reach the host's tunnel (host is asleep/offline, GabCo
 
 ## The tunnel works, but GabCode does not answer
 
-The tunnel is up, but GabCode didn't respond on `127.0.0.1` (crashed, starting up, port changed, or `T3CODE_HOST` bound only a non-loopback IP).
+The tunnel is up, but GabCode didn't respond on `127.0.0.1` (crashed, starting up, port changed, or `GABCODE_HOST` bound only a non-loopback IP).
 
 Restart GabCode on the host (`gabcode service restart` for a background service) and run `gabcode connect status`.
 
