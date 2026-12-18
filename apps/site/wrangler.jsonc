@@ -1,0 +1,15 @@
+// gabcode.dev is static files only. A Worker with assets and no script serves them, and
+// on the Workers Free plan requests for static assets don't count toward the daily
+// request limit the relay shares.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gabcode-site",
+  "compatibility_date": "2026-12-18",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+  },
+  "routes": [{ "pattern": "gabcode.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+}

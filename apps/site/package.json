@@ -6,10 +6,14 @@
   "scripts": {
     "dev": "astro dev",
     "build": "pnpm --filter @t3tools/docs build && astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "wrangler": "^4.175.0"
   }
 }

@@ -1,0 +1,59 @@
+name: Deploy gabcode.dev
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - apps/site/**
+      - apps/docs/**
+      - docs/**
+      - .github/workflows/deploy-site.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: none
+
+concurrency:
+  group: site-production
+  cancel-in-progress: false
+
+jobs:
+  deploy_site:
+    name: Deploy gabcode.dev
+    # A manual run from another branch would deploy that branch to production.
+    if: github.repository == 'gabrielbrunop/gabcode' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://gabcode.dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        with:
+          node-version-file: package.json
+          cache: true
+          run-install: |
+            args:
+              - --filter=@t3tools/site...
+              - --filter=@t3tools/docs...
+
+      - name: Build the site and docs
+        run: pnpm --filter @t3tools/site run build
+
+      - name: Deploy to Cloudflare
+        run: pnpm --filter @t3tools/site run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
