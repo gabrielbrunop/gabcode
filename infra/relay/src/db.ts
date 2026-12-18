@@ -123,7 +123,7 @@ export const RelayHyperdrive = Effect.gen(function* () {
   const password = yield* Config.Redacted("RELAY_DATABASE_PASSWORD");
   return yield* Cloudflare.Hyperdrive.Connection("RelayHyperdrive", {
     // Hyperdrive pools connections itself, so a PgBouncer in front of Postgres only adds work.
-    // It opens every connection the limit allows; production's Postgres allows 100 in all.
+    // It opens every connection the limit allows. The Workers Free plan accepts 5–20.
     origin: Output.map(
       Output.all(access.clientId, access.clientSecret),
       ([accessClientId, accessClientSecret]) => ({
@@ -139,6 +139,6 @@ export const RelayHyperdrive = Effect.gen(function* () {
     caching: {
       disabled: true,
     },
-    originConnectionLimit: stage === RELAY_DATABASE_OWNER_STAGE ? 60 : 10,
+    originConnectionLimit: stage === RELAY_DATABASE_OWNER_STAGE ? 20 : 10,
   });
 });
