@@ -377,11 +377,11 @@ setInterval(() => {}, 1_000);
             "PATH=/bad",
             "Path=/bad",
             "GABCODE_HOME=/bad",
-            "t3code_home=/bad",
+            "gabcode_home=/bad",
             "GABCODE_BOOT_SERVICE_UNIT=bad",
-            "t3_boot_service_unit=bad",
+            "gabcode_boot_service_unit=bad",
             "GABCODE_SERVICE_LAUNCHER_CONTEXT=bad",
-            "t3_service_launcher_context=bad",
+            "gabcode_service_launcher_context=bad",
           ].join("\n"),
         );
         assert.deepEqual(yield* Effect.promise(() => readServiceEnvironment(root, inherited)), {
