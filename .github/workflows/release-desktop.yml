@@ -266,7 +266,9 @@ jobs:
         run: |
           config_path="$RUNNER_TEMP/relay-client-tracing/relay-client-tracing.env"
           tracing_token="$(sed -n 's/^GABCODE_RELAY_CLIENT_OTLP_TRACES_TOKEN=//p' "$config_path")"
-          echo "::add-mask::$tracing_token"
+          if [[ -n "$tracing_token" ]]; then
+            echo "::add-mask::$tracing_token"
+          fi
           cat "$config_path" >> "$GITHUB_ENV"
 
       - name: Align package versions to release version

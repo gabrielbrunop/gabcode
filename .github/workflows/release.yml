@@ -481,13 +481,20 @@ jobs:
           set -euo pipefail
           output="$(npx alchemy state read T3CodeRelay/prod/output --backend cloudflare --log-level error --no-input | sed -n '/^{/,$p')"
           field() {
-            jq -er --arg key "$1" '.[$key] | if type == "object" then .__redacted__ else . end | select(. != null and . != "")' <<<"$output" \
-              || { echo "Relay stack output is missing $1" >&2; exit 1; }
+            jq -r --arg key "$1" '.[$key] // "" | if type == "object" then .__redacted__ else . end' <<<"$output"
           }
           url="$(field clientTracingUrl)"
           dataset="$(field clientTracingDataset)"
           token="$(field clientTracingToken)"
-          echo "::add-mask::$token"
+          # A relay deployed without Axiom has no tracing outputs, and the
+          # clients then send no traces. Only a partial set is a broken deploy.
+          if [[ -n "$url$dataset$token" && ( -z "$url" || -z "$dataset" || -z "$token" ) ]]; then
+            echo "Relay stack output has only part of the client tracing config." >&2
+            exit 1
+          fi
+          if [[ -n "$token" ]]; then
+            echo "::add-mask::$token"
+          fi
           {
             echo "GABCODE_RELAY_CLIENT_OTLP_TRACES_URL=$url"
             echo "GABCODE_RELAY_CLIENT_OTLP_TRACES_DATASET=$dataset"
@@ -600,7 +607,9 @@ jobs:
         run: |
           config_path="$RUNNER_TEMP/relay-client-tracing/relay-client-tracing.env"
           tracing_token="$(sed -n 's/^GABCODE_RELAY_CLIENT_OTLP_TRACES_TOKEN=//p' "$config_path")"
-          echo "::add-mask::$tracing_token"
+          if [[ -n "$tracing_token" ]]; then
+            echo "::add-mask::$tracing_token"
+          fi
           cat "$config_path" >> "$GITHUB_ENV"
 
       - name: Align package versions to release version
