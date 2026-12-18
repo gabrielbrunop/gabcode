@@ -9172,30 +9172,10 @@
   "3f4fbbcf677e2848": ["Anslut ", ["app"]],
   "c0fc97d53012261d": "Klistra in en kod",
   "87bf5fac913854c3": "Godkänner…",
-  "ff2be1207818c3c8": "Välj vad den får göra",
   "0c4ec0d50bf9f420": ["Godkänn ", ["level"]],
   "64a47e3d433dc74c": "Nekar…",
   "8083855caa76e0e9": "Agentinloggning",
   "1017e5f07acb58b8": "Stäng den här sidan och starta inloggningen igen från din agent.",
-  "dfcb681be96b3254": [
-    "Den här agenten vill använda trådarna i alla projekt på",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "(",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    ")."
-  ],
   "d630952bc31a3244": [
     "Den här agenten vill använda trådarna i alla projekt på",
     " ",

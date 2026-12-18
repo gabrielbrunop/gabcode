@@ -4,11 +4,18 @@ Unified release workflow: `.github/workflows/release.yml`. Beta is a product lab
 
 ## Channels and triggers
 
-- **Stable (`channel=stable` on `main`, or pushing a `vX.Y.Z` tag):** Manual dispatch promotes the commit from the **highest published nightly version** using its base version unless overridden. Pushing a `vX.Y.Z` tag ships that exact commit. Finalization commits version bumps to `main` using `RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY`.
+- **Stable (`channel=stable` on `main`, or pushing a `vX.Y.Z` tag):** Manual dispatch promotes the commit from the **highest published nightly version** using its base version unless overridden. Pushing a `vX.Y.Z` tag ships that exact commit. Finalization commits version bumps to `main` with the workflow's own token (`main` has no branch protection).
 - **Nightly (scheduled every 30 min when new commits exist and >=6 h elapsed, or manual `channel=nightly` on `main`):** Publishes a GitHub prerelease, `nightly` desktop updater channel, `nightly` npm dist-tag, and hosted `nightly` web alias. Does not bump versions on `main`.
   - Scheduled nightlies are off until turned on: `gh variable set NIGHTLY_RELEASES -b true -R gabrielbrunop/gabcode` / `gh variable delete NIGHTLY_RELEASES -R gabrielbrunop/gabcode`.
 - **Preview (`channel=preview`, any branch—default dispatch channel):** Exercises build, signing, notarization, and smoke tests into a **draft** GitHub release and skips npm and web. **Never publish a preview draft or push a test tag**—there is no dry-run tag path (any non-nightly `v*` tag publishes stable), and published preview tags hide nightlies from the update feed. Rebase onto `main` before dispatching `preview`.
 - **PR macOS previews:** Applying the `preview:mac` label triggers a two-workflow split (`desktop-macos-preview.yml` builds the untrusted JS bundle; `desktop-macos-preview-publish.yml` packages/signs using `main`, and publishes to rolling `desktop-preview`). One-shot per commit; label is removed automatically.
+
+## Platforms
+
+Releases ship macOS (arm64 and x64) only. Linux and Windows desktop builds, and the npm launcher, join once their repository variables are set:
+
+- `gh variable set RELEASE_LINUX_WINDOWS -b true -R gabrielbrunop/gabcode` builds and publishes Linux and Windows (Windows also needs the Azure Trusted Signing secrets).
+- `gh variable set RELEASE_NPM_CLI -b true -R gabrielbrunop/gabcode` publishes `gabcode` to npm (needs the trusted publisher below).
 
 ## Critical release invariants
 

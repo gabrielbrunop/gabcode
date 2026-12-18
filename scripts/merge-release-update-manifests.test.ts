@@ -46,6 +46,43 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
     }),
   );
 
+  it.effect("merges a macOS-only release", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const releaseAssetsDir = yield* fs.makeTempDirectoryScoped({
+        prefix: "merge-release-update-manifests-mac-",
+      });
+      yield* Effect.forEach(["latest-mac.yml", "latest-mac-x64.yml"], (fileName) =>
+        fs.writeFileString(path.join(releaseAssetsDir, fileName), manifest(fileName)),
+      );
+
+      yield* mergeReleaseUpdateManifestFiles(releaseAssetsDir);
+
+      const mac = yield* fs.readFileString(path.join(releaseAssetsDir, "latest-mac.yml"));
+      assert.include(mac, "latest-mac-x64.yml");
+      assert.deepEqual(yield* fs.readDirectory(releaseAssetsDir), ["latest-mac.yml"]);
+    }),
+  );
+
+  it.effect("refuses a release without macOS", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const releaseAssetsDir = yield* fs.makeTempDirectoryScoped({
+        prefix: "merge-release-update-manifests-no-mac-",
+      });
+      yield* Effect.forEach(["latest-win-arm64.yml", "latest-win-x64.yml"], (fileName) =>
+        fs.writeFileString(path.join(releaseAssetsDir, fileName), manifest(fileName)),
+      );
+
+      const exit = yield* mergeReleaseUpdateManifestFiles(releaseAssetsDir).pipe(Effect.exit);
+
+      assert.equal(exit._tag, "Failure");
+      assert.include(String(exit), "Incomplete macOS updater manifests");
+    }),
+  );
+
   it.effect.each([
     {
       platform: "macOS",

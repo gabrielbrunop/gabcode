@@ -16,13 +16,16 @@ interface ReleaseUpdateManifestMerge {
   readonly output: string;
 }
 
+// macOS ships in every release; Windows only while its release jobs run, so an
+// absent Windows platform is fine but half of one is not.
 function pairArchitectures(
   platformLabel: string,
   arm64: ReadonlyMap<string, string>,
   x64: ReadonlyMap<string, string>,
+  required: boolean,
 ): ReadonlyArray<{ readonly channel: string; readonly arm64: string; readonly x64: string }> {
   const channels = new Set([...arm64.keys(), ...x64.keys()]);
-  if (channels.size === 0) {
+  if (channels.size === 0 && required) {
     throw new Error(
       `Incomplete ${platformLabel} updater manifests: no architecture manifests found.`,
     );
@@ -70,7 +73,7 @@ function planReleaseUpdateManifestMerges(
   // electron-builder names the macOS arm64 manifest without an arch suffix,
   // so the merged macOS feed keeps that name; Windows gets `<channel>.yml`.
   return [
-    ...pairArchitectures("macOS", macArm64, macX64).map(
+    ...pairArchitectures("macOS", macArm64, macX64, true).map(
       ({ arm64, x64 }): ReleaseUpdateManifestMerge => ({
         platform: "mac",
         primary: arm64,
@@ -78,7 +81,7 @@ function planReleaseUpdateManifestMerges(
         output: arm64,
       }),
     ),
-    ...pairArchitectures("Windows", winArm64, winX64).map(
+    ...pairArchitectures("Windows", winArm64, winX64, false).map(
       ({ channel, arm64, x64 }): ReleaseUpdateManifestMerge => ({
         platform: "win",
         primary: x64,

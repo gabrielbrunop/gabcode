@@ -9282,30 +9282,10 @@
   "3f4fbbcf677e2848": ["Connecter ", ["app"]],
   "c0fc97d53012261d": "Coller un code",
   "87bf5fac913854c3": "Approbation…",
-  "ff2be1207818c3c8": "Choisissez ce qu’il peut faire",
   "0c4ec0d50bf9f420": ["Approuver ", ["level"]],
   "64a47e3d433dc74c": "Refus…",
   "8083855caa76e0e9": "Connexion d’un agent",
   "1017e5f07acb58b8": "Fermez cette page et relancez la connexion depuis votre agent.",
-  "dfcb681be96b3254": [
-    "Cet agent veut utiliser les fils de tous les projets sur",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "(",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    ")."
-  ],
   "d630952bc31a3244": [
     "Cet agent veut utiliser les fils de tous les projets sur",
     " ",

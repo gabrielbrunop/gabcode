@@ -9080,30 +9080,10 @@
   "3f4fbbcf677e2848": ["Connect ", ["app"]],
   "c0fc97d53012261d": "Paste a code",
   "87bf5fac913854c3": "Approving…",
-  "ff2be1207818c3c8": "Choose what it may do",
   "0c4ec0d50bf9f420": ["Approve ", ["level"]],
   "64a47e3d433dc74c": "Denying…",
   "8083855caa76e0e9": "Agent sign-in",
   "1017e5f07acb58b8": "Close this page and start the sign-in again from your agent.",
-  "dfcb681be96b3254": [
-    "This agent wants to use the threads in every project on",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "(",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    ")."
-  ],
   "d630952bc31a3244": [
     "This agent wants to use the threads in every project on",
     " ",

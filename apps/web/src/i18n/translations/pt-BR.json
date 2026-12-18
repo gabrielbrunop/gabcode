@@ -9256,30 +9256,10 @@
   "3f4fbbcf677e2848": ["Conectar ", ["app"]],
   "c0fc97d53012261d": "Colar um código",
   "87bf5fac913854c3": "Aprovando…",
-  "ff2be1207818c3c8": "Escolha o que ele pode fazer",
   "0c4ec0d50bf9f420": ["Aprovar ", ["level"]],
   "64a47e3d433dc74c": "Negando…",
   "8083855caa76e0e9": "Login do agente",
   "1017e5f07acb58b8": "Feche esta página e inicie o login novamente pelo seu agente.",
-  "dfcb681be96b3254": [
-    "Este agente quer usar as threads de todos os projetos em",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "(",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    ")."
-  ],
   "d630952bc31a3244": [
     "Este agente quer usar as threads de todos os projetos em",
     " ",

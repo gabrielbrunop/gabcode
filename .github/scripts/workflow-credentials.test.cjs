@@ -65,11 +65,10 @@ test("the version override token covers this repository only", () => {
   assert.doesNotMatch(production, /RELEASE_APP|create-github-app-token/);
 });
 
-test("the release version bump is pushed by a job that installs nothing, with a token for this repository only", () => {
+test("the release version bump is pushed by a job that installs nothing, with the workflow's own token", () => {
   const { finalize } = jobs("workflows/release.yml");
-  const mint = steps(finalize).find((step) => step.includes("create-github-app-token"));
-  assert.doesNotMatch(mint, /^\s+(?:owner|repositories):/m);
-  assert.match(mint, /^\s+permission-contents: write$/m);
+  assert.match(finalize, /^ {4}permissions:\n {6}contents: write$/m);
+  assert.doesNotMatch(finalize, /create-github-app-token|secrets\./);
   assert.ok(!runsProjectCode(finalize), "finalize holds a write token and runs code");
   assert.match(finalize, /run: node \.github\/scripts\/set-release-version\.cjs /);
 });
