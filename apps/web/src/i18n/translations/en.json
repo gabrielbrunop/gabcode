@@ -3074,7 +3074,6 @@
     ]
   ],
   "5906e2d9c2a37c35": ["'", ["name"], "' exceeds the ", ["size"], " attachment limit."],
-  "c8180210b526df81": "Could not reach that environment through GabCode Connect with this account.",
   "2cab5cc58b8bf952": "Device tool versions have not been checked.",
   "faf9a54c3da0cfa0": "Device hub",
   "dd60f32ec278b01d": "Agent tools",
@@ -7172,36 +7171,6 @@
   "99020a2649fd8ba8": "Give us a star on GitHub to let us know!",
   "0bd1b8f50cb4b363": "Star on GitHub",
   "a9c009ddc444e832": "Dismiss",
-  "6df5a5badc04a75a": "This computer is off",
-  "ae659281075cedc6": "No computer connected",
-  "3ad17519c118edf8": "Turn it back on, or connect a different computer.",
-  "1fa714c0c7855545": "Your agents run on your computer.",
-  "ca570cf5b15bdfd8": "Your agents run on your computer. Start GabCode there first.",
-  "0e2f68b7c6915c72": "Open Environments",
-  "6b4bbecf3df324fa": "Retry sign-in",
-  "83be7aade7ff6360": "Signed in",
-  "ec21b232e0eacd4a": "Sign in",
-  "665d27df5960e6b2": "Waiting for your computer…",
-  "c65de112b48a66ed": "Add pairing link",
-  "bc8ab792af1d656f": "Run on your computer:",
-  "0ba14e4e920cfa00": "Or download the desktop app",
-  "0e79b7a6508a6286": "Then",
-  "363b9991fa23d36b": [
-    "Skip the install if you already have ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    ". If",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " is not found after installing, add the folder the installer names to your PATH."
-  ],
   "ba27e7c4e7a7e907": "Unable to open keybindings file",
   "36c667ef3056f8c7": "Unknown error opening file.",
   "72a2da9567734e5e": [
@@ -7231,6 +7200,9 @@
       }
     ]
   ],
+  "6df5a5badc04a75a": "This computer is off",
+  "3ad17519c118edf8": "Turn it back on, or connect a different computer.",
+  "0e2f68b7c6915c72": "Open Environments",
   "2a4f4579de5fe8cc": [
     "This environment is managed by ",
     {
@@ -7271,7 +7243,7 @@
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
   "f1dbe77128fab63a": ["Failed to import ", ["name"], "."],
   "4cd9e3c9e76dcc21": "Failed to import action.",
-  "3988622e7c9694b3": "Import",
+  "caf4449d2d434eef": "Import",
   "3245c3d5a462059a": ["Edit ", ["name"]],
   "4c40c9be772c27e6": "Add project script",
   "f551cf1d56d50a62": "Add action",
@@ -8220,7 +8192,7 @@
   "f49a87f1d9610d58": "Runs when a worktree thread starts, and when its folder is restored",
   "98afc858aabb8604": "Runs when a thread's worktree is removed",
   "7e8476e7306acabe": "Let this project run its worktree commands?",
-  "eb50e9faa38ad9eb": [
+  "8cb42084e24bef17": [
     {
       "i": 1,
       "v": "v"
@@ -8686,7 +8658,7 @@
   "21db41cd2ce37666": "Model preferences not saved",
   "66e62841a76eeb10": "Could not load saved model preferences. Try again.",
   "de8fbb2569e34724": "Favorites not saved",
-  "fe33af1e2475e4d0": "This setting is saved on a server, and the hosted app is not anchored to one. Change it from the desktop app or from the server's own address.",
+  "f363c8759eda089c": "This setting is saved on a computer, and this app's own computer is off. Turn it back on to change this setting.",
   "44b60fcd0e8fdf12": "This connection lacks permission to change settings on the selected environment.",
   "db677cfa3d1defb8": [
     "This connection lacks permission to change settings on ",
@@ -9097,23 +9069,10 @@
   "516ba3b741c07f77": "Invalid terminal launch input",
   "49413c094f376c9d": "This environment could not report usage.",
   "78a3c5c5e2ef4710": "This connection cannot change threads or projects.",
-  "6299380f954608f7": "Could not reach this environment. Try again.",
-  "697606d455431465": "This sign-in link is incomplete",
-  "f3232d0fa98c4014": "Close this page and start the sign-in again from your agent.",
-  "47ab21883dc618d5": "Open this page in its own window",
-  "9da717fbc5b08a6d": "For your safety, agent sign-ins cannot be approved inside another site.",
-  "292e4d639a9c548c": "Could not load sign-in",
-  "3a7973db0ab25497": "GabCode Connect sign-in did not load. Check your connection, then try again.",
-  "8083855caa76e0e9": "Agent sign-in",
-  "4349e7f3dc7803dc": "Connecting to GabCode Connect",
-  "c676da8becd21c5a": "One moment while your account loads.",
-  "d6c43dfe20214413": "Sign in to approve",
-  "6bfcc045e59a797c": "Sign in to GabCode Connect with the account this environment is linked to.",
-  "f1002e7e5d33605c": "Use a sign-in code instead",
-  "5913b58cf86d9b58": "Use another account",
   "cbb0ab0547a749c5": "Read only",
   "9240bd2df689ab30": "Read projects and threads. Cannot start, message or change anything.",
   "a6a09f42e0a46d4c": "The environment returned an address this page will not open.",
+  "6299380f954608f7": "Could not reach this environment. Try again.",
   "c869b4b20ebcd982": "The sign-in could not continue.",
   "3a3b74e78a9cdfbb": "Checking the sign-in request",
   "bf6cf9f06276433c": "One moment while this environment verifies the agent's request.",
@@ -9124,6 +9083,7 @@
   "ff2be1207818c3c8": "Choose what it may do",
   "0c4ec0d50bf9f420": ["Approve ", ["level"]],
   "64a47e3d433dc74c": "Denying…",
+  "8083855caa76e0e9": "Agent sign-in",
   "1017e5f07acb58b8": "Close this page and start the sign-in again from your agent.",
   "dfcb681be96b3254": [
     "This agent wants to use the threads in every project on",
@@ -9208,9 +9168,6 @@
   "49e3cf16b3ac3e5f": "Access",
   "9699d255b374e215": "What it may do",
   "86f5769278f5fa4d": "Beyond read only, it can start, message and stop threads, and none of them can run with more than the mode you pick.",
-  "c23d250614736b26": "This link adds a backend to this browser. Continue only if you trust it.",
-  "5d1c75098c21a509": "This pairing link has an invalid backend host.",
-  "48b511289e51ad01": "This pairing link is missing its backend host or token.",
   "5c2718d4f7ef8bb4": "Authentication failed.",
   "bc7a91e980bb3f7e": "This environment expects a trusted pairing credential before the app can connect.",
   "04d7c7702163bd03": "Enter a pairing token to start a session with this environment.",
@@ -9222,35 +9179,7 @@
   "fc03a0237e29235f": "Pair with this environment",
   "4135d4b702fde4fb": "Paste a one-time token or pairing secret",
   "e9e3ed9c04e0efe7": "Pairing...",
-  "05327c6d878240e2": "This one-time pairing token was already submitted. Request a new pairing link.",
-  "82a09ed05494de55": "Connecting to this backend.",
-  "286f560cf94d61be": [["environment"], " is saved in this browser."],
-  "726870412367ce8a": "The environment is saved in this browser.",
-  "e416bd50e982c826": [
-    ["error"],
-    " If the backend accepted this one-time token, request a new pairing link before retrying."
-  ],
-  "f5fb0b0689675a1d": "Backend paired",
-  "62c756d18cdfaa1a": "Pairing failed",
-  "d3d17822e1244e3f": "Add this backend?",
-  "a27785e04cae4305": "Pairing backend",
   "8049e9ba2e8b4867": "Pairing token",
-  "4f7aa9206a014532": [
-    "Host:",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "ff5f1c260e87ecde": "Verify the backend is reachable from this browser, supports CORS for hosted clients, and is served over HTTPS when opening this page from HTTPS.",
-  "984c25ffcae69300": "Add backend",
-  "08570ee0982df89d": "Pairing...",
-  "3bbae7c96b6cbfc3": "Open app",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "m ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "m"],
@@ -9953,9 +9882,11 @@
   "b1933127d0a3da14": ["Turn off ", ["server"], " for agents in GabCode"],
   "44217ed844aab32e": ["Don't ask to sign in to ", ["server"], " again"],
   "247271111f0b1553": ["Sign in to ", ["server"]],
+  "83be7aade7ff6360": "Signed in",
   "f43fa890850a3e27": "Turned off",
   "34866ffe6c166212": "Turn off",
   "7833bb766b06f6d4": "Don't ask again",
+  "ec21b232e0eacd4a": "Sign in",
   "03266c0790a8be16": ["Signed in to ", ["server"]],
   "ce5973bb4893411b": [["server"], " needs a sign-in in GabCode"],
   "40444c5493b45927": "The agent needs this sign-in to use the server. You'll finish it in your browser.",
@@ -11666,13 +11597,6 @@
   "b7839c9072cf0aa7": "Add route",
   "b807c0ec8ad11835": "Add",
   "c246e33dafd359cc": "Add",
-  "6e9c8c936d00accd": "Authorization request",
-  "574d77de110f6229": "This connect link is incomplete",
-  "2c9efd387423aff0": "The link is missing its authorization request. Re-run `gabcode connect` in your terminal and open the freshly printed URL.",
-  "07f8d431b51259fc": "Browser authorization",
-  "4875506ed308b0d1": "Connecting your terminal",
-  "415e2e9700c889af": "Redirecting to authorize GabCode Connect for your CLI…",
-  "7ff6f56fb1b7bee7": "Sign in to continue authorizing GabCode Connect for your CLI.",
   "b3a5fbbe45a4bf16": "Publish",
   "08f25beb431e8577": "Connect devices",
   "05b0db360ff3252c": "GabCode Connect enabled",
@@ -12724,12 +12648,6 @@
   "8997cba2abc2b94f": "Only apps you approve can use it. You can turn it off in Settings.",
   "e0ba31a8b02bd1a8": "Turn on",
   "92fb7ae87f357ba8": "Manage tunnels",
-  "efd6fad2066f91f6": "When the app opens the sign-in page, choose what it may do and approve with your GabCode Connect account.",
-  "e401eb9382970d26": [
-    "When ",
-    ["app"],
-    " opens the sign-in page, choose what it may do and approve with your GabCode Connect account."
-  ],
   "c9891dc3d7c338f5": "URL",
   "1f2cb8dd96ddd135": "Message",
   "0ecdc77e7853ea0b": [["app"], " help"],
@@ -13117,6 +13035,7 @@
   "7b10d40dd15938e5": "Your phone can reach this computer. Sign in to the app with the same account.",
   "5203f353aedac54a": "GabCode Connect is on for this computer. Sign in to the app with the same account.",
   "bffc7a1d11d33d9a": "Sign in to GabCode Connect here, then in the app with the same account.",
+  "6b4bbecf3df324fa": "Retry sign-in",
   "fc05a3512bf05489": "Checking…",
   "8ea6b18a95b11d41": [
     "Run",
@@ -13313,38 +13232,6 @@
   "02256f26e92f2669": "Certificate hostname mismatch",
   "2e5bc6ed57b6d15a": "Certificate is expired or not yet valid",
   "b876ee71d05a685c": "Too many redirects",
-  "38227f5b6b4c543f": "Open this prompt",
-  "167cf684e9d85641": "It opens as a draft. Nothing runs until you press Send.",
-  "7c0f0bd5e505a698": "Open this thread",
-  "d8838746443d8ae4": "It opens in GabCode if you're connected to the machine it runs on.",
-  "cbc73ea0c2e9b6cb": "Opens one of your threads.",
-  "368639f5fb5b6e49": ["Pull request ", ["pullRequest"]],
-  "b70691c3397cbb6f": ["Repository ", ["repository"]],
-  "cd186c9e57ca07aa": ["Model ", ["model"]],
-  "b039aead573c9852": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "GabCode removed ",
-          ["count"],
-          " hidden character. Read the prompt before you send it."
-        ],
-        "other": [
-          "GabCode removed ",
-          ["count"],
-          " hidden characters. Read the prompt before you send it."
-        ]
-      }
-    ]
-  ],
-  "0dbc4480080a386e": "Open in app",
-  "60abb7032bfcfda5": "Open in desktop app",
-  "74da45ffb53c3ab1": "This prompt had hidden characters, it may be malicious",
-  "2053d7c11214c657": "Continue here",
-  "f4076122f7fa5a10": "Get GabCode",
-  "d2e48075c05360e5": "Remember my choice",
   "f3498c9e655a4498": [
     "The link asked for ",
     ["provider"],
@@ -13376,6 +13263,24 @@
   "27642c7640321f3b": "Could not open the linked prompt",
   "261991dd979b4b5a": "Could not copy the prompt link",
   "c677c4eeee78cf78": "This prompt had hidden characters, it may be malicious",
+  "b039aead573c9852": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "GabCode removed ",
+          ["count"],
+          " hidden character. Read the prompt before you send it."
+        ],
+        "other": [
+          "GabCode removed ",
+          ["count"],
+          " hidden characters. Read the prompt before you send it."
+        ]
+      }
+    ]
+  ],
   "19abc2b1ac4dbf6e": "Prompt added from a link",
   "eaf174bab9eb655f": "Read it before you send.",
   "41fe38af8bdc565f": "Linked prompt ready",
@@ -15697,7 +15602,6 @@
     ]
   ],
   "e7daed778fd4247a": [["label"], ": show ", ["scopes"]],
-  "04f729dd1a840032": "Could not copy hosted app link",
   "6c7942597907c88b": "Could not copy pairing URL",
   "d73be50d0ec65421": "Could not copy pairing code",
   "3485db010ff57d6d": "Clipboard copy unavailable",
@@ -15706,9 +15610,7 @@
   "21a479a4e2ae9e93": ["Link created at ", ["time"]],
   "9e63ae73ea8df3f1": "Pairing link scopes",
   "dbe183a9dbab32db": "Show link",
-  "ed2bb78baf496744": "Hosted app pairing link",
   "1beaf4a85c14844b": "Pairing code",
-  "e4492a691453dc80": "Clipboard copy is unavailable here. Open or manually copy this hosted app link on the device you want to connect.",
   "433cae14fadad2c9": "Clipboard copy is unavailable here. Open or manually copy this full pairing URL on the device you want to connect.",
   "d9f4dc4452ea2a59": "Clipboard copy is unavailable here. Manually copy this code into another client.",
   "e3b779ad4005fa71": "Pairing link. Scan to open on another device",
@@ -16291,7 +16193,6 @@
       }
     ]
   ],
-  "4ee96a892dc0c0d9": "Opens the hosted app, no install needed",
   "a5352b78d2b927b7": "Devices on the same network",
   "bcc6fe6a75afe4c6": "Devices on your private network",
   "ceeec3aac269c31b": "Reachable from anywhere",
@@ -17806,10 +17707,10 @@
   "eafd7a8385a152ce": "Runs in each project's checkout or worktree, with an optional shortcut.",
   "fc15ae821dce55c3": "Runs in this checkout or its worktree, with an optional shortcut.",
   "35d8256c1b3e02ba": "Add",
-  "90e03ca401b2b7cc": "gabcode.json is invalid",
-  "29095c755b4a1320": "A gabcode.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.",
+  "f2bf86ad3310d739": "gabcode.json is invalid",
+  "ac68fa30d0e1ca39": "A gabcode.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.",
   "df4cf566c6d08a4b": "Import scripts",
-  "2aaeffe4fe3d29d7": "Import from gabcode.json",
+  "666231ed8f8bd93d": "Import from gabcode.json",
   "84f1752d64c3152e": "Add actions declared by this checkout without editing them first.",
   "7802c1a28d81ded4": "This provider is not available on this environment.",
   "ac497701853768ee": [["provider"], " is turned off."],
@@ -17825,7 +17726,7 @@
   "0f9de8001f153304": "Automatic (mixed)",
   "3ce0179b0a9e5c69": "No providers available",
   "aee9e20e0eff89be": "Where new threads in this project start.",
-  "fe36b9c792852ca1": "Where new threads start. Projects and their gabcode.json can override it.",
+  "759d877cd0b27c94": "Where new threads start. Projects and their gabcode.json can override it.",
   "7e8a1d4610743a59": "Reset default workspace to default",
   "8a0d63098b57730b": "Default workspace",
   "8c7ad7f810c97e18": "Unavailable",
@@ -17856,7 +17757,7 @@
   "2d16a9e7dc76fa4f": "Default pull request merge method",
   "6654edf7c3238f59": "Last selected",
   "79f4de2e5f7f5a95": "How new worktrees in this project populate git submodules.",
-  "f57d3bd76279358a": "How new worktrees populate git submodules. Projects and their gabcode.json can override it.",
+  "8582b5dfda758cf9": "How new worktrees populate git submodules. Projects and their gabcode.json can override it.",
   "cd0d6666e9f8a577": "Reset worktree submodules to default",
   "c6cf90f7bf8cd51f": "Worktree submodules",
   "2c2b437431e4cd1d": "No providers available",
@@ -17967,7 +17868,7 @@
   "010aab97503c9cb2": "Could not revoke the approval",
   "4a9a62174b3b0632": ["Revoke approval of the ", ["kind"], " command"],
   "6bf1a44aeca7a170": ["Approve the ", ["kind"], " command"],
-  "f206891e124c77b0": [
+  "ae1e2f7e41ffa3f7": [
     "This project's ",
     {
       "t": "code",
@@ -19164,7 +19065,6 @@
   ],
   "f6e315143348a1ff": "Switches this app and every connected machine whose database the target release supports.",
   "22ebda96e6e5d30b": "Update track",
-  "8e331bd08e2e005e": "Switches the hosted app release channel.",
   "36c7621ada1896ee": "Navigation entries",
   "660d62a2c17be79f": "Theme",
   "0acdabe0cc54abe7": "Follow system",
@@ -19353,7 +19253,6 @@
   "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
-  "0dde92a0e2d0258a": "Latest",
   "cbf6a6bbc17e75e1": "Show a toast when another thread finishes, fails, or needs input or approval while this app has focus.",
   "83ca942c7163904f": "Combine matching repositories across environments.",
   "609da998ca13521e": "Order of projects in the sidebar project picker and command palette.",
@@ -21114,7 +21013,7 @@
   "e84e6c201ab89df1": "Reset to inherited value",
   "4bec371d2bc40155": "Mixed across selected environments",
   "3e5dfaef8d5cc08a": "Overridden for this project",
-  "d8e7674da43f3186": "Inherited from the repository's gabcode.json",
+  "05db5d852da890ab": "Inherited from the repository's gabcode.json",
   "c4477849dc0359c1": "Inherited from environment",
   "84fa83b8efce4497": ["Inherited from ", ["environment"]],
   "c57cf74f4032f4ac": "Set on the environment",
@@ -21250,7 +21149,7 @@
   "97da9f198299a802": "balanced performance battery saver advanced git fetch provider health refresh host power monitor idle policy",
   "2daed4667c7dad3b": "default workspace mode draft local worktree",
   "bc2c491bd598d957": "Submodules",
-  "8eebb69fcd317398": "git submodule init recursive top-level none worktree gabcode.json",
+  "9235edd86a743f6d": "git submodule init recursive top-level none worktree gabcode.json",
   "1e665270ce85b8a5": "Start from remote",
   "67470327cb21eb7f": "new worktrees start remote origin latest fetched branch local",
   "00c6864b8b2efc98": "Add project starts in",
@@ -21327,7 +21226,7 @@
   "6dcb9d27a381bc78": "pull request pr guided review guide tour beta experimental",
   "e8e2f9a0ecbe0493": "pull request pr guided review guide brief maintainer",
   "2188f8c4a49df39f": "pull request pr guided review guide preferences taste prompt custom",
-  "461a015c5a76d153": "commands scripts setup run dev server checkout worktree gabcode.json import",
+  "813a9dc60e5eb246": "commands scripts setup run dev server checkout worktree gabcode.json import",
   "fa837fdbe5649031": "tracked folders multi repo workspace code-workspace rescan add folder",
   "56530cce23d87a06": "Environment icon",
   "1101a5eddb2993e3": "machine glyph sidebar mac mini studio laptop desktop server cloud vm",

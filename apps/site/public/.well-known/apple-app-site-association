@@ -7,7 +7,7 @@
           "6K3C64FC4T.dev.gabcode.phone.preview",
           "6K3C64FC4T.dev.gabcode.phone.dev"
         ],
-        "components": [{ "/": "/threads/*" }]
+        "components": [{ "/": "/threads/*" }, { "/": "/new" }]
       }
     ]
   }

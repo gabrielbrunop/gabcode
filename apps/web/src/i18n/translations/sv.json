@@ -3120,7 +3120,6 @@
     ]
   ],
   "5906e2d9c2a37c35": ["”", ["name"], "” överskrider gränsen på ", ["size"], " för bilagor."],
-  "c8180210b526df81": "Kunde inte nå den miljön via GabCode Connect med det här kontot.",
   "2cab5cc58b8bf952": "Versionerna av enhetsverktygen har inte kontrollerats.",
   "faf9a54c3da0cfa0": "Enhetshubb",
   "dd60f32ec278b01d": "Agentverktyg",
@@ -7239,36 +7238,6 @@
   "99020a2649fd8ba8": "Ge oss en stjärna på GitHub och berätta det!",
   "0bd1b8f50cb4b363": "Stjärnmärk på GitHub",
   "a9c009ddc444e832": "Stäng",
-  "6df5a5badc04a75a": "Den här datorn är avstängd",
-  "ae659281075cedc6": "Ingen dator ansluten",
-  "3ad17519c118edf8": "Slå på den igen eller anslut en annan dator.",
-  "1fa714c0c7855545": "Dina agenter körs på din dator.",
-  "ca570cf5b15bdfd8": "Dina agenter körs på din dator. Starta GabCode där först.",
-  "0e2f68b7c6915c72": "Öppna Miljöer",
-  "6b4bbecf3df324fa": "Försök logga in igen",
-  "83be7aade7ff6360": "Inloggad",
-  "ec21b232e0eacd4a": "Logga in",
-  "665d27df5960e6b2": "Väntar på din dator…",
-  "c65de112b48a66ed": "Lägg till parkopplingslänk",
-  "bc8ab792af1d656f": "Kör på din dator:",
-  "0ba14e4e920cfa00": "Eller ladda ned skrivbordsappen",
-  "0e79b7a6508a6286": "Sedan",
-  "363b9991fa23d36b": [
-    "Hoppa över installationen om du redan har ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    ". Om",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " inte hittas efter installationen, lägg till mappen som installationsprogrammet anger i din PATH."
-  ],
   "ba27e7c4e7a7e907": "Det gick inte att öppna filen med kortkommandon",
   "36c667ef3056f8c7": "Okänt fel när filen öppnades.",
   "72a2da9567734e5e": [
@@ -7298,6 +7267,9 @@
       }
     ]
   ],
+  "6df5a5badc04a75a": "Den här datorn är avstängd",
+  "3ad17519c118edf8": "Slå på den igen eller anslut en annan dator.",
+  "0e2f68b7c6915c72": "Öppna Miljöer",
   "2a4f4579de5fe8cc": [
     "Den här miljön hanteras av ",
     {
@@ -7338,7 +7310,7 @@
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
   "f1dbe77128fab63a": ["Det gick inte att importera ", ["name"], "."],
   "4cd9e3c9e76dcc21": "Det gick inte att importera åtgärden.",
-  "3988622e7c9694b3": "Importera",
+  "caf4449d2d434eef": "Importera",
   "3245c3d5a462059a": ["Redigera ", ["name"]],
   "4c40c9be772c27e6": "Lägg till projektskript",
   "f551cf1d56d50a62": "Lägg till åtgärd",
@@ -8291,7 +8263,7 @@
   "f49a87f1d9610d58": "Körs när en worktree-tråd startar och när dess mapp återställs",
   "98afc858aabb8604": "Körs när en tråds worktree tas bort",
   "7e8476e7306acabe": "Låta det här projektet köra sina worktree-kommandon?",
-  "eb50e9faa38ad9eb": [
+  "8cb42084e24bef17": [
     {
       "i": 1,
       "v": "v"
@@ -8779,7 +8751,7 @@
   "21db41cd2ce37666": "Modellinställningarna sparades inte",
   "66e62841a76eeb10": "Kunde inte läsa in sparade modellinställningar. Försök igen.",
   "de8fbb2569e34724": "Favoriterna sparades inte",
-  "fe33af1e2475e4d0": "Den här inställningen sparas på en server, och den webbaserade appen är inte knuten till någon. Ändra den från skrivbordsappen eller från serverns egen adress.",
+  "f363c8759eda089c": "Den här inställningen sparas på en dator, och appens egen dator är avstängd. Slå på den igen för att ändra inställningen.",
   "44b60fcd0e8fdf12": "Den här anslutningen saknar behörighet att ändra inställningar i den valda miljön.",
   "db677cfa3d1defb8": [
     "Den här anslutningen saknar behörighet att ändra inställningar på ",
@@ -9189,23 +9161,10 @@
   "516ba3b741c07f77": "Ogiltig indata för terminalstart",
   "49413c094f376c9d": "Den här miljön kunde inte rapportera användning.",
   "78a3c5c5e2ef4710": "Den här anslutningen kan inte ändra trådar eller projekt.",
-  "6299380f954608f7": "Kunde inte nå den här miljön. Försök igen.",
-  "697606d455431465": "Den här inloggningslänken är ofullständig",
-  "f3232d0fa98c4014": "Stäng den här sidan och starta inloggningen igen från din agent.",
-  "47ab21883dc618d5": "Öppna den här sidan i ett eget fönster",
-  "9da717fbc5b08a6d": "Av säkerhetsskäl kan agentinloggningar inte godkännas inuti en annan webbplats.",
-  "292e4d639a9c548c": "Kunde inte läsa in inloggningen",
-  "3a7973db0ab25497": "GabCode Connect-inloggningen lästes inte in. Kontrollera anslutningen och försök igen.",
-  "8083855caa76e0e9": "Agentinloggning",
-  "4349e7f3dc7803dc": "Ansluter till GabCode Connect",
-  "c676da8becd21c5a": "Ett ögonblick medan ditt konto läses in.",
-  "d6c43dfe20214413": "Logga in för att godkänna",
-  "6bfcc045e59a797c": "Logga in på GabCode Connect med kontot som den här miljön är länkad till.",
-  "f1002e7e5d33605c": "Använd en inloggningskod i stället",
-  "5913b58cf86d9b58": "Använd ett annat konto",
   "cbb0ab0547a749c5": "Endast läsning",
   "9240bd2df689ab30": "Läs projekt och trådar. Kan inte starta, skicka meddelanden eller ändra något.",
   "a6a09f42e0a46d4c": "Miljön returnerade en adress som den här sidan inte öppnar.",
+  "6299380f954608f7": "Kunde inte nå den här miljön. Försök igen.",
   "c869b4b20ebcd982": "Inloggningen kunde inte fortsätta.",
   "3a3b74e78a9cdfbb": "Kontrollerar inloggningsbegäran",
   "bf6cf9f06276433c": "Ett ögonblick medan den här miljön verifierar agentens begäran.",
@@ -9216,6 +9175,7 @@
   "ff2be1207818c3c8": "Välj vad den får göra",
   "0c4ec0d50bf9f420": ["Godkänn ", ["level"]],
   "64a47e3d433dc74c": "Nekar…",
+  "8083855caa76e0e9": "Agentinloggning",
   "1017e5f07acb58b8": "Stäng den här sidan och starta inloggningen igen från din agent.",
   "dfcb681be96b3254": [
     "Den här agenten vill använda trådarna i alla projekt på",
@@ -9300,9 +9260,6 @@
   "49e3cf16b3ac3e5f": "Åtkomst",
   "9699d255b374e215": "Vad den får göra",
   "86f5769278f5fa4d": "Utöver endast läsning kan den starta, skicka meddelanden till och stoppa trådar, och ingen av dem kan köras med mer än det läge du väljer.",
-  "c23d250614736b26": "Den här länken lägger till en backend i den här webbläsaren. Fortsätt bara om du litar på den.",
-  "5d1c75098c21a509": "Den här parkopplingslänken har en ogiltig backend-värd.",
-  "48b511289e51ad01": "Den här parkopplingslänken saknar backend-värd eller token.",
   "5c2718d4f7ef8bb4": "Autentiseringen misslyckades.",
   "bc7a91e980bb3f7e": "Den här miljön kräver en betrodd parkopplingsuppgift innan appen kan ansluta.",
   "04d7c7702163bd03": "Ange en parkopplingstoken för att starta en session med den här miljön.",
@@ -9314,35 +9271,7 @@
   "fc03a0237e29235f": "Parkoppla med den här miljön",
   "4135d4b702fde4fb": "Klistra in en engångstoken eller en parkopplingshemlighet",
   "e9e3ed9c04e0efe7": "Parkopplar...",
-  "05327c6d878240e2": "Den här engångstoken för parkoppling har redan skickats. Begär en ny parkopplingslänk.",
-  "82a09ed05494de55": "Ansluter till den här backenden.",
-  "286f560cf94d61be": [["environment"], " är sparad i den här webbläsaren."],
-  "726870412367ce8a": "Miljön är sparad i den här webbläsaren.",
-  "e416bd50e982c826": [
-    ["error"],
-    " Om backenden godtog den här engångstoken, begär en ny parkopplingslänk innan du försöker igen."
-  ],
-  "f5fb0b0689675a1d": "Backenden parkopplades",
-  "62c756d18cdfaa1a": "Parkopplingen misslyckades",
-  "d3d17822e1244e3f": "Lägga till den här backenden?",
-  "a27785e04cae4305": "Parkopplar backend",
   "8049e9ba2e8b4867": "Parkopplingstoken",
-  "4f7aa9206a014532": [
-    "Värd:",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "ff5f1c260e87ecde": "Kontrollera att backenden kan nås från den här webbläsaren, stöder CORS för webbaserade klienter och betjänas via HTTPS när den här sidan öppnas via HTTPS.",
-  "984c25ffcae69300": "Lägg till backend",
-  "08570ee0982df89d": "Parkopplar...",
-  "3bbae7c96b6cbfc3": "Öppna app",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "bd43ef78050fc7b2": [["hours"], " h ", ["minutes"], " min"],
@@ -10060,9 +9989,11 @@
   "b1933127d0a3da14": ["Stäng av ", ["server"], " för agenter i GabCode"],
   "44217ed844aab32e": ["Fråga inte igen om inloggning till ", ["server"]],
   "247271111f0b1553": ["Logga in på ", ["server"]],
+  "83be7aade7ff6360": "Inloggad",
   "f43fa890850a3e27": "Avstängd",
   "34866ffe6c166212": "Stäng av",
   "7833bb766b06f6d4": "Fråga inte igen",
+  "ec21b232e0eacd4a": "Logga in",
   "03266c0790a8be16": ["Inloggad på ", ["server"]],
   "ce5973bb4893411b": [["server"], " behöver en inloggning i GabCode"],
   "40444c5493b45927": "Agenten behöver den här inloggningen för att använda servern. Du slutför den i webbläsaren.",
@@ -11794,13 +11725,6 @@
   "b7839c9072cf0aa7": "Lägg till rutt",
   "b807c0ec8ad11835": "Lägg till",
   "c246e33dafd359cc": "Lägg till",
-  "6e9c8c936d00accd": "Auktoriseringsbegäran",
-  "574d77de110f6229": "Den här anslutningslänken är ofullständig",
-  "2c9efd387423aff0": "Länken saknar sin auktoriseringsbegäran. Kör `gabcode connect` igen i terminalen och öppna den nyutskrivna URL:en.",
-  "07f8d431b51259fc": "Auktorisering i webbläsaren",
-  "4875506ed308b0d1": "Ansluter din terminal",
-  "415e2e9700c889af": "Omdirigerar för att auktorisera GabCode Connect för ditt CLI…",
-  "7ff6f56fb1b7bee7": "Logga in för att fortsätta auktorisera GabCode Connect för ditt CLI.",
   "b3a5fbbe45a4bf16": "Publicera",
   "08f25beb431e8577": "Anslut enheter",
   "05b0db360ff3252c": "GabCode Connect är aktiverat",
@@ -12864,12 +12788,6 @@
   "8997cba2abc2b94f": "Bara appar du godkänner kan använda den. Du kan stänga av det i Inställningar.",
   "e0ba31a8b02bd1a8": "Aktivera",
   "92fb7ae87f357ba8": "Hantera tunnlar",
-  "efd6fad2066f91f6": "När appen öppnar inloggningssidan väljer du vad den får göra och godkänner med ditt GabCode Connect-konto.",
-  "e401eb9382970d26": [
-    "När ",
-    ["app"],
-    " öppnar inloggningssidan väljer du vad den får göra och godkänner med ditt GabCode Connect-konto."
-  ],
   "c9891dc3d7c338f5": "URL",
   "1f2cb8dd96ddd135": "Meddelande",
   "0ecdc77e7853ea0b": ["Hjälp för ", ["app"]],
@@ -13257,6 +13175,7 @@
   "7b10d40dd15938e5": "Din telefon kan nå den här datorn. Logga in i appen med samma konto.",
   "5203f353aedac54a": "GabCode Connect är på för den här datorn. Logga in i appen med samma konto.",
   "bffc7a1d11d33d9a": "Logga in på GabCode Connect här och sedan i appen med samma konto.",
+  "6b4bbecf3df324fa": "Försök logga in igen",
   "fc05a3512bf05489": "Kontrollerar…",
   "8ea6b18a95b11d41": [
     "Kör",
@@ -13453,34 +13372,6 @@
   "02256f26e92f2669": "Certifikatets värdnamn matchar inte",
   "2e5bc6ed57b6d15a": "Certifikatet har gått ut eller är inte giltigt än",
   "b876ee71d05a685c": "För många omdirigeringar",
-  "38227f5b6b4c543f": "Öppna den här prompten",
-  "167cf684e9d85641": "Den öppnas som ett utkast. Ingenting körs förrän du trycker på Skicka.",
-  "7c0f0bd5e505a698": "Öppna den här tråden",
-  "d8838746443d8ae4": "Den öppnas i GabCode om du är ansluten till datorn den körs på.",
-  "cbc73ea0c2e9b6cb": "Öppnar en av dina trådar.",
-  "368639f5fb5b6e49": ["Pull request ", ["pullRequest"]],
-  "b70691c3397cbb6f": ["Repo ", ["repository"]],
-  "cd186c9e57ca07aa": ["Modell ", ["model"]],
-  "b039aead573c9852": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["GabCode tog bort ", ["count"], " dolt tecken. Läs prompten innan du skickar den."],
-        "other": [
-          "GabCode tog bort ",
-          ["count"],
-          " dolda tecken. Läs prompten innan du skickar den."
-        ]
-      }
-    ]
-  ],
-  "0dbc4480080a386e": "Öppna i appen",
-  "60abb7032bfcfda5": "Öppna i skrivbordsappen",
-  "74da45ffb53c3ab1": "Den här prompten hade dolda tecken och kan vara skadlig",
-  "2053d7c11214c657": "Fortsätt här",
-  "f4076122f7fa5a10": "Skaffa GabCode",
-  "d2e48075c05360e5": "Kom ihåg mitt val",
   "f3498c9e655a4498": [
     "Länken bad om ",
     ["provider"],
@@ -13512,6 +13403,20 @@
   "27642c7640321f3b": "Kunde inte öppna den länkade prompten",
   "261991dd979b4b5a": "Kunde inte kopiera promptlänken",
   "c677c4eeee78cf78": "Den här prompten hade dolda tecken och kan vara skadlig",
+  "b039aead573c9852": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["GabCode tog bort ", ["count"], " dolt tecken. Läs prompten innan du skickar den."],
+        "other": [
+          "GabCode tog bort ",
+          ["count"],
+          " dolda tecken. Läs prompten innan du skickar den."
+        ]
+      }
+    ]
+  ],
   "19abc2b1ac4dbf6e": "Prompt tillagd från en länk",
   "eaf174bab9eb655f": "Läs den innan du skickar.",
   "41fe38af8bdc565f": "Den länkade prompten är redo",
@@ -15802,7 +15707,6 @@
     ]
   ],
   "e7daed778fd4247a": [["label"], ": visa ", ["scopes"]],
-  "04f729dd1a840032": "Kunde inte kopiera länken till webbappen",
   "6c7942597907c88b": "Kunde inte kopiera parkopplings-URL:en",
   "d73be50d0ec65421": "Kunde inte kopiera parkopplingskoden",
   "3485db010ff57d6d": "Kopiering till urklipp är inte tillgänglig",
@@ -15811,9 +15715,7 @@
   "21a479a4e2ae9e93": ["Länken skapades ", ["time"]],
   "9e63ae73ea8df3f1": "Omfång för parkopplingslänken",
   "dbe183a9dbab32db": "Visa länk",
-  "ed2bb78baf496744": "Parkopplingslänk för webbappen",
   "1beaf4a85c14844b": "Parkopplingskod",
-  "e4492a691453dc80": "Kopiering till urklipp är inte tillgänglig här. Öppna eller kopiera länken till webbappen manuellt på enheten du vill ansluta.",
   "433cae14fadad2c9": "Kopiering till urklipp är inte tillgänglig här. Öppna eller kopiera hela parkopplings-URL:en manuellt på enheten du vill ansluta.",
   "d9f4dc4452ea2a59": "Kopiering till urklipp är inte tillgänglig här. Kopiera koden manuellt till en annan klient.",
   "e3b779ad4005fa71": "Parkopplingslänk. Skanna för att öppna på en annan enhet",
@@ -16395,7 +16297,6 @@
       }
     ]
   ],
-  "4ee96a892dc0c0d9": "Öppnar webbappen, ingen installation behövs",
   "a5352b78d2b927b7": "Enheter på samma nätverk",
   "bcc6fe6a75afe4c6": "Enheter på ditt privata nätverk",
   "ceeec3aac269c31b": "Kan nås från var som helst",
@@ -17906,10 +17807,10 @@
   "eafd7a8385a152ce": "Körs i varje projekts utcheckning eller worktree, med ett valfritt kortkommando.",
   "fc15ae821dce55c3": "Körs i den här utcheckningen eller dess worktree, med ett valfritt kortkommando.",
   "35d8256c1b3e02ba": "Lägg till",
-  "90e03ca401b2b7cc": "gabcode.json är ogiltig",
-  "29095c755b4a1320": "Det finns en gabcode.json i den här utcheckningen men den kan inte tolkas, så alla åtgärder och ikoner den deklarerar ignoreras. Kontrollera JSON-syntaxen och ikonvärdena.",
+  "f2bf86ad3310d739": "gabcode.json är ogiltig",
+  "ac68fa30d0e1ca39": "Det finns en gabcode.json i den här utcheckningen men den kan inte tolkas, så alla åtgärder och ikoner den deklarerar ignoreras. Kontrollera JSON-syntaxen och ikonvärdena.",
   "df4cf566c6d08a4b": "Importera skript",
-  "2aaeffe4fe3d29d7": "Importera från gabcode.json",
+  "666231ed8f8bd93d": "Importera från gabcode.json",
   "84f1752d64c3152e": "Lägg till åtgärder som den här utcheckningen deklarerar utan att redigera dem först.",
   "7802c1a28d81ded4": "Leverantören är inte tillgänglig i den här miljön.",
   "ac497701853768ee": [["provider"], " är avstängd."],
@@ -17925,7 +17826,7 @@
   "0f9de8001f153304": "Automatisk (blandad)",
   "3ce0179b0a9e5c69": "Inga leverantörer tillgängliga",
   "aee9e20e0eff89be": "Var nya trådar i det här projektet startar.",
-  "fe36b9c792852ca1": "Var nya trådar startar. Projekt och deras gabcode.json kan åsidosätta det.",
+  "759d877cd0b27c94": "Var nya trådar startar. Projekt och deras gabcode.json kan åsidosätta det.",
   "7e8a1d4610743a59": "Återställ standardarbetsyta till standard",
   "8a0d63098b57730b": "Standardarbetsyta",
   "8c7ad7f810c97e18": "Inte tillgänglig",
@@ -17956,7 +17857,7 @@
   "2d16a9e7dc76fa4f": "Standardmetod för merge av pull requests",
   "6654edf7c3238f59": "Senast vald",
   "79f4de2e5f7f5a95": "Hur nya worktrees i det här projektet fyller i Git-submoduler.",
-  "f57d3bd76279358a": "Hur nya worktrees fyller i Git-submoduler. Projekt och deras gabcode.json kan åsidosätta det.",
+  "8582b5dfda758cf9": "Hur nya worktrees fyller i Git-submoduler. Projekt och deras gabcode.json kan åsidosätta det.",
   "cd0d6666e9f8a577": "Återställ submoduler i worktrees till standard",
   "c6cf90f7bf8cd51f": "Worktree-submoduler",
   "2c2b437431e4cd1d": "Inga leverantörer tillgängliga",
@@ -18072,7 +17973,7 @@
   "010aab97503c9cb2": "Det gick inte att återkalla godkännandet",
   "4a9a62174b3b0632": ["Återkalla godkännandet av kommandot ", ["kind"]],
   "6bf1a44aeca7a170": ["Godkänn kommandot ", ["kind"]],
-  "f206891e124c77b0": [
+  "ae1e2f7e41ffa3f7": [
     "Projektets ",
     {
       "t": "code",
@@ -19263,7 +19164,6 @@
   ],
   "f6e315143348a1ff": "Byter den här appen och varje ansluten dator vars databas målversionen stöder.",
   "22ebda96e6e5d30b": "Uppdateringsspår",
-  "8e331bd08e2e005e": "Byter releasekanal för den webbaserade appen.",
   "36c7621ada1896ee": "Navigeringsposter",
   "660d62a2c17be79f": "Tema",
   "0acdabe0cc54abe7": "Följ systemet",
@@ -19452,7 +19352,6 @@
   "e39a57514be028e9": "Granska",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
-  "0dde92a0e2d0258a": "Senaste",
   "cbf6a6bbc17e75e1": "Visa ett popup-meddelande när en annan tråd blir klar, misslyckas eller behöver indata eller godkännande medan appen har fokus.",
   "83ca942c7163904f": "Slå ihop matchande repon från olika miljöer.",
   "609da998ca13521e": "Ordningen på projekt i sidofältets projektväljare och kommandopaletten.",
@@ -21249,7 +21148,7 @@
   "e84e6c201ab89df1": "Återställ till ärvt värde",
   "4bec371d2bc40155": "Blandat bland valda miljöer",
   "3e5dfaef8d5cc08a": "Åsidosatt för det här projektet",
-  "d8e7674da43f3186": "Ärvt från repots gabcode.json",
+  "05db5d852da890ab": "Ärvt från repots gabcode.json",
   "c4477849dc0359c1": "Ärvt från miljön",
   "84fa83b8efce4497": ["Ärvt från ", ["environment"]],
   "c57cf74f4032f4ac": "Angivet i miljön",
@@ -21385,7 +21284,7 @@
   "97da9f198299a802": "balanserad prestanda batterisparläge avancerat git fetch leverantör hälsa uppdatera värd ström övervakning inaktiv policy",
   "2daed4667c7dad3b": "standard arbetsyta läge utkast lokal worktree",
   "bc2c491bd598d957": "Submoduler",
-  "8eebb69fcd317398": "git undermodul init rekursiv toppnivå ingen worktree gabcode.json submodule",
+  "9235edd86a743f6d": "git undermodul init rekursiv toppnivå ingen worktree gabcode.json submodule",
   "1e665270ce85b8a5": "Starta från fjärrgrenen",
   "67470327cb21eb7f": "nya worktrees startar fjärr origin senaste hämtade gren lokal",
   "00c6864b8b2efc98": "Lägg till projekt startar i",
@@ -21462,7 +21361,7 @@
   "6dcb9d27a381bc78": "pull request pr guidad granskning guide rundtur beta experimentell",
   "e8e2f9a0ecbe0493": "pull request pr guidad granskning guide sammanfattning underhållare",
   "2188f8c4a49df39f": "pull request pr guidad granskning guide inställningar smak prompt anpassad",
-  "461a015c5a76d153": "kommandon skript konfiguration kör dev-server utcheckning worktree gabcode.json importera",
+  "813a9dc60e5eb246": "kommandon skript konfiguration kör dev-server utcheckning worktree gabcode.json importera",
   "fa837fdbe5649031": "spårade mappar multi repo arbetsyta code-workspace skanna om lägg till mapp",
   "56530cce23d87a06": "Miljöns ikon",
   "1101a5eddb2993e3": "dator symbol sidofält mac mini studio laptop skrivbord server moln vm",

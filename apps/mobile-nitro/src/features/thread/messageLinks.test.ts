@@ -33,7 +33,7 @@ describe("messageLinkTarget", () => {
     expect(
       [
         "t3-thread://v2/env-there/thread-1",
-        "https://app.gabcode.dev/threads/env-there/thread-1",
+        "https://gabcode.dev/threads/env-there/thread-1",
         "https://github.com/pingdotgg/t3code/pull/49508",
         "//example.com/docs",
         "http://localhost:3000/page",

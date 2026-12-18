@@ -62,7 +62,7 @@ const suggestedThreadId = (threadId: ThreadId) => {
 // Attached-thread context ids are the thread id behind a `thread_` kind prefix.
 const attachedThreadContextPrefix = "thread_";
 
-// A pasted link (bare, Markdown, or hosted) names its thread; only this environment's can be read here.
+// A pasted link (bare, Markdown, or website) names its thread; only this environment's can be read here.
 const candidateThreadIds = (threadId: ThreadId, environmentId: EnvironmentId) => {
   if (!hasThreadLinks(threadId)) {
     const ids = [threadId];

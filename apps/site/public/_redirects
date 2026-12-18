@@ -1,0 +1,2 @@
+# Copied thread links carry the environment and thread in the path; one page reads them.
+/threads/* /threads 200

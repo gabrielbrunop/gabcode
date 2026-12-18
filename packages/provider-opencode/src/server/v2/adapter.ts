@@ -84,7 +84,8 @@ import {
 } from "@t3tools/shared/toolOutput";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
-import { modelSelectionsEqual, trimMessageText } from "@t3tools/shared/model";
+import { modelSelectionsEqual } from "@t3tools/shared/model";
+import { trimMessageText } from "@t3tools/shared/messageText";
 import { causeErrorTag } from "@t3tools/shared/observability";
 
 import {

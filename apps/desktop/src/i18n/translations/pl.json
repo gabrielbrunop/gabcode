@@ -56,8 +56,8 @@
   "d9b7d001c67179e1": "Przy tym uruchomieniu GabCode użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
   "5ad7fc4e5d305b62": "Przechodzimy na backend Windows, aby GabCode mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp.",
-  "35d1c7e007673270": "Inny serwer GabCode, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `gabcode update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `gabcode service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `gabcode service install` z aktualnego interfejsu CLI. Użyj `npx gabcode@latest`, jeśli polecenie `gabcode` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym GabCode usługi. Następnie otwórz GabCode ponownie. Możesz też ustawić oddzielne GABCODE_HOME i sparować się z uruchomionym serwerem.",
-  "c7e80fc27dba5a28": [
+  "bc5cf20a6ecc6140": "Inny serwer GabCode, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `gabcode update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `gabcode service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `gabcode service install` z aktualnego interfejsu CLI. Użyj `npx gabcode@latest`, jeśli polecenie `gabcode` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym GabCode usługi. Następnie otwórz GabCode ponownie. Możesz też ustawić oddzielne GABCODE_HOME i sparować się z uruchomionym serwerem.",
+  "605887821eee90ec": [
     "Usługa w tle GabCode korzysta z tego katalogu domowego GabCode (PID ",
     ["pid"],
     ", port ",
@@ -66,14 +66,14 @@
     ["version"],
     "). Zatrzymaj ją poleceniem `gabcode service uninstall`, przekazując `--base-dir` z tym katalogiem domowym GabCode, a następnie otwórz GabCode ponownie. Możesz też ustawić oddzielne GABCODE_HOME i sparować się z uruchomionym serwerem."
   ],
-  "4e56279dec1e12b4": [
+  "13a8259eccdbbb8b": [
     "Usługa w tle GabCode korzysta z tego katalogu domowego GabCode (PID ",
     ["pid"],
     ", port ",
     ["port"],
     "). Zatrzymaj ją poleceniem `gabcode service uninstall`, przekazując `--base-dir` z tym katalogiem domowym GabCode, a następnie otwórz GabCode ponownie. Możesz też ustawić oddzielne GABCODE_HOME i sparować się z uruchomionym serwerem."
   ],
-  "dcde0eadc09e9a63": [
+  "86c61c23bbba64b8": [
     "Inny serwer GabCode (na przykład `gabcode serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego GabCode (PID ",
     ["pid"],
     ", port ",
@@ -82,7 +82,7 @@
     ["version"],
     "). Jeśli aplikacja GabCode na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz GabCode ponownie. Możesz też ustawić oddzielne GABCODE_HOME i sparować się z uruchomionym serwerem."
   ],
-  "cdda8215bf07d114": [
+  "9d9379b5ca6dceda": [
     "Inny serwer GabCode (na przykład `gabcode serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego GabCode (PID ",
     ["pid"],
     ", port ",

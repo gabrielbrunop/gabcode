@@ -22,7 +22,7 @@ Install the `gabcode` CLI first ([Command line](./install.md#command-line)), the
 
 ## Local network access
 
-New services bind to localhost only. Run `gabcode up --lan` (sets `GABCODE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `gabcode up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `GABCODE_HOST` overrides `GABCODE_LAN`. Hosted `app.gabcode.dev` always uses GabCode Connect.
+New services bind to localhost only. Run `gabcode up --lan` (sets `GABCODE_LAN=true` in `service.env`) to listen on LAN and Tailscale addresses for direct desktop/mobile connections, or `gabcode up --no-lan` to disable it. Anyone on that network can reach the port (gated by pairing). `GABCODE_HOST` overrides `GABCODE_LAN`.
 
 ## Configure the service environment
 

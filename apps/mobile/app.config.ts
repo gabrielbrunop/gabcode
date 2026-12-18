@@ -2,7 +2,7 @@ import type { ExpoConfig } from "expo/config";
 
 import { BRAND_ASSET_PATHS } from "../../scripts/lib/brand-assets.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
-import { APP_DOMAIN, APP_HOSTED_URL, APP_SCHEMES } from "../../packages/shared/src/appIdentity.ts";
+import { APP_DOMAIN, APP_SCHEMES, APP_WEBSITE_URL } from "../../packages/shared/src/appIdentity.ts";
 
 type AppVariant = "development" | "preview" | "production";
 
@@ -117,8 +117,8 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
-// Copied thread links open the app. The hosted app's /.well-known lists every variant's identifiers.
-const HOSTED_APP_HOST = new URL(APP_HOSTED_URL).host;
+// Copied thread and prompt links open the app. The website's /.well-known lists every variant's identifiers.
+const WEBSITE_HOST = new URL(APP_WEBSITE_URL).host;
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;
@@ -266,7 +266,7 @@ const config: ExpoConfig = {
     associatedDomains: [
       `applinks:${variant.relyingParty}`,
       `webcredentials:${variant.relyingParty}`,
-      `applinks:${HOSTED_APP_HOST}`,
+      `applinks:${WEBSITE_HOST}`,
     ],
     entitlements: {
       "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
@@ -324,7 +324,10 @@ const config: ExpoConfig = {
       {
         action: "VIEW",
         autoVerify: true,
-        data: [{ scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" }],
+        data: [
+          { scheme: "https", host: WEBSITE_HOST, pathPrefix: "/threads/" },
+          { scheme: "https", host: WEBSITE_HOST, path: "/new" },
+        ],
         category: ["BROWSABLE", "DEFAULT"],
       },
     ],

@@ -431,6 +431,63 @@ main.legal .summary p + p {
   margin-top: 0.6rem;
 }
 
+/* Link pages: a prompt to review before it opens in the app. */
+
+main.link-landing .link-prompt {
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  max-height: 24rem;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+main.link-landing .link-warning,
+main.link-landing .link-error {
+  margin: 0 0 1rem;
+  padding: 0.875rem 1.25rem;
+  border-radius: 0.75rem;
+  background: #fff4e0;
+  border: 1px solid #e8c07a;
+  color: #5a3b06;
+}
+
+main.link-landing .link-details {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-muted);
+}
+
+main.link-landing .link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  margin-top: 1.75rem;
+}
+
+main.link-landing .button {
+  background: var(--cobalt-deep);
+  color: var(--paper);
+}
+
+main.link-landing .button:hover {
+  background: var(--cobalt-night);
+}
+
+main.link-landing .link-note {
+  margin-top: 1.5rem;
+  font-size: 0.95rem;
+  color: var(--ink-muted);
+}
+
 /* Narrow screens: the band shrinks to a stripe and dates move above what was said. */
 
 @media (max-width: 47.99rem) {

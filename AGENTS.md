@@ -18,9 +18,9 @@ The websocket layer enables the remote features: users connect over their local 
 
 GabCode has 3 app surfaces: **web**, **desktop**, and **mobile**.
 
-**Web** is two surfaces: the hosted app at app.gabcode.dev, and the web app the `gabcode` command serves locally. New features should support both where reasonable.
+**Web** is the web app the `gabcode` command serves. The desktop app renders the same app.
 
-**Desktop** is the main surface most users install first. It's a full Electron app that bundles the server runner. It can also be the host server, allowing remote connections from app.gabcode.dev or the mobile app.
+**Desktop** is the main surface most users install first. It's a full Electron app that bundles the server runner. It can also be the host server, allowing remote connections from other desktop apps, browsers, or the mobile app.
 
 **Mobile** is a React Native app. It connects to any GabCode server to control work remotely.
 

@@ -48,7 +48,7 @@ import {
   replaceTextRange,
 } from "@t3tools/shared/composerTrigger";
 import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
-import { trimMessageText } from "@t3tools/shared/model";
+import { trimMessageText } from "@t3tools/shared/messageText";
 import { msg } from "gt-i18n";
 import * as Cause from "effect/Cause";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";

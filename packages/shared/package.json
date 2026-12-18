@@ -88,6 +88,10 @@
       "types": "./src/model.ts",
       "import": "./src/model.ts"
     },
+    "./messageText": {
+      "types": "./src/messageText.ts",
+      "import": "./src/messageText.ts"
+    },
     "./advertisedEndpoint": {
       "types": "./src/advertisedEndpoint.ts",
       "import": "./src/advertisedEndpoint.ts"

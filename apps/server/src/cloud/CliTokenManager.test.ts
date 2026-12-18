@@ -21,7 +21,6 @@ import * as CliTokenManager from "./CliTokenManager.ts";
 const TEST_ENV = {
   GABCODE_CLERK_PUBLISHABLE_KEY: "pk_test_Y2xlcmsuZXhhbXBsZS50ZXN0JA==",
   GABCODE_CLERK_CLI_OAUTH_CLIENT_ID: "oauth_client_test",
-  GABCODE_HOSTED_APP_URL: "https://hosted.example.test",
 };
 
 interface RecordedTokenRequest {

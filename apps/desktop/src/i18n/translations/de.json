@@ -58,8 +58,8 @@
   "d9b7d001c67179e1": "GabCode verwendet für diesen Start das Windows-Backend und versucht es beim nächsten App-Start erneut mit WSL.",
   "1d2cdba7f33a334f": "Das WSL-Backend konnte nicht starten",
   "5ad7fc4e5d305b62": "Es wird auf das Windows-Backend ausgewichen, damit GabCode sich öffnen kann. Aktiviere das WSL-Backend unter Einstellungen > Freigabe & Zugriff wieder, sobald die WSL-Distribution repariert ist.",
-  "35d1c7e007673270": "Ein anderer GabCode-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `gabcode update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `gabcode service uninstall` aus und installiere ihn optional mit `gabcode service install` aus einer aktuellen CLI neu. Verwende `npx gabcode@latest`, wenn `gabcode` fehlt oder veraltet ist, und übergib jedem Befehl `--base-dir` mit dem GabCode-Home des Dienstes. Öffne GabCode dann erneut. Du kannst auch ein separates GABCODE_HOME setzen und mit dem laufenden Server koppeln.",
-  "c7e80fc27dba5a28": [
+  "bc5cf20a6ecc6140": "Ein anderer GabCode-Server, etwa der Hintergrunddienst, verwendet dieses Datenverzeichnis, oder ein älterer Hintergrunddienst ist dafür eingerichtet. Stoppe diesen Server oder versuche `gabcode update`. Wenn der ältere Launcher sich nicht aktualisieren kann, führe `gabcode service uninstall` aus und installiere ihn optional mit `gabcode service install` aus einer aktuellen CLI neu. Verwende `npx gabcode@latest`, wenn `gabcode` fehlt oder veraltet ist, und übergib jedem Befehl `--base-dir` mit dem GabCode-Home des Dienstes. Öffne GabCode dann erneut. Du kannst auch ein separates GABCODE_HOME setzen und mit dem laufenden Server koppeln.",
+  "605887821eee90ec": [
     "Der GabCode-Hintergrunddienst verwendet dieses GabCode-Home (PID ",
     ["pid"],
     ", Port ",
@@ -68,14 +68,14 @@
     ["version"],
     "). Stoppe ihn mit `gabcode service uninstall` und übergib dabei `--base-dir` mit diesem GabCode-Home, und öffne GabCode dann erneut. Du kannst auch ein separates GABCODE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "4e56279dec1e12b4": [
+  "13a8259eccdbbb8b": [
     "Der GabCode-Hintergrunddienst verwendet dieses GabCode-Home (PID ",
     ["pid"],
     ", Port ",
     ["port"],
     "). Stoppe ihn mit `gabcode service uninstall` und übergib dabei `--base-dir` mit diesem GabCode-Home, und öffne GabCode dann erneut. Du kannst auch ein separates GABCODE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "dcde0eadc09e9a63": [
+  "86c61c23bbba64b8": [
     "Ein anderer GabCode-Server (zum Beispiel `gabcode serve` oder einer, der über SSH gestartet wurde) verwendet dieses GabCode-Home (PID ",
     ["pid"],
     ", Port ",
@@ -84,7 +84,7 @@
     ["version"],
     "). Wenn eine GabCode-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort diese SSH-Umgebung oder beende diese App. Stoppe dann den Server und öffne GabCode erneut. Du kannst auch ein separates GABCODE_HOME setzen und mit dem laufenden Server koppeln."
   ],
-  "cdda8215bf07d114": [
+  "9d9379b5ca6dceda": [
     "Ein anderer GabCode-Server (zum Beispiel `gabcode serve` oder einer, der über SSH gestartet wurde) verwendet dieses GabCode-Home (PID ",
     ["pid"],
     ", Port ",

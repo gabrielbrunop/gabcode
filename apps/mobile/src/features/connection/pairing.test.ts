@@ -42,12 +42,8 @@ describe("extractPairingUrlFromQrPayload", () => {
 });
 
 describe("parsePairingUrl", () => {
-  it("reads hosted pairing links into backend host fields", () => {
-    expect(
-      parsePairingUrl(
-        "https://app.gabcode.dev/pair?host=https%3A%2F%2Fdesktop.tailnet.ts.net%2F#token=pairing-token",
-      ),
-    ).toEqual({
+  it("reads the backend host and token from a direct pairing link", () => {
+    expect(parsePairingUrl("https://desktop.tailnet.ts.net/pair#token=pairing-token")).toEqual({
       host: "https://desktop.tailnet.ts.net",
       code: "pairing-token",
     });

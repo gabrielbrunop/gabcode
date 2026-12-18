@@ -1,8 +1,15 @@
-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import * as NodeFS from "node:fs";
+
+import { APP_WEBSITE_URL } from "@t3tools/shared/appIdentity";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 
-import appleAppSiteAssociation from "../web/public/.well-known/apple-app-site-association.json";
-import assetLinks from "../web/public/.well-known/assetlinks.json";
+// Apple fetches the file by this exact name, with no extension.
+const appleAppSiteAssociation = JSON.parse(
+  NodeFS.readFileSync(
+    new URL("../site/public/.well-known/apple-app-site-association", import.meta.url),
+    "utf8",
+  ),
+) as { applinks: { details: Array<{ appIDs: Array<string> }> } };
 
 // Keep config parsing independent of local env files and build credentials.
 vi.mock("../../scripts/lib/public-config.ts", () => ({
@@ -32,15 +39,14 @@ it.each([
   const config = await loadConfig(value);
   expect(config.ios?.bundleIdentifier).toBe(identifier);
   expect(config.android?.package).toBe(identifier);
-  // Copied thread links open this app only while the hosted app lists it.
-  const host = new URL(DEFAULT_HOSTED_APP_URL).host;
+  // Copied thread and prompt links open this app only while the website lists it.
+  const host = new URL(APP_WEBSITE_URL).host;
   expect(config.ios?.associatedDomains).toContain(`applinks:${host}`);
   expect(appleAppSiteAssociation.applinks.details[0]?.appIDs).toContain(
     `${config.ios?.appleTeamId}.${identifier}`,
   );
   expect(config.android?.intentFilters?.[0]?.data).toEqual([
     { scheme: "https", host, pathPrefix: "/threads/" },
+    { scheme: "https", host, path: "/new" },
   ]);
-  // No Android build is signed yet, so the hosted app verifies no Android package.
-  expect(assetLinks).toEqual([]);
 });

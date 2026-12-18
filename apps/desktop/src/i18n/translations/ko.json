@@ -58,8 +58,8 @@
   "d9b7d001c67179e1": "이번 실행에서는 GabCode가 Windows 백엔드를 사용하고, 다음에 앱을 시작할 때 WSL을 다시 시도합니다.",
   "1d2cdba7f33a334f": "WSL 백엔드를 시작할 수 없습니다",
   "5ad7fc4e5d305b62": "GabCode를 열 수 있도록 Windows 백엔드로 전환합니다. WSL 배포판을 고친 후 설정 > 공유 및 액세스에서 WSL 백엔드를 다시 켜세요.",
-  "35d1c7e007673270": "백그라운드 서비스 같은 다른 GabCode 서버가 이 데이터 디렉터리를 사용 중이거나, 이 디렉터리에 이전 백그라운드 서비스가 설정되어 있습니다. 해당 서버를 중지하거나 `gabcode update`를 실행해 보세요. 이전 실행기를 업데이트할 수 없으면 `gabcode service uninstall`을 실행하고, 필요하면 최신 CLI에서 `gabcode service install`로 다시 설치하세요. `gabcode`이 없거나 오래되었으면 `npx gabcode@latest`를 사용하고, 각 명령에 서비스의 GabCode 홈과 함께 `--base-dir`을 전달하세요. 그런 다음 GabCode를 다시 여세요. 별도의 GABCODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다.",
-  "c7e80fc27dba5a28": [
+  "bc5cf20a6ecc6140": "백그라운드 서비스 같은 다른 GabCode 서버가 이 데이터 디렉터리를 사용 중이거나, 이 디렉터리에 이전 백그라운드 서비스가 설정되어 있습니다. 해당 서버를 중지하거나 `gabcode update`를 실행해 보세요. 이전 실행기를 업데이트할 수 없으면 `gabcode service uninstall`을 실행하고, 필요하면 최신 CLI에서 `gabcode service install`로 다시 설치하세요. `gabcode`이 없거나 오래되었으면 `npx gabcode@latest`를 사용하고, 각 명령에 서비스의 GabCode 홈과 함께 `--base-dir`을 전달하세요. 그런 다음 GabCode를 다시 여세요. 별도의 GABCODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다.",
+  "605887821eee90ec": [
     "GabCode 백그라운드 서비스가 이 GabCode 홈을 사용 중입니다(PID ",
     ["pid"],
     ", 포트 ",
@@ -68,14 +68,14 @@
     ["version"],
     "). 이 GabCode 홈과 함께 `--base-dir`을 전달해 `gabcode service uninstall`로 중지한 후 GabCode를 다시 여세요. 별도의 GABCODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
   ],
-  "4e56279dec1e12b4": [
+  "13a8259eccdbbb8b": [
     "GabCode 백그라운드 서비스가 이 GabCode 홈을 사용 중입니다(PID ",
     ["pid"],
     ", 포트 ",
     ["port"],
     "). 이 GabCode 홈과 함께 `--base-dir`을 전달해 `gabcode service uninstall`로 중지한 후 GabCode를 다시 여세요. 별도의 GABCODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
   ],
-  "dcde0eadc09e9a63": [
+  "86c61c23bbba64b8": [
     "다른 GabCode 서버(예: `gabcode serve` 또는 SSH로 시작한 서버)가 이 GabCode 홈을 사용 중입니다(PID ",
     ["pid"],
     ", 포트 ",
@@ -84,7 +84,7 @@
     ["version"],
     "). 다른 머신의 GabCode 앱이 SSH로 시작했다면 그 앱이 서버를 다시 시작합니다. 그 앱에서 해당 SSH 환경을 제거하거나 연결을 끊거나, 앱을 종료하세요. 그런 다음 서버를 중지하고 GabCode를 다시 여세요. 별도의 GABCODE_HOME을 설정하고 실행 중인 서버와 페어링할 수도 있습니다."
   ],
-  "cdda8215bf07d114": [
+  "9d9379b5ca6dceda": [
     "다른 GabCode 서버(예: `gabcode serve` 또는 SSH로 시작한 서버)가 이 GabCode 홈을 사용 중입니다(PID ",
     ["pid"],
     ", 포트 ",

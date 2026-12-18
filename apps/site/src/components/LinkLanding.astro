@@ -1,0 +1,113 @@
+---
+import Base from "../layouts/Base.astro";
+import Header from "./Header.astro";
+
+// The iPhone app opens these links itself once installed. Everywhere else the link lands here, and
+// the page hands it to the desktop app through its URL scheme.
+interface Props {
+  kind: "prompt" | "thread";
+}
+
+const { kind } = Astro.props;
+const title = kind === "prompt" ? "Open this prompt" : "Open this thread";
+const lead =
+  kind === "prompt"
+    ? "It opens as a draft in GabCode. Nothing runs until you press Send."
+    : "It opens in GabCode if you're connected to the machine it runs on.";
+---
+
+<Base title={`${title} · GabCode`} description="A GabCode link. Open it in the GabCode app.">
+  <div class="legal-header">
+    <Header />
+    <div class="legal-title">
+      <h1 data-title>{title}</h1>
+      <p data-lead>{lead}</p>
+    </div>
+  </div>
+  <main id="main" class="legal link-landing">
+    <p class="link-error" data-error hidden></p>
+    <div data-body>
+      <p class="link-warning" data-warning hidden></p>
+      <pre class="link-prompt" data-prompt hidden></pre>
+      <ul class="link-details" data-details hidden></ul>
+      <div class="link-actions">
+        <a class="button" data-open href="#">Open in desktop app</a>
+        <a href="https://github.com/gabrielbrunop/gabcode/releases/latest">Get GabCode</a>
+      </div>
+      <p class="link-note">
+        Nothing happens? Install GabCode, then open the link again. On iPhone, the GabCode app opens
+        these links directly.
+      </p>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import {
+    PROMPT_LINK_MAX_PROMPT_LENGTH,
+    promptLinkDeepLink,
+    sanitizeLinkedPrompt,
+  } from "@t3tools/shared/promptLinks";
+
+  const $ = <T extends HTMLElement>(name: string) =>
+    document.querySelector<T>(`[data-${name}]`)!;
+
+  function fail(message: string) {
+    $("error").textContent = message;
+    $("error").hidden = false;
+    $("body").hidden = true;
+  }
+
+  function render() {
+    const { pathname, search } = window.location;
+    const params = new URLSearchParams(search);
+    const thread = /^\/threads\/([^/]+)\/([^/]+)\/?$/.exec(pathname);
+    if (pathname.startsWith("/threads") && !thread) {
+      return fail("This thread link is incomplete. Copy it again from GabCode.");
+    }
+    const appPath = thread ? `/${thread[1]}/${thread[2]}${search}` : `/new${search}`;
+    $<HTMLAnchorElement>("open").href = promptLinkDeepLink(appPath);
+
+    const raw = params.get("prompt");
+    if (raw === null) {
+      if (!thread && params.get("pr") === null) return fail("This link has no prompt.");
+    } else {
+      if (raw.length > PROMPT_LINK_MAX_PROMPT_LENGTH) {
+        return fail(
+          `This prompt is longer than ${PROMPT_LINK_MAX_PROMPT_LENGTH.toLocaleString("en-US")} characters, so GabCode will not open it.`,
+        );
+      }
+      const prompt = sanitizeLinkedPrompt(raw);
+      if (prompt.text.length === 0 && prompt.hiddenCharacters > 0) {
+        return fail("This prompt had only hidden characters, so it may be malicious.");
+      }
+      if (thread) {
+        $("title").textContent = "Open this prompt";
+        $("lead").textContent =
+          "It fills in one of your threads as a draft. Nothing runs until you press Send.";
+      }
+      $("prompt").textContent = prompt.text;
+      $("prompt").hidden = false;
+      if (prompt.hiddenCharacters > 0) {
+        $("warning").textContent =
+          "This prompt had hidden characters, which can carry instructions you can't see. GabCode removes them, but read the prompt before sending it.";
+        $("warning").hidden = false;
+      }
+    }
+
+    const details = [
+      ["Pull request", params.get("pr")],
+      ["Repository", params.get("repo")],
+      ["Model", [params.get("provider"), params.get("model")].filter(Boolean).join(" ") || null],
+    ] as const;
+    for (const [label, value] of details) {
+      if (!value) continue;
+      const item = document.createElement("li");
+      item.textContent = `${label}: ${value}`;
+      $("details").append(item);
+      $("details").hidden = false;
+    }
+  }
+
+  render();
+</script>

@@ -11,7 +11,7 @@ import {
 } from "@t3tools/shared/composerContextReferences";
 import { legacyReviewCommentSpans } from "@t3tools/shared/composerContextLegacy";
 import { restoreTrailingTokenSpace } from "@t3tools/shared/composerInlineTokens";
-import { trimMessageText } from "@t3tools/shared/model";
+import { trimMessageText } from "@t3tools/shared/messageText";
 import { Schema } from "effect";
 import { collectComposerPromptInlineTokens } from "../../composer-editor-mentions";
 import { PLAN_IMPLEMENTATION_PROMPT_PREFIX } from "../../proposedPlan";

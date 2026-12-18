@@ -14,7 +14,9 @@ export const APP_SCHEMES = {
 export const APP_SCHEME_PROTOCOL = /^gabcode(?:-[a-z]+)?:$/;
 
 export const APP_DOMAIN = "gabcode.dev";
-export const APP_HOSTED_URL = `https://app.${APP_DOMAIN}`;
+/** The website. Copied thread and prompt links point here: the iPhone app opens them, and the
+ * site offers the desktop app everywhere else. */
+export const APP_WEBSITE_URL = `https://${APP_DOMAIN}`;
 
 /** The desktop app's bundle id; also its Windows AppUserModelID and managed-policy domain. */
 export const APP_BUNDLE_ID = "dev.gabcode.desktop";

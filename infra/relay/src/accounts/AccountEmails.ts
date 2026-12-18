@@ -34,8 +34,8 @@ Didn't delete your account, or have a question? Reply to this email or write to 
 
 GabCode · https://gabcode.dev`;
 
-// Hosted by the marketing site; email clients don't render SVG or inline images reliably.
-const BRAND_ICON_URL = "https://app.gabcode.dev/apple-touch-icon.png";
+// Served by the website; email clients don't render SVG or inline images reliably.
+const BRAND_ICON_URL = "https://gabcode.dev/apple-touch-icon.png";
 const SANS = "-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Helvetica,Arial,sans-serif";
 
 // Dark palette and card styling from the apps/web dark theme.

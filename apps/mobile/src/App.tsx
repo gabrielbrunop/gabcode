@@ -20,7 +20,7 @@ import {
   type NavigationState,
 } from "@react-navigation/native";
 import { pipe } from "effect/Function";
-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
+import { APP_WEBSITE_URL } from "@t3tools/shared/appIdentity";
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { ProjectChipIconRasterizer } from "./native/ProjectChipIconImages";
@@ -149,7 +149,7 @@ const appLinking = {
     `${APP_SCHEMES.production}://`,
     `${APP_SCHEMES.development}://`,
     `${APP_SCHEMES.preview}://`,
-    DEFAULT_HOSTED_APP_URL,
+    APP_WEBSITE_URL,
   ],
   config: { initialRouteName: "Home" },
   filter: (url: string) => shouldHandleAppLink(url, hasCloudPublicConfig()),

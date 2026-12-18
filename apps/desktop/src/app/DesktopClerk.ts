@@ -286,7 +286,7 @@ export const make = Effect.gen(function* () {
               catch: () =>
                 new CodexAuthCallbackError({
                   detail:
-                    "Could not receive hosted web ChatGPT sign-in. Retry or use the redirect URL in the web app.",
+                    "Could not receive the browser app's ChatGPT sign-in. Retry or use the redirect URL in the web app.",
                 }),
             });
           }).pipe(

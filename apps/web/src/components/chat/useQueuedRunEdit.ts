@@ -1,5 +1,5 @@
 import { msg } from "gt-react";
-import { trimMessageText } from "@t3tools/shared/model";
+import { trimMessageText } from "@t3tools/shared/messageText";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";

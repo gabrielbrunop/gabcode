@@ -35,7 +35,7 @@ Since v0.1.7, Claude in GabCode drains your 5-hour limit at the same rate as Cla
 
 ## How do I use GabCode remotely?
 
-Your agents run wherever the GabCode server runs (desktop, server, or VPS). Run `gabcode up` on that machine and connect via GabCode Connect, LAN, Tailscale, or [app.gabcode.dev](https://app.gabcode.dev). See [Remote access](./remote-access.md).
+Your agents run wherever the GabCode server runs (desktop, server, or VPS). Run `gabcode up` on that machine and connect via GabCode Connect, LAN, or Tailscale. See [Remote access](./remote-access.md).
 
 ## How do I use GabCode on my phone?
 

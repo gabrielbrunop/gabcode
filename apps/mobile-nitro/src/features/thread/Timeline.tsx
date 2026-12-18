@@ -62,7 +62,7 @@ import {
 } from "@t3tools/shared/composerContextReferences";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { proposedPlanTitle, stripDisplayedPlanMarkdown } from "@t3tools/shared/proposedPlanText";
-import { hostedThreadLink } from "@t3tools/shared/threadLinks";
+import { threadWebLink } from "@t3tools/shared/threadLinks";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { msg, plural, part } from "gt-i18n";
 import { createContext, memo, useContext, useEffect, useRef, useState } from "react";
@@ -1161,7 +1161,7 @@ function ThreadReadLink(props: { readonly target: ScopedThreadRef }) {
   const openLink = useThreadLinkPress(threadRef);
   return (
     <Pressable
-      onPress={() => openLink(hostedThreadLink(props.target))}
+      onPress={() => openLink(threadWebLink(props.target))}
       layout={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}
     >
       <Icon name="arrow.up.right" size={12} color={theme.iconSubtle} />

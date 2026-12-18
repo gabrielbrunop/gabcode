@@ -3149,7 +3149,6 @@
     ]
   ],
   "5906e2d9c2a37c35": ["'", ["name"], "' supera el límite de adjuntos de ", ["size"], "."],
-  "c8180210b526df81": "No se pudo llegar a ese entorno a través de GabCode Connect con esta cuenta.",
   "2cab5cc58b8bf952": "No se han comprobado las versiones de las herramientas del dispositivo.",
   "faf9a54c3da0cfa0": "Device hub",
   "dd60f32ec278b01d": "Herramientas del agente",
@@ -7312,36 +7311,6 @@
   "99020a2649fd8ba8": "¡Danos una estrella en GitHub para que lo sepamos!",
   "0bd1b8f50cb4b363": "Dar estrella en GitHub",
   "a9c009ddc444e832": "Descartar",
-  "6df5a5badc04a75a": "Este equipo está apagado",
-  "ae659281075cedc6": "No hay ningún equipo conectado",
-  "3ad17519c118edf8": "Vuelve a encenderlo o conecta otro equipo.",
-  "1fa714c0c7855545": "Tus agentes se ejecutan en tu equipo.",
-  "ca570cf5b15bdfd8": "Tus agentes se ejecutan en tu equipo. Inicia GabCode allí primero.",
-  "0e2f68b7c6915c72": "Abrir Entornos",
-  "6b4bbecf3df324fa": "Reintentar inicio de sesión",
-  "83be7aade7ff6360": "Sesión iniciada",
-  "ec21b232e0eacd4a": "Iniciar sesión",
-  "665d27df5960e6b2": "Esperando a tu equipo…",
-  "c65de112b48a66ed": "Añadir enlace de emparejamiento",
-  "bc8ab792af1d656f": "Ejecuta en tu equipo:",
-  "0ba14e4e920cfa00": "O descarga la app de escritorio",
-  "0e79b7a6508a6286": "Después",
-  "363b9991fa23d36b": [
-    "Omite la instalación si ya tienes ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    ". Si no se encuentra",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " después de instalarlo, añade a tu PATH la carpeta que indique el instalador."
-  ],
   "ba27e7c4e7a7e907": "No se puede abrir el archivo de atajos de teclado",
   "36c667ef3056f8c7": "Error desconocido al abrir el archivo.",
   "72a2da9567734e5e": [
@@ -7371,6 +7340,9 @@
       }
     ]
   ],
+  "6df5a5badc04a75a": "Este equipo está apagado",
+  "3ad17519c118edf8": "Vuelve a encenderlo o conecta otro equipo.",
+  "0e2f68b7c6915c72": "Abrir Entornos",
   "2a4f4579de5fe8cc": [
     "Este entorno lo gestiona ",
     {
@@ -7411,7 +7383,7 @@
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
   "f1dbe77128fab63a": ["No se pudo importar ", ["name"], "."],
   "4cd9e3c9e76dcc21": "No se pudo importar la acción.",
-  "3988622e7c9694b3": "Importar",
+  "caf4449d2d434eef": "Importar",
   "3245c3d5a462059a": ["Editar ", ["name"]],
   "4c40c9be772c27e6": "Añadir script del proyecto",
   "f551cf1d56d50a62": "Añadir acción",
@@ -8365,7 +8337,7 @@
   "f49a87f1d9610d58": "Se ejecuta cuando empieza un hilo en un worktree y cuando se restaura su carpeta",
   "98afc858aabb8604": "Se ejecuta cuando se elimina el worktree de un hilo",
   "7e8476e7306acabe": "¿Permitir que este proyecto ejecute sus comandos de worktree?",
-  "eb50e9faa38ad9eb": [
+  "8cb42084e24bef17": [
     {
       "i": 1,
       "v": "v"
@@ -8838,7 +8810,7 @@
   "21db41cd2ce37666": "Preferencias de modelos no guardadas",
   "66e62841a76eeb10": "No se pudieron cargar las preferencias de modelos guardadas. Vuelve a intentarlo.",
   "de8fbb2569e34724": "Favoritos no guardados",
-  "fe33af1e2475e4d0": "Este ajuste se guarda en un servidor, y la app alojada no está anclada a ninguno. Cámbialo desde la app de escritorio o desde la dirección del propio servidor.",
+  "f363c8759eda089c": "Este ajuste se guarda en un ordenador, y el ordenador propio de esta app está apagado. Vuelve a encenderlo para cambiar este ajuste.",
   "44b60fcd0e8fdf12": "Esta conexión no tiene permiso para cambiar los ajustes del entorno seleccionado.",
   "db677cfa3d1defb8": [
     "Esta conexión no tiene permiso para cambiar los ajustes en ",
@@ -9245,23 +9217,10 @@
   "516ba3b741c07f77": "Datos de inicio de terminal no válidos",
   "49413c094f376c9d": "Este entorno no pudo informar del uso.",
   "78a3c5c5e2ef4710": "Esta conexión no puede cambiar hilos ni proyectos.",
-  "6299380f954608f7": "No se pudo acceder a este entorno. Vuelve a intentarlo.",
-  "697606d455431465": "Este enlace de inicio de sesión está incompleto",
-  "f3232d0fa98c4014": "Cierra esta página y vuelve a iniciar sesión desde tu agente.",
-  "47ab21883dc618d5": "Abre esta página en su propia ventana",
-  "9da717fbc5b08a6d": "Por tu seguridad, los inicios de sesión de agentes no se pueden aprobar dentro de otro sitio.",
-  "292e4d639a9c548c": "No se pudo cargar el inicio de sesión",
-  "3a7973db0ab25497": "No se cargó el inicio de sesión de GabCode Connect. Comprueba tu conexión y vuelve a intentarlo.",
-  "8083855caa76e0e9": "Inicio de sesión del agente",
-  "4349e7f3dc7803dc": "Conectando con GabCode Connect",
-  "c676da8becd21c5a": "Un momento mientras se carga tu cuenta.",
-  "d6c43dfe20214413": "Inicia sesión para aprobar",
-  "6bfcc045e59a797c": "Inicia sesión en GabCode Connect con la cuenta a la que está vinculado este entorno.",
-  "f1002e7e5d33605c": "Usar un código de inicio de sesión",
-  "5913b58cf86d9b58": "Usar otra cuenta",
   "cbb0ab0547a749c5": "Solo lectura",
   "9240bd2df689ab30": "Leer proyectos e hilos. No puede iniciar, enviar mensajes ni cambiar nada.",
   "a6a09f42e0a46d4c": "El entorno devolvió una dirección que esta página no abrirá.",
+  "6299380f954608f7": "No se pudo acceder a este entorno. Vuelve a intentarlo.",
   "c869b4b20ebcd982": "El inicio de sesión no pudo continuar.",
   "3a3b74e78a9cdfbb": "Comprobando la solicitud de inicio de sesión",
   "bf6cf9f06276433c": "Un momento mientras este entorno verifica la solicitud del agente.",
@@ -9272,6 +9231,7 @@
   "ff2be1207818c3c8": "Elige lo que puede hacer",
   "0c4ec0d50bf9f420": ["Aprobar ", ["level"]],
   "64a47e3d433dc74c": "Denegando…",
+  "8083855caa76e0e9": "Inicio de sesión del agente",
   "1017e5f07acb58b8": "Cierra esta página y vuelve a iniciar sesión desde tu agente.",
   "dfcb681be96b3254": [
     "Este agente quiere usar los hilos de todos los proyectos de",
@@ -9356,9 +9316,6 @@
   "49e3cf16b3ac3e5f": "Acceso",
   "9699d255b374e215": "Lo que puede hacer",
   "86f5769278f5fa4d": "Además de leer, puede iniciar, enviar mensajes a y detener hilos, y ninguno puede ejecutarse con más permisos que el modo que elijas.",
-  "c23d250614736b26": "Este enlace añade un backend a este navegador. Continúa solo si confías en él.",
-  "5d1c75098c21a509": "Este enlace de emparejamiento tiene un host de backend no válido.",
-  "48b511289e51ad01": "A este enlace de emparejamiento le falta el host del backend o el token.",
   "5c2718d4f7ef8bb4": "Falló la autenticación.",
   "bc7a91e980bb3f7e": "Este entorno espera una credencial de emparejamiento de confianza antes de que la app pueda conectarse.",
   "04d7c7702163bd03": "Introduce un token de emparejamiento para iniciar una sesión con este entorno.",
@@ -9370,35 +9327,7 @@
   "fc03a0237e29235f": "Emparejar con este entorno",
   "4135d4b702fde4fb": "Pega un token de un solo uso o un secreto de emparejamiento",
   "e9e3ed9c04e0efe7": "Emparejando...",
-  "05327c6d878240e2": "Este token de emparejamiento de un solo uso ya se envió. Solicita un enlace de emparejamiento nuevo.",
-  "82a09ed05494de55": "Conectando con este backend.",
-  "286f560cf94d61be": [["environment"], " está guardado en este navegador."],
-  "726870412367ce8a": "El entorno está guardado en este navegador.",
-  "e416bd50e982c826": [
-    ["error"],
-    " Si el backend aceptó este token de un solo uso, solicita un enlace de emparejamiento nuevo antes de reintentarlo."
-  ],
-  "f5fb0b0689675a1d": "Backend emparejado",
-  "62c756d18cdfaa1a": "Falló el emparejamiento",
-  "d3d17822e1244e3f": "¿Añadir este backend?",
-  "a27785e04cae4305": "Backend de emparejamiento",
   "8049e9ba2e8b4867": "Token de emparejamiento",
-  "4f7aa9206a014532": [
-    "Host:",
-    " ",
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    }
-  ],
-  "ff5f1c260e87ecde": "Comprueba que se puede acceder al backend desde este navegador, que admite CORS para clientes alojados y que se sirve por HTTPS cuando abres esta página desde HTTPS.",
-  "984c25ffcae69300": "Añadir backend",
-  "08570ee0982df89d": "Emparejando...",
-  "3bbae7c96b6cbfc3": "Abrir app",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "bd43ef78050fc7b2": [["hours"], " h ", ["minutes"], " min"],
@@ -10111,9 +10040,11 @@
   "b1933127d0a3da14": ["Desactivar ", ["server"], " para los agentes en GabCode"],
   "44217ed844aab32e": ["No volver a pedir iniciar sesión en ", ["server"]],
   "247271111f0b1553": ["Iniciar sesión en ", ["server"]],
+  "83be7aade7ff6360": "Sesión iniciada",
   "f43fa890850a3e27": "Desactivado",
   "34866ffe6c166212": "Desactivar",
   "7833bb766b06f6d4": "No volver a preguntar",
+  "ec21b232e0eacd4a": "Iniciar sesión",
   "03266c0790a8be16": ["Sesión iniciada en ", ["server"]],
   "ce5973bb4893411b": [["server"], " necesita un inicio de sesión en GabCode"],
   "40444c5493b45927": "El agente necesita este inicio de sesión para usar el servidor. Lo terminarás en tu navegador.",
@@ -11854,13 +11785,6 @@
   "b7839c9072cf0aa7": "Añadir ruta",
   "b807c0ec8ad11835": "Añadir",
   "c246e33dafd359cc": "Añadir",
-  "6e9c8c936d00accd": "Solicitud de autorización",
-  "574d77de110f6229": "Este enlace de conexión está incompleto",
-  "2c9efd387423aff0": "Al enlace le falta su solicitud de autorización. Vuelve a ejecutar `gabcode connect` en tu terminal y abre la URL que se acaba de imprimir.",
-  "07f8d431b51259fc": "Autorización del navegador",
-  "4875506ed308b0d1": "Conectando tu terminal",
-  "415e2e9700c889af": "Redirigiendo para autorizar GabCode Connect para tu CLI…",
-  "7ff6f56fb1b7bee7": "Inicia sesión para seguir autorizando GabCode Connect para tu CLI.",
   "b3a5fbbe45a4bf16": "Publicar",
   "08f25beb431e8577": "Conectar dispositivos",
   "05b0db360ff3252c": "GabCode Connect activado",
@@ -12929,12 +12853,6 @@
   "8997cba2abc2b94f": "Solo las apps que apruebes pueden usarla. Puedes desactivarla en Ajustes.",
   "e0ba31a8b02bd1a8": "Activar",
   "92fb7ae87f357ba8": "Gestionar túneles",
-  "efd6fad2066f91f6": "Cuando la app abra la página de inicio de sesión, elige lo que puede hacer y apruébalo con tu cuenta de GabCode Connect.",
-  "e401eb9382970d26": [
-    "Cuando ",
-    ["app"],
-    " abra la página de inicio de sesión, elige lo que puede hacer y apruébalo con tu cuenta de GabCode Connect."
-  ],
   "c9891dc3d7c338f5": "URL",
   "1f2cb8dd96ddd135": "Mensaje",
   "0ecdc77e7853ea0b": ["Ayuda de ", ["app"]],
@@ -13337,6 +13255,7 @@
   "7b10d40dd15938e5": "Tu teléfono puede acceder a este equipo. Inicia sesión en la app con la misma cuenta.",
   "5203f353aedac54a": "GabCode Connect está activado en este equipo. Inicia sesión en la app con la misma cuenta.",
   "bffc7a1d11d33d9a": "Inicia sesión en GabCode Connect aquí y luego en la app con la misma cuenta.",
+  "6b4bbecf3df324fa": "Reintentar inicio de sesión",
   "fc05a3512bf05489": "Comprobando…",
   "8ea6b18a95b11d41": [
     "Ejecuta",
@@ -13533,34 +13452,6 @@
   "02256f26e92f2669": "El nombre de host del certificado no coincide",
   "2e5bc6ed57b6d15a": "El certificado caducó o aún no es válido",
   "b876ee71d05a685c": "Demasiadas redirecciones",
-  "38227f5b6b4c543f": "Abrir este prompt",
-  "167cf684e9d85641": "Se abre como borrador. No se ejecuta nada hasta que pulses Enviar.",
-  "7c0f0bd5e505a698": "Abrir este hilo",
-  "d8838746443d8ae4": "Se abre en GabCode si estás conectado a la máquina en la que se ejecuta.",
-  "cbc73ea0c2e9b6cb": "Abre uno de tus hilos.",
-  "368639f5fb5b6e49": ["Pull request ", ["pullRequest"]],
-  "b70691c3397cbb6f": ["Repositorio ", ["repository"]],
-  "cd186c9e57ca07aa": ["Modelo ", ["model"]],
-  "b039aead573c9852": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["GabCode quitó ", ["count"], " carácter oculto. Lee el prompt antes de enviarlo."],
-        "other": [
-          "GabCode quitó ",
-          ["count"],
-          " caracteres ocultos. Lee el prompt antes de enviarlo."
-        ]
-      }
-    ]
-  ],
-  "0dbc4480080a386e": "Abrir en la app",
-  "60abb7032bfcfda5": "Abrir en la app de escritorio",
-  "74da45ffb53c3ab1": "Este prompt tenía caracteres ocultos; puede ser malicioso",
-  "2053d7c11214c657": "Continuar aquí",
-  "f4076122f7fa5a10": "Obtener GabCode",
-  "d2e48075c05360e5": "Recordar mi elección",
   "f3498c9e655a4498": [
     "El enlace pedía ",
     ["provider"],
@@ -13592,6 +13483,20 @@
   "27642c7640321f3b": "No se pudo abrir el prompt enlazado",
   "261991dd979b4b5a": "No se pudo copiar el enlace del prompt",
   "c677c4eeee78cf78": "Este prompt tenía caracteres ocultos; puede ser malicioso",
+  "b039aead573c9852": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["GabCode quitó ", ["count"], " carácter oculto. Lee el prompt antes de enviarlo."],
+        "other": [
+          "GabCode quitó ",
+          ["count"],
+          " caracteres ocultos. Lee el prompt antes de enviarlo."
+        ]
+      }
+    ]
+  ],
   "19abc2b1ac4dbf6e": "Prompt añadido desde un enlace",
   "eaf174bab9eb655f": "Léelo antes de enviarlo.",
   "41fe38af8bdc565f": "Prompt enlazado listo",
@@ -15893,7 +15798,6 @@
     ]
   ],
   "e7daed778fd4247a": [["label"], ": mostrar ", ["scopes"]],
-  "04f729dd1a840032": "No se pudo copiar el enlace de la app alojada",
   "6c7942597907c88b": "No se pudo copiar la URL de emparejamiento",
   "d73be50d0ec65421": "No se pudo copiar el código de emparejamiento",
   "3485db010ff57d6d": "No se puede copiar al portapapeles",
@@ -15902,9 +15806,7 @@
   "21a479a4e2ae9e93": ["Enlace creado a las ", ["time"]],
   "9e63ae73ea8df3f1": "Ámbitos del enlace de emparejamiento",
   "dbe183a9dbab32db": "Mostrar enlace",
-  "ed2bb78baf496744": "Enlace de emparejamiento de la app alojada",
   "1beaf4a85c14844b": "Código de emparejamiento",
-  "e4492a691453dc80": "Aquí no se puede copiar al portapapeles. Abre o copia manualmente este enlace de la app alojada en el dispositivo que quieres conectar.",
   "433cae14fadad2c9": "Aquí no se puede copiar al portapapeles. Abre o copia manualmente esta URL de emparejamiento completa en el dispositivo que quieres conectar.",
   "d9f4dc4452ea2a59": "Aquí no se puede copiar al portapapeles. Copia manualmente este código en otro cliente.",
   "e3b779ad4005fa71": "Enlace de emparejamiento. Escanéalo para abrirlo en otro dispositivo",
@@ -16486,7 +16388,6 @@
       }
     ]
   ],
-  "4ee96a892dc0c0d9": "Abre la app alojada, sin instalar nada",
   "a5352b78d2b927b7": "Dispositivos de la misma red",
   "bcc6fe6a75afe4c6": "Dispositivos de tu red privada",
   "ceeec3aac269c31b": "Accesible desde cualquier lugar",
@@ -18022,10 +17923,10 @@
   "eafd7a8385a152ce": "Se ejecuta en el checkout o el worktree de cada proyecto, con un atajo opcional.",
   "fc15ae821dce55c3": "Se ejecuta en este checkout o en su worktree, con un atajo opcional.",
   "35d8256c1b3e02ba": "Añadir",
-  "90e03ca401b2b7cc": "gabcode.json no es válido",
-  "29095c755b4a1320": "Existe un gabcode.json en este checkout, pero no se puede analizar, así que se ignoran todas las acciones e iconos que declara. Revisa la sintaxis JSON y los valores de los iconos.",
+  "f2bf86ad3310d739": "gabcode.json no es válido",
+  "ac68fa30d0e1ca39": "Existe un gabcode.json en este checkout, pero no se puede analizar, así que se ignoran todas las acciones e iconos que declara. Revisa la sintaxis JSON y los valores de los iconos.",
   "df4cf566c6d08a4b": "Importar scripts",
-  "2aaeffe4fe3d29d7": "Importar de gabcode.json",
+  "666231ed8f8bd93d": "Importar de gabcode.json",
   "84f1752d64c3152e": "Añade las acciones que declara este checkout sin editarlas antes.",
   "7802c1a28d81ded4": "Este proveedor no está disponible en este entorno.",
   "ac497701853768ee": [["provider"], " está desactivado."],
@@ -18041,7 +17942,7 @@
   "0f9de8001f153304": "Automático (mixto)",
   "3ce0179b0a9e5c69": "No hay proveedores disponibles",
   "aee9e20e0eff89be": "Dónde empiezan los nuevos hilos de este proyecto.",
-  "fe36b9c792852ca1": "Dónde empiezan los nuevos hilos. Los proyectos y su gabcode.json pueden anularlo.",
+  "759d877cd0b27c94": "Dónde empiezan los nuevos hilos. Los proyectos y su gabcode.json pueden anularlo.",
   "7e8a1d4610743a59": "Restablecer el espacio de trabajo predeterminado al valor predeterminado",
   "8a0d63098b57730b": "Espacio de trabajo predeterminado",
   "8c7ad7f810c97e18": "No disponible",
@@ -18072,7 +17973,7 @@
   "2d16a9e7dc76fa4f": "Método de merge predeterminado de las pull requests",
   "6654edf7c3238f59": "Última selección",
   "79f4de2e5f7f5a95": "Cómo rellenan los submódulos de git los nuevos worktrees de este proyecto.",
-  "f57d3bd76279358a": "Cómo rellenan los submódulos de git los nuevos worktrees. Los proyectos y su gabcode.json pueden anularlo.",
+  "8582b5dfda758cf9": "Cómo rellenan los submódulos de git los nuevos worktrees. Los proyectos y su gabcode.json pueden anularlo.",
   "cd0d6666e9f8a577": "Restablecer los submódulos del worktree al valor predeterminado",
   "c6cf90f7bf8cd51f": "Submódulos de worktrees",
   "2c2b437431e4cd1d": "No hay proveedores disponibles",
@@ -18184,7 +18085,7 @@
   "010aab97503c9cb2": "No se pudo revocar la aprobación",
   "4a9a62174b3b0632": ["Revocar la aprobación del comando ", ["kind"]],
   "6bf1a44aeca7a170": ["Aprobar el comando ", ["kind"]],
-  "f206891e124c77b0": [
+  "ae1e2f7e41ffa3f7": [
     "El ",
     {
       "t": "code",
@@ -19388,7 +19289,6 @@
   ],
   "f6e315143348a1ff": "Cambia esta app y todas las máquinas conectadas cuya base de datos admita la versión de destino.",
   "22ebda96e6e5d30b": "Canal de actualizaciones",
-  "8e331bd08e2e005e": "Cambia el canal de versiones de la app alojada.",
   "36c7621ada1896ee": "Elementos de navegación",
   "660d62a2c17be79f": "Tema",
   "0acdabe0cc54abe7": "Seguir al sistema",
@@ -19577,7 +19477,6 @@
   "e39a57514be028e9": "Revisar",
   "7c0512387c3a42ea": "Estable",
   "3476687eaa175b32": "Nightly",
-  "0dde92a0e2d0258a": "Última",
   "cbf6a6bbc17e75e1": "Muestra un aviso cuando otro hilo termina, falla o necesita una respuesta o aprobación mientras la app está en primer plano.",
   "83ca942c7163904f": "Combina los repositorios coincidentes de distintos entornos.",
   "609da998ca13521e": "Orden de los proyectos en el selector de la barra lateral y en la paleta de comandos.",
@@ -21360,7 +21259,7 @@
   "e84e6c201ab89df1": "Restablecer al valor heredado",
   "4bec371d2bc40155": "Varía entre los entornos seleccionados",
   "3e5dfaef8d5cc08a": "Anulado para este proyecto",
-  "d8e7674da43f3186": "Heredado del gabcode.json del repositorio",
+  "05db5d852da890ab": "Heredado del gabcode.json del repositorio",
   "c4477849dc0359c1": "Heredado del entorno",
   "84fa83b8efce4497": ["Heredado de ", ["environment"]],
   "c57cf74f4032f4ac": "Definido en el entorno",
@@ -21496,7 +21395,7 @@
   "97da9f198299a802": "equilibrado rendimiento ahorro de batería avanzado git fetch proveedor estado actualizar host energía monitor inactivo política",
   "2daed4667c7dad3b": "espacio de trabajo predeterminado modo borrador local worktree",
   "bc2c491bd598d957": "Submódulos",
-  "8eebb69fcd317398": "git submódulo init recursivo nivel superior ninguno worktree gabcode.json",
+  "9235edd86a743f6d": "git submódulo init recursivo nivel superior ninguno worktree gabcode.json",
   "1e665270ce85b8a5": "Iniciar desde el remoto",
   "67470327cb21eb7f": "worktrees nuevos empiezan remoto origin última rama obtenida local",
   "00c6864b8b2efc98": "Añadir proyecto empieza en",
@@ -21573,7 +21472,7 @@
   "6dcb9d27a381bc78": "pull request pr revisión guiada guía recorrido beta experimental",
   "e8e2f9a0ecbe0493": "pull request pr revisión guiada guía resumen mantenedor",
   "2188f8c4a49df39f": "pull request pr revisión guiada guía preferencias gusto prompt personalizado",
-  "461a015c5a76d153": "comandos scripts configuración ejecutar servidor de desarrollo checkout worktree gabcode.json importar",
+  "813a9dc60e5eb246": "comandos scripts configuración ejecutar servidor de desarrollo checkout worktree gabcode.json importar",
   "fa837fdbe5649031": "carpetas seguidas multi repo espacio de trabajo code-workspace volver a escanear añadir carpeta",
   "56530cce23d87a06": "Icono del entorno",
   "1101a5eddb2993e3": "máquina glifo barra lateral mac mini studio portátil escritorio servidor nube vm",

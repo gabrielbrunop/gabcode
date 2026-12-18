@@ -60,8 +60,8 @@
   "d9b7d001c67179e1": "GabCode usará el backend de Windows en este inicio y volverá a intentar WSL la próxima vez que se abra la app.",
   "1d2cdba7f33a334f": "No se pudo iniciar el backend de WSL",
   "5ad7fc4e5d305b62": "Se usa el backend de Windows para que GabCode pueda abrirse. Vuelve a activar el backend de WSL en Ajustes > Compartir y acceso cuando la distro de WSL esté arreglada.",
-  "35d1c7e007673270": "Otro servidor de GabCode, como el servicio en segundo plano, está usando este directorio de datos, o hay configurado un servicio en segundo plano antiguo para él. Detén ese servidor o prueba `gabcode update`. Si el lanzador antiguo no puede actualizarse, ejecuta `gabcode service uninstall` y, si quieres, reinstálalo con `gabcode service install` desde una CLI actual. Usa `npx gabcode@latest` si falta `gabcode` o está desactualizado, y pasa `--base-dir` con el directorio de GabCode del servicio a cada comando. Después vuelve a abrir GabCode. También puedes definir otro GABCODE_HOME y emparejarte con el servidor en ejecución.",
-  "c7e80fc27dba5a28": [
+  "bc5cf20a6ecc6140": "Otro servidor de GabCode, como el servicio en segundo plano, está usando este directorio de datos, o hay configurado un servicio en segundo plano antiguo para él. Detén ese servidor o prueba `gabcode update`. Si el lanzador antiguo no puede actualizarse, ejecuta `gabcode service uninstall` y, si quieres, reinstálalo con `gabcode service install` desde una CLI actual. Usa `npx gabcode@latest` si falta `gabcode` o está desactualizado, y pasa `--base-dir` con el directorio de GabCode del servicio a cada comando. Después vuelve a abrir GabCode. También puedes definir otro GABCODE_HOME y emparejarte con el servidor en ejecución.",
+  "605887821eee90ec": [
     "El servicio en segundo plano de GabCode está usando este directorio de GabCode (PID ",
     ["pid"],
     ", puerto ",
@@ -70,14 +70,14 @@
     ["version"],
     "). Detenlo con `gabcode service uninstall`, pasando `--base-dir` con este directorio de GabCode, y vuelve a abrir GabCode. También puedes definir otro GABCODE_HOME y emparejarte con el servidor en ejecución."
   ],
-  "4e56279dec1e12b4": [
+  "13a8259eccdbbb8b": [
     "El servicio en segundo plano de GabCode está usando este directorio de GabCode (PID ",
     ["pid"],
     ", puerto ",
     ["port"],
     "). Detenlo con `gabcode service uninstall`, pasando `--base-dir` con este directorio de GabCode, y vuelve a abrir GabCode. También puedes definir otro GABCODE_HOME y emparejarte con el servidor en ejecución."
   ],
-  "dcde0eadc09e9a63": [
+  "86c61c23bbba64b8": [
     "Otro servidor de GabCode (por ejemplo, `gabcode serve` o uno iniciado por SSH) está usando este directorio de GabCode (PID ",
     ["pid"],
     ", puerto ",
@@ -86,7 +86,7 @@
     ["version"],
     "). Si lo inició por SSH una app de GabCode en otra máquina, esa app lo reinicia: quita o desconecta allí ese entorno SSH, o cierra esa app. Después detén el servidor y vuelve a abrir GabCode. También puedes definir otro GABCODE_HOME y emparejarte con el servidor en ejecución."
   ],
-  "cdda8215bf07d114": [
+  "9d9379b5ca6dceda": [
     "Otro servidor de GabCode (por ejemplo, `gabcode serve` o uno iniciado por SSH) está usando este directorio de GabCode (PID ",
     ["pid"],
     ", puerto ",

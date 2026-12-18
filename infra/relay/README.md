@@ -177,8 +177,8 @@ The account-scoped repository credentials are consumed by Alchemy while provisio
 are not bound into the relay Worker. With Axiom on, the deployment uses an Axiom personal access
 token, so `AXIOM_ORG_ID` must accompany `AXIOM_TOKEN`. The `relay-preview` environment sets the two
 database passwords to the `relay_dev` role's password. The release workflow reads the production relay's
-derived public URL and Clerk publishable key from the same environment for downstream desktop, CLI,
-and hosted web builds.
+derived public URL and Clerk publishable key from the same environment for downstream desktop and
+CLI builds.
 
 See:
 

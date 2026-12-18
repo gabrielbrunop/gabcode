@@ -1,6 +1,6 @@
 # Remote access
 
-Drive GabCode from your phone, browser (`app.gabcode.dev`), or another desktop app while your agents run on a host computer or server. The host must stay awake and running while you work.
+Drive GabCode from your phone, a browser, or another desktop app while your agents run on a host computer or server. The host must stay awake and running while you work.
 
 ## GabCode Connect (recommended)
 
@@ -38,7 +38,7 @@ Each GabCode Connect account can link up to **3 host machines** (phones and brow
 
 - **Desktop host**: Enable **Settings → Sharing & access → Network access** (restarts desktop) and create a one-time pairing link.
 - **CLI host**: Run `gabcode up --lan` (background service) or `gabcode serve --lan` (foreground), then run `gabcode pair` to generate a QR code / pairing URL (`gabcode://pair` opens directly in the desktop app).
-- **Hosted web app (`app.gabcode.dev`)**: Requires an HTTPS endpoint (GabCode Connect or Tailscale HTTPS). For plain HTTP on a LAN, open the direct pairing URL in a local browser or pair from the desktop/mobile app. For custom CAs on Android, install the CA certificate in Android security settings.
+- **Browser**: Open the pairing URL in a browser to use the web app the host serves. For custom CAs on Android, install the CA certificate in Android security settings.
 - **Session lifetime**: Paired devices stay signed in while active; sessions unused for 30 days must re-pair.
 
 ### Reach one machine several ways

@@ -9,7 +9,7 @@ import type { M } from "gt-i18n";
 import {
   formatThreadLink,
   guessThreadLinkRef,
-  hostedThreadLink,
+  threadWebLink,
   parseThreadLinkHref,
   replaceThreadLinks,
   threadLinkCandidates,
@@ -277,10 +277,10 @@ describe("thread links", () => {
   });
 });
 
-describe("hosted thread links", () => {
+describe("website thread links", () => {
   it("reads either thread route on an app origin, and nothing else there", () => {
     const origins = ["https://t3.example.com:8443"];
-    const thread = { environmentId: "env-1", threadId: "thread-1", hosted: true };
+    const thread = { environmentId: "env-1", threadId: "thread-1", web: true };
     for (const path of ["/threads/env-1/thread-1", "/env-1/thread-1"]) {
       expect(parseThreadLinkHref(`https://t3.example.com:8443${path}`, origins)).toEqual(thread);
       expect(parseThreadLinkHref(`https://t3.example.com:8443${path}`)).toBeNull();
@@ -294,16 +294,13 @@ describe("hosted thread links", () => {
 
   it("escapes every id character a sentence or path could claim, and reads it back", () => {
     const thread = ref("env.1", "thread:delegated/mcp%3A1.");
-    const link = hostedThreadLink(thread);
-    expect(link).toBe("https://app.gabcode.dev/threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E");
-    expect(parseThreadLinkHref(link)).toEqual({ ...thread, hosted: true });
-    expect(hostedThreadLink(thread, "https://preview.gabcode.dev/")).toMatch(
-      /^https:\/\/preview\.t3\.codes\/threads\//,
-    );
+    const link = threadWebLink(thread);
+    expect(link).toBe("https://gabcode.dev/threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E");
+    expect(parseThreadLinkHref(link)).toEqual({ ...thread, web: true });
 
     const literal = ref("local", "task%3A1");
-    const literalUrl = hostedThreadLink(literal);
-    expect(literalUrl).toBe("https://app.gabcode.dev/threads/local/task%253A1");
+    const literalUrl = threadWebLink(literal);
+    expect(literalUrl).toBe("https://gabcode.dev/threads/local/task%253A1");
     expect(threadLinkCandidates(parseThreadLinkHref(literalUrl)!, local)).toEqual([literal]);
     expect(threadLinkRefs(literalUrl, local)).toEqual([literal]);
     expect(relabelThreadLinks(literalUrl, local, titlesIn({ local: { "task:1": "Other" } }))).toBe(
@@ -318,47 +315,45 @@ describe("hosted thread links", () => {
     ).toBe("[Literal](t3-thread://v2/local/task%3A1)");
   });
 
-  it("reads only a bare thread path on the hosted app", () => {
-    expect(parseThreadLinkHref("https://app.gabcode.dev/threads/env-1/thread-1")).toEqual({
+  it("reads only a bare thread path on the website", () => {
+    expect(parseThreadLinkHref("https://gabcode.dev/threads/env-1/thread-1")).toEqual({
       ...ref("env-1", "thread-1"),
-      hosted: true,
+      web: true,
     });
-    expect(parseThreadLinkHref("https://app.gabcode.dev/threads/env.1/task.foo")).toEqual({
+    expect(parseThreadLinkHref("https://gabcode.dev/threads/env.1/task.foo")).toEqual({
       ...ref("env.1", "task.foo"),
-      hosted: true,
+      web: true,
     });
-    expect(parseThreadLinkHref("https://app.gabcode.dev/threads/local/task.")).toBeNull();
-    expect(
-      parseThreadLinkHref("https://app.gabcode.dev/threads/env-1/thread-1?prompt=go"),
-    ).toBeNull();
-    expect(parseThreadLinkHref("https://app.gabcode.dev/threads/env-1/thread-1/extra")).toBeNull();
-    expect(parseThreadLinkHref("https://app.gabcode.dev/threads/env-1")).toBeNull();
-    expect(parseThreadLinkHref("https://app.gabcode.dev/env-1/thread-1")).toBeNull();
+    expect(parseThreadLinkHref("https://gabcode.dev/threads/local/task.")).toBeNull();
+    expect(parseThreadLinkHref("https://gabcode.dev/threads/env-1/thread-1?prompt=go")).toBeNull();
+    expect(parseThreadLinkHref("https://gabcode.dev/threads/env-1/thread-1/extra")).toBeNull();
+    expect(parseThreadLinkHref("https://gabcode.dev/threads/env-1")).toBeNull();
+    expect(parseThreadLinkHref("https://gabcode.dev/env-1/thread-1")).toBeNull();
     expect(parseThreadLinkHref("https://evil.test/threads/env-1/thread-1")).toBeNull();
   });
 
-  it("titles hosted links in every Markdown form and writes them as v2 links", () => {
+  it("titles website links in every Markdown form and writes them as v2 links", () => {
     const title = titlesIn({ there: { t1: "There" }, local: { "task.foo": "Dotted" } });
     expect(
       relabelThreadLinks(
         [
-          "See https://app.gabcode.dev/threads/there/t1.",
-          "See https://app.gabcode.dev/threads/local/task.foo.",
-          "Did you check https://app.gabcode.dev/threads/there/t1?",
-          "(https://app.gabcode.dev/threads/there/t1?)",
-          "https://app.gabcode.dev/threads/there/t1?.x",
-          "[old](https://app.gabcode.dev/threads/there/t1)",
-          "<https://app.gabcode.dev/threads/there/t1>",
-          "`https://app.gabcode.dev/threads/there/t1`",
-          "https://app.gabcode.dev/threads/there/t1?prompt=go",
-          "https://app.gabcode.dev/threads/local/task.foo?prompt=go",
-          "https://app.gabcode.dev/threads/local/task.foo/extra",
-          "https://app.gabcode.dev/threads/local/mcp:launch:1234",
-          "https://app.gabcode.dev/threads/there/t1+extra https://app.gabcode.dev/threads/there/t1&a=1",
-          "https://app.gabcode.dev/threads/there/t1;v=2 https://app.gabcode.dev/threads/there/t1!v2",
-          "[https://app.gabcode.dev/threads/there/t1] https://app.gabcode.dev/threads/there/t1。",
-          'https://app.gabcode.dev/threads/there/t1&amp; https://app.gabcode.dev/threads/there/t1<a title="https://app.gabcode.dev/threads/there/t1">x</a>',
-          "“https://app.gabcode.dev/threads/there/t1” https://app.gabcode.dev/threads/there/t1’s https://app.gabcode.dev/threads/there/t1… https://app.gabcode.dev/threads/there/t1🎉",
+          "See https://gabcode.dev/threads/there/t1.",
+          "See https://gabcode.dev/threads/local/task.foo.",
+          "Did you check https://gabcode.dev/threads/there/t1?",
+          "(https://gabcode.dev/threads/there/t1?)",
+          "https://gabcode.dev/threads/there/t1?.x",
+          "[old](https://gabcode.dev/threads/there/t1)",
+          "<https://gabcode.dev/threads/there/t1>",
+          "`https://gabcode.dev/threads/there/t1`",
+          "https://gabcode.dev/threads/there/t1?prompt=go",
+          "https://gabcode.dev/threads/local/task.foo?prompt=go",
+          "https://gabcode.dev/threads/local/task.foo/extra",
+          "https://gabcode.dev/threads/local/mcp:launch:1234",
+          "https://gabcode.dev/threads/there/t1+extra https://gabcode.dev/threads/there/t1&a=1",
+          "https://gabcode.dev/threads/there/t1;v=2 https://gabcode.dev/threads/there/t1!v2",
+          "[https://gabcode.dev/threads/there/t1] https://gabcode.dev/threads/there/t1。",
+          'https://gabcode.dev/threads/there/t1&amp; https://gabcode.dev/threads/there/t1<a title="https://gabcode.dev/threads/there/t1">x</a>',
+          "“https://gabcode.dev/threads/there/t1” https://gabcode.dev/threads/there/t1’s https://gabcode.dev/threads/there/t1… https://gabcode.dev/threads/there/t1🎉",
         ].join("\n"),
         local,
         title,
@@ -369,35 +364,35 @@ describe("hosted thread links", () => {
         "See [Dotted](t3-thread://v2/local/task.foo).",
         "Did you check [There](t3-thread://v2/there/t1)?",
         "([There](t3-thread://v2/there/t1)?)",
-        "https://app.gabcode.dev/threads/there/t1?.x",
+        "https://gabcode.dev/threads/there/t1?.x",
         "[There](t3-thread://v2/there/t1)",
         "[There](t3-thread://v2/there/t1)",
-        "`https://app.gabcode.dev/threads/there/t1`",
-        "https://app.gabcode.dev/threads/there/t1?prompt=go",
-        "https://app.gabcode.dev/threads/local/task.foo?prompt=go",
-        "https://app.gabcode.dev/threads/local/task.foo/extra",
-        "https://app.gabcode.dev/threads/local/mcp:launch:1234",
-        "https://app.gabcode.dev/threads/there/t1+extra https://app.gabcode.dev/threads/there/t1&a=1",
-        "https://app.gabcode.dev/threads/there/t1;v=2 https://app.gabcode.dev/threads/there/t1!v2",
+        "`https://gabcode.dev/threads/there/t1`",
+        "https://gabcode.dev/threads/there/t1?prompt=go",
+        "https://gabcode.dev/threads/local/task.foo?prompt=go",
+        "https://gabcode.dev/threads/local/task.foo/extra",
+        "https://gabcode.dev/threads/local/mcp:launch:1234",
+        "https://gabcode.dev/threads/there/t1+extra https://gabcode.dev/threads/there/t1&a=1",
+        "https://gabcode.dev/threads/there/t1;v=2 https://gabcode.dev/threads/there/t1!v2",
         "[[There](t3-thread://v2/there/t1)] [There](t3-thread://v2/there/t1)。",
-        '[There](t3-thread://v2/there/t1)&amp; [There](t3-thread://v2/there/t1)<a title="https://app.gabcode.dev/threads/there/t1">x</a>',
+        '[There](t3-thread://v2/there/t1)&amp; [There](t3-thread://v2/there/t1)<a title="https://gabcode.dev/threads/there/t1">x</a>',
         "“[There](t3-thread://v2/there/t1)” [There](t3-thread://v2/there/t1)’s [There](t3-thread://v2/there/t1)… [There](t3-thread://v2/there/t1)🎉",
       ].join("\n"),
     );
-    expect(
-      relabelThreadLinks("https://app.gabcode.dev/threads/there/t1", local, () => undefined),
-    ).toBe("Thread on another machine");
-    expect(threadLinkRefs("Open https://app.gabcode.dev/threads/there/t%3A1", local)).toEqual([
+    expect(relabelThreadLinks("https://gabcode.dev/threads/there/t1", local, () => undefined)).toBe(
+      "Thread on another machine",
+    );
+    expect(threadLinkRefs("Open https://gabcode.dev/threads/there/t%3A1", local)).toEqual([
       ref("there", "t:1"),
     ]);
-    expect(threadLinkRefs("https://app.gabcode.dev/threads/local/task.foo", local)).toEqual([
+    expect(threadLinkRefs("https://gabcode.dev/threads/local/task.foo", local)).toEqual([
       ref("local", "task.foo"),
     ]);
-    expect(threadLinkRefs("|a|\n|-|\n|https://app.gabcode.dev/threads/local/t1|", local)).toEqual([
+    expect(threadLinkRefs("|a|\n|-|\n|https://gabcode.dev/threads/local/t1|", local)).toEqual([
       ref("local", "t1"),
     ]);
-    expect(
-      threadLinkRefs("https://app.gabcode.dev/threads/local/task.foo?prompt=go", local),
-    ).toEqual([]);
+    expect(threadLinkRefs("https://gabcode.dev/threads/local/task.foo?prompt=go", local)).toEqual(
+      [],
+    );
   });
 });

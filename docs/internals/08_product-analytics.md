@@ -1,7 +1,7 @@
 # Product analytics
 
 The server owns analytics delivery, opt-out, and identity for every connected client. Clients never
-load an analytics browser SDK, and visiting hosted web without an authenticated connection does not
+load an analytics browser SDK, and opening the web app without an authenticated connection does not
 count as product use.
 
 ## Identity

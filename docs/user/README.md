@@ -9,7 +9,7 @@ Welcome to GabCode. This guide explains how GabCode works, what you need before 
 
 ## How GabCode works
 
-GabCode is an open-source control plane for coding agents. It gives the coding agents already installed on your computer (or server) one fast, unified interface across **desktop**, **web** (`app.gabcode.dev` or local), and **mobile** (iOS and Android).
+GabCode is an open-source control plane for coding agents. It gives the coding agents already installed on your computer (or server) one fast, unified interface across **desktop**, **web** (served by your GabCode server), and **mobile** (iOS and Android).
 
 ![Desktop, web, and phone clients connect to the GabCode server on your host, which drives the coding agents installed there; agents talk directly to your provider](./images/how-it-works.svg)
 
@@ -25,7 +25,7 @@ GabCode is an open-source control plane for coding agents. It gives the coding a
 
 - **Bring your own subscription or API keys**: GabCode does not resell tokens. You need at least **one installed, authenticated provider** on the host machine before starting a thread (Codex via ChatGPT and Google Antigravity can install and sign in directly from GabCode).
 - **Code stays on your machine**: Your code and prompts go directly from your host machine to your chosen provider—never through GabCode servers.
-- **Your host must stay awake**: Your phone and `app.gabcode.dev` are remote controls. If the host machine sleeps or shuts down, agents pause until it wakes. Use the [background service](./background-service.md) for always-on hosts.
+- **Your host must stay awake**: Your phone and other computers are remote controls. If the host machine sleeps or shuts down, agents pause until it wakes. Use the [background service](./background-service.md) for always-on hosts.
 - **Git is optional but unlocks the best features**: Branching, isolated worktrees, turn diffs, and one-click PRs require a Git repository (and a signed-in host CLI or token for PRs/issues).
 - **No local-model focus**: GabCode is designed for frontier coding agents (though OpenAI-compatible local endpoints like Ollama can be used for lightweight [text generation](./text-generation.md) like thread titles).
 - **Device vs. server settings**: Appearance, keybinding preferences, and saved PR views live per device; provider configs, thread rules, worktree cleanup, and scheduled tasks live on each server environment (with per-project overrides).

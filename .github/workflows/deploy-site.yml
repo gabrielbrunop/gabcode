@@ -8,6 +8,9 @@ on:
       - apps/site/**
       - apps/docs/**
       - docs/**
+      # The link pages read prompt links with these.
+      - packages/shared/src/promptLinks.ts
+      - packages/shared/src/appIdentity.ts
       - .github/workflows/deploy-site.yml
   workflow_dispatch:
 

@@ -732,7 +732,7 @@ it.live("an app approval code approves only an app sign-in, at its own level", (
 );
 
 it.effect(
-  "sends an app sign-in on the linked tunnel to the hosted app, and a link to its own page",
+  "sends every app sign-in to this environment's own approval page, on the linked tunnel too",
   () =>
     Effect.gen(function* () {
       const handoff = (tunnelHostname: string, peerLink = false) =>
@@ -761,12 +761,7 @@ it.effect(
         );
 
       const onTunnel = yield* handoff("box.example.ts.net");
-      const hosted = new URL(onTunnel.location);
-      expect(`${hosted.origin}${hosted.pathname}`).toBe("https://app.gabcode.dev/approve-agent");
-      expect(hosted.searchParams.get("environment")).toEqual(expect.any(String));
-      hosted.searchParams.delete("environment");
-      expect(hosted.searchParams.toString()).toBe(onTunnel.query);
-
+      expect(onTunnel.location).toBe(`/connect-agent?${onTunnel.query}`);
       const elsewhere = yield* handoff("other.t3coderelay.com");
       expect(elsewhere.location).toBe(`/connect-agent?${elsewhere.query}`);
       const peerLink = yield* handoff("box.example.ts.net", true);
@@ -844,7 +839,7 @@ it.live("one-click approves only access the browser session holds the scopes for
       );
       expect(new URL(readOnly.redirectTo!).searchParams.get("code")).toEqual(expect.any(String));
 
-      // The hosted app approves with the owner's GabCode Connect session, which sends no cookie.
+      // A client signed in with GabCode Connect approves with a bearer session, which sends no cookie.
       const connect = `Bearer ${(yield* auth.issueSession({ scopes: [...AuthStandardClientScopes] })).token}`;
       const connectDetails = yield* details(connect);
       expect(connectDetails.oneClickAccess).toContain("full-access");
@@ -856,7 +851,7 @@ it.live("one-click approves only access the browser session holds the scopes for
       );
       expect(new URL(viaConnect.redirectTo!).searchParams.get("code")).toEqual(expect.any(String));
 
-      // The hosted app may load and decide with two credentials minted for the same browser key.
+      // A client may load and decide with two credentials minted for the same browser key.
       const key = makeDpopKey();
       const dpopSession = (thumbprint: string) =>
         auth.issuePairingCredential({ scopes: [...AuthStandardClientScopes] }).pipe(

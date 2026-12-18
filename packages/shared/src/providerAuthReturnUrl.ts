@@ -1,5 +1,5 @@
 import { isLoopbackHost } from "./preview.ts";
-import { APP_HOSTED_URL, APP_SCHEMES } from "./appIdentity.ts";
+import { APP_SCHEMES } from "./appIdentity.ts";
 
 export function providerAuthReturnUrl(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -8,9 +8,7 @@ export function providerAuthReturnUrl(value: string | undefined): string | undef
     const desktop =
       [`${APP_SCHEMES.production}:`, `${APP_SCHEMES.development}:`].includes(url.protocol) &&
       url.host === "app";
-    const web =
-      ["http:", "https:"].includes(url.protocol) &&
-      (isLoopbackHost(url.hostname) || url.origin === APP_HOSTED_URL);
+    const web = ["http:", "https:"].includes(url.protocol) && isLoopbackHost(url.hostname);
     if (
       url.username ||
       url.password ||
