@@ -8413,7 +8413,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3.json"
+      "c": "gabcode.json"
     },
     ". Elles s’exécutent sur la machine de cet environnement avec vos autorisations, hors de tout bac à sable d’agent. La question vous sera reposée chaque fois que leur texte changera."
   ],
@@ -18105,10 +18105,10 @@
   "eafd7a8385a152ce": "S’exécute dans le checkout ou le worktree de chaque projet, avec un raccourci facultatif.",
   "fc15ae821dce55c3": "S’exécute dans ce checkout ou son worktree, avec un raccourci facultatif.",
   "35d8256c1b3e02ba": "Ajouter",
-  "90e03ca401b2b7cc": "t3.json n’est pas valide",
-  "29095c755b4a1320": "Un fichier t3.json existe dans ce checkout mais son analyse échoue, donc toutes les actions et icônes qu’il déclare sont ignorées. Vérifiez la syntaxe JSON et les valeurs des icônes.",
+  "90e03ca401b2b7cc": "gabcode.json n’est pas valide",
+  "29095c755b4a1320": "Un fichier gabcode.json existe dans ce checkout mais son analyse échoue, donc toutes les actions et icônes qu’il déclare sont ignorées. Vérifiez la syntaxe JSON et les valeurs des icônes.",
   "df4cf566c6d08a4b": "Importer des scripts",
-  "2aaeffe4fe3d29d7": "Importer depuis t3.json",
+  "2aaeffe4fe3d29d7": "Importer depuis gabcode.json",
   "84f1752d64c3152e": "Ajoute les actions déclarées par ce checkout sans les modifier d’abord.",
   "7802c1a28d81ded4": "Ce fournisseur n’est pas disponible dans cet environnement.",
   "ac497701853768ee": [["provider"], " est désactivé."],
@@ -18124,7 +18124,7 @@
   "0f9de8001f153304": "Automatique (mixte)",
   "3ce0179b0a9e5c69": "Aucun fournisseur disponible",
   "aee9e20e0eff89be": "Où démarrent les nouveaux fils de ce projet.",
-  "fe36b9c792852ca1": "Où démarrent les nouveaux fils. Les projets et leur t3.json peuvent le remplacer.",
+  "fe36b9c792852ca1": "Où démarrent les nouveaux fils. Les projets et leur gabcode.json peuvent le remplacer.",
   "7e8a1d4610743a59": "Réinitialiser l’espace de travail par défaut à la valeur par défaut",
   "8a0d63098b57730b": "Espace de travail par défaut",
   "8c7ad7f810c97e18": "Indisponible",
@@ -18155,7 +18155,7 @@
   "2d16a9e7dc76fa4f": "Méthode de fusion par défaut des pull requests",
   "6654edf7c3238f59": "Dernière sélection",
   "79f4de2e5f7f5a95": "Comment les nouveaux worktrees de ce projet remplissent les sous-modules git.",
-  "f57d3bd76279358a": "Comment les nouveaux worktrees remplissent les sous-modules git. Les projets et leur t3.json peuvent le remplacer.",
+  "f57d3bd76279358a": "Comment les nouveaux worktrees remplissent les sous-modules git. Les projets et leur gabcode.json peuvent le remplacer.",
   "cd0d6666e9f8a577": "Réinitialiser les sous-modules des worktrees à la valeur par défaut",
   "c6cf90f7bf8cd51f": "Sous-modules des worktrees",
   "2c2b437431e4cd1d": "Aucun fournisseur disponible",
@@ -18272,7 +18272,7 @@
     {
       "t": "code",
       "i": 1,
-      "c": "t3.json"
+      "c": "gabcode.json"
     },
     " de ce projet prépare les fils en worktree avec ses propres commandes. Elles s’exécutent sur la machine de cet environnement avec vos autorisations, et uniquement telles qu’approuvées ici : une commande dont le texte change doit être approuvée de nouveau."
   ],
@@ -21483,7 +21483,7 @@
   "e84e6c201ab89df1": "Revenir à la valeur héritée",
   "4bec371d2bc40155": "Varie selon les environnements sélectionnés",
   "3e5dfaef8d5cc08a": "Remplacé pour ce projet",
-  "d8e7674da43f3186": "Hérité du t3.json du dépôt",
+  "d8e7674da43f3186": "Hérité du gabcode.json du dépôt",
   "c4477849dc0359c1": "Hérité de l’environnement",
   "84fa83b8efce4497": ["Hérité de ", ["environment"]],
   "c57cf74f4032f4ac": "Défini sur l’environnement",
@@ -21619,7 +21619,7 @@
   "97da9f198299a802": "équilibré performances économie batterie avancé git fetch fournisseur état actualisation hôte énergie surveillance inactif politique",
   "2daed4667c7dad3b": "espace de travail par défaut mode brouillon local worktree",
   "bc2c491bd598d957": "Sous-modules",
-  "8eebb69fcd317398": "git sous-module init récursif premier niveau aucun worktree t3.json",
+  "8eebb69fcd317398": "git sous-module init récursif premier niveau aucun worktree gabcode.json",
   "1e665270ce85b8a5": "Partir du remote",
   "67470327cb21eb7f": "nouveaux worktrees démarrer remote origin dernière branche récupérée locale",
   "00c6864b8b2efc98": "Dossier de départ d’Ajouter un projet",
@@ -21696,7 +21696,7 @@
   "6dcb9d27a381bc78": "pull request pr revue guidée guide visite bêta expérimental",
   "e8e2f9a0ecbe0493": "pull request pr revue guidée guide résumé mainteneur",
   "2188f8c4a49df39f": "pull request pr revue guidée guide préférences goût prompt personnalisé",
-  "461a015c5a76d153": "commandes scripts configuration exécuter serveur de dev extraction worktree t3.json importer",
+  "461a015c5a76d153": "commandes scripts configuration exécuter serveur de dev extraction worktree gabcode.json importer",
   "fa837fdbe5649031": "dossiers suivis multi dépôt espace de travail code-workspace réanalyser ajouter dossier",
   "56530cce23d87a06": "Icône de l’environnement",
   "1101a5eddb2993e3": "machine glyphe barre latérale mac mini studio portable bureau serveur cloud vm",

@@ -28,7 +28,7 @@ const deletionNoticeText = `Your GabCode account has been deleted.
 
 Our systems: we've deleted your GabCode Connect account, linked environments and tunnels, and registered phones and notification settings. Usage data and logs linked to your account, and our backups, are deleted within 30 days.
 
-Your devices: uninstalling GabCode doesn't remove its data from your computer. To remove your threads, projects and settings, uninstall the app and delete the .t3 folder in your home folder. On a phone, deleting the app removes its data.
+Your devices: uninstalling GabCode doesn't remove its data from your computer. To remove your threads, projects and settings, uninstall the app and delete the .gabcode folder in your home folder. On a phone, deleting the app removes its data.
 
 Didn't delete your account, or have a question? Reply to this email or write to ${ACCOUNT_EMAIL_REPLY_TO}.
 

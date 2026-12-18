@@ -74,7 +74,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, FetchHttpClient.la
         const { fs, path, env, home } = yield* isolatedHome({ T3_NATIVE_CLIENT_BUILD: "remote" });
         const directory = path.join(
           home,
-          ".cache/t3code/native-clients/artifacts/android/development-x86_64",
+          ".cache/gabcode/native-clients/artifacts/android/development-x86_64",
           fingerprint,
         );
         yield* fs.makeDirectory(directory, { recursive: true });

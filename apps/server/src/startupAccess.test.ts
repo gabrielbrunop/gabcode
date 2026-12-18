@@ -183,7 +183,7 @@ describe("headlessServeOutput", () => {
               address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773),
             }),
             Layer.mock(DirectEndpoints.DirectEndpoints)({}),
-            ServerConfig.layerTest(process.cwd(), { prefix: "t3code-startup-access-test-" }).pipe(
+            ServerConfig.layerTest(process.cwd(), { prefix: "gabcode-startup-access-test-" }).pipe(
               Layer.provide(NodeServices.layer),
             ),
           ),
@@ -231,7 +231,7 @@ describe("headlessServeOutput", () => {
             ).pipe(
               Layer.provide(
                 ServerConfig.layerTest(process.cwd(), {
-                  prefix: "t3code-startup-access-test-",
+                  prefix: "gabcode-startup-access-test-",
                 }).pipe(Layer.provide(NodeServices.layer)),
               ),
             ),
@@ -279,7 +279,7 @@ describe("headlessServeOutput", () => {
             ).pipe(
               Layer.provide(
                 ServerConfig.layerTest(process.cwd(), {
-                  prefix: "t3code-startup-access-test-",
+                  prefix: "gabcode-startup-access-test-",
                 }).pipe(Layer.provide(NodeServices.layer)),
               ),
             ),

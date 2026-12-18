@@ -35,7 +35,7 @@ if (
     !IOS_BUNDLE_IDENTIFIER_PATTERN.test(personalTeamBundleIdentifier))
 ) {
   throw new Error(
-    "GABCODE_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.t3code when GABCODE_IOS_PERSONAL_TEAM=1.",
+    "GABCODE_IOS_PERSONAL_TEAM_BUNDLE_ID must be a reverse-DNS identifier such as com.example.gabcode when GABCODE_IOS_PERSONAL_TEAM=1.",
   );
 }
 

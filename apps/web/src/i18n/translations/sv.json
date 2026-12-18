@@ -8300,7 +8300,7 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3.json"
+      "c": "gabcode.json"
     },
     ". De körs på den här miljöns dator med dina behörigheter, utanför alla agentsandlådor. Du får frågan igen varje gång deras text ändras."
   ],
@@ -17906,10 +17906,10 @@
   "eafd7a8385a152ce": "Körs i varje projekts utcheckning eller worktree, med ett valfritt kortkommando.",
   "fc15ae821dce55c3": "Körs i den här utcheckningen eller dess worktree, med ett valfritt kortkommando.",
   "35d8256c1b3e02ba": "Lägg till",
-  "90e03ca401b2b7cc": "t3.json är ogiltig",
-  "29095c755b4a1320": "Det finns en t3.json i den här utcheckningen men den kan inte tolkas, så alla åtgärder och ikoner den deklarerar ignoreras. Kontrollera JSON-syntaxen och ikonvärdena.",
+  "90e03ca401b2b7cc": "gabcode.json är ogiltig",
+  "29095c755b4a1320": "Det finns en gabcode.json i den här utcheckningen men den kan inte tolkas, så alla åtgärder och ikoner den deklarerar ignoreras. Kontrollera JSON-syntaxen och ikonvärdena.",
   "df4cf566c6d08a4b": "Importera skript",
-  "2aaeffe4fe3d29d7": "Importera från t3.json",
+  "2aaeffe4fe3d29d7": "Importera från gabcode.json",
   "84f1752d64c3152e": "Lägg till åtgärder som den här utcheckningen deklarerar utan att redigera dem först.",
   "7802c1a28d81ded4": "Leverantören är inte tillgänglig i den här miljön.",
   "ac497701853768ee": [["provider"], " är avstängd."],
@@ -17925,7 +17925,7 @@
   "0f9de8001f153304": "Automatisk (blandad)",
   "3ce0179b0a9e5c69": "Inga leverantörer tillgängliga",
   "aee9e20e0eff89be": "Var nya trådar i det här projektet startar.",
-  "fe36b9c792852ca1": "Var nya trådar startar. Projekt och deras t3.json kan åsidosätta det.",
+  "fe36b9c792852ca1": "Var nya trådar startar. Projekt och deras gabcode.json kan åsidosätta det.",
   "7e8a1d4610743a59": "Återställ standardarbetsyta till standard",
   "8a0d63098b57730b": "Standardarbetsyta",
   "8c7ad7f810c97e18": "Inte tillgänglig",
@@ -17956,7 +17956,7 @@
   "2d16a9e7dc76fa4f": "Standardmetod för merge av pull requests",
   "6654edf7c3238f59": "Senast vald",
   "79f4de2e5f7f5a95": "Hur nya worktrees i det här projektet fyller i Git-submoduler.",
-  "f57d3bd76279358a": "Hur nya worktrees fyller i Git-submoduler. Projekt och deras t3.json kan åsidosätta det.",
+  "f57d3bd76279358a": "Hur nya worktrees fyller i Git-submoduler. Projekt och deras gabcode.json kan åsidosätta det.",
   "cd0d6666e9f8a577": "Återställ submoduler i worktrees till standard",
   "c6cf90f7bf8cd51f": "Worktree-submoduler",
   "2c2b437431e4cd1d": "Inga leverantörer tillgängliga",
@@ -18077,7 +18077,7 @@
     {
       "t": "code",
       "i": 1,
-      "c": "t3.json"
+      "c": "gabcode.json"
     },
     " förbereder worktree-trådar med egna kommandon. De körs på den här miljöns dator med dina behörigheter, och bara så som de godkänts här: ett kommando vars text ändras behöver godkännas igen."
   ],
@@ -21249,7 +21249,7 @@
   "e84e6c201ab89df1": "Återställ till ärvt värde",
   "4bec371d2bc40155": "Blandat bland valda miljöer",
   "3e5dfaef8d5cc08a": "Åsidosatt för det här projektet",
-  "d8e7674da43f3186": "Ärvt från repots t3.json",
+  "d8e7674da43f3186": "Ärvt från repots gabcode.json",
   "c4477849dc0359c1": "Ärvt från miljön",
   "84fa83b8efce4497": ["Ärvt från ", ["environment"]],
   "c57cf74f4032f4ac": "Angivet i miljön",
@@ -21385,7 +21385,7 @@
   "97da9f198299a802": "balanserad prestanda batterisparläge avancerat git fetch leverantör hälsa uppdatera värd ström övervakning inaktiv policy",
   "2daed4667c7dad3b": "standard arbetsyta läge utkast lokal worktree",
   "bc2c491bd598d957": "Submoduler",
-  "8eebb69fcd317398": "git undermodul init rekursiv toppnivå ingen worktree t3.json submodule",
+  "8eebb69fcd317398": "git undermodul init rekursiv toppnivå ingen worktree gabcode.json submodule",
   "1e665270ce85b8a5": "Starta från fjärrgrenen",
   "67470327cb21eb7f": "nya worktrees startar fjärr origin senaste hämtade gren lokal",
   "00c6864b8b2efc98": "Lägg till projekt startar i",
@@ -21462,7 +21462,7 @@
   "6dcb9d27a381bc78": "pull request pr guidad granskning guide rundtur beta experimentell",
   "e8e2f9a0ecbe0493": "pull request pr guidad granskning guide sammanfattning underhållare",
   "2188f8c4a49df39f": "pull request pr guidad granskning guide inställningar smak prompt anpassad",
-  "461a015c5a76d153": "kommandon skript konfiguration kör dev-server utcheckning worktree t3.json importera",
+  "461a015c5a76d153": "kommandon skript konfiguration kör dev-server utcheckning worktree gabcode.json importera",
   "fa837fdbe5649031": "spårade mappar multi repo arbetsyta code-workspace skanna om lägg till mapp",
   "56530cce23d87a06": "Miljöns ikon",
   "1101a5eddb2993e3": "dator symbol sidofält mac mini studio laptop skrivbord server moln vm",

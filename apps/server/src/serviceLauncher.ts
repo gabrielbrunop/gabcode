@@ -336,7 +336,7 @@ async function pathExists(target: string): Promise<boolean> {
 const MANAGED_SERVICE_ENV_NAMES = new Set([
   "PATH",
   "GABCODE_HOME",
-  "T3_BOOT_SERVICE_UNIT",
+  "GABCODE_BOOT_SERVICE_UNIT",
   SERVICE_LAUNCHER_CONTEXT_ENV,
 ]);
 

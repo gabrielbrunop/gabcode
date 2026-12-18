@@ -35,7 +35,7 @@
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="https" android:host="app.t3.codes" />
+        <data android:scheme="https" android:host="app.gabcode.dev" />
       </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.SEND" />

@@ -29,10 +29,10 @@ Open the pairing URL printed by the dev runner (the bare origin does not authent
 - `vp run dev` (server + web), `vp run dev:desktop` (Electron), `vp run dev:server`, `vp run dev:web`. See [apps/mobile/README.md](../../apps/mobile/README.md) for mobile.
 - To hot reload a trusted worktree in the desktop app you already have open, run `vp run dev:web` in that worktree and paste its **Local** URL into **View → Use Custom Frontend…**. This starts only Vite. The checkout needs the desktop frontend plugin in its Vite config and a compatible desktop bridge and server API. Leave GabCode Connect settings unset to inherit the desktop build’s public configuration. See [custom frontends](../user/custom-frontends.md) for LAN and Tailscale setup, verification and recovery.
 - Pass flags directly after the task name (e.g. `vp run dev --home-dir /tmp/t3code-dev`, `--browser`).
-- **State and ports:** Linked worktrees default to `<worktree>/.t3/userdata` (outranking `GABCODE_HOME`) and seed on first start from a read-only snapshot of `~/.gabcode/userdata/statev2.sqlite` when it is at most 500 MiB (`--no-seed` or `GABCODE_DEV_SEED=0` skips; `vp run migrate-dev-db` refreshes manually). Plain clones and the main checkout default to `~/.gabcode/dev`. Never point a dev server at `~/.gabcode/userdata`. Read actual ports from `[dev-runner]` output (`GABCODE_PORT_OFFSET` / `GABCODE_DEV_INSTANCE` override).
+- **State and ports:** Linked worktrees default to `<worktree>/.gabcode/userdata` (outranking `GABCODE_HOME`) and seed on first start from a read-only snapshot of `~/.gabcode/userdata/statev2.sqlite` when it is at most 500 MiB (`--no-seed` or `GABCODE_DEV_SEED=0` skips; `vp run migrate-dev-db` refreshes manually). Plain clones and the main checkout default to `~/.gabcode/dev`. Never point a dev server at `~/.gabcode/userdata`. Read actual ports from `[dev-runner]` output (`GABCODE_PORT_OFFSET` / `GABCODE_DEV_INSTANCE` override).
 - **Resource monitor:** First start builds `native/resource-monitor` via Cargo when missing; without Rust, dev starts without process telemetry.
 - **Sharing:** `vp run dev --share` exposes the web port over Tailscale and prints a pairing URL. Add `--built` to serve `apps/web/dist` via `vp build --watch` (no HMR, faster over slow links). Never set `VITE_HTTP_URL` or `VITE_WS_URL` in dev—Vite proxies `/api` and `/ws` single-origin.
-- **Startup profiling:** `vp run profile:startup` captures the first 20 s of Node processes under `.t3/startup-profiles/<timestamp>`.
+- **Startup profiling:** `vp run profile:startup` captures the first 20 s of Node processes under `.gabcode/startup-profiles/<timestamp>`.
 
 ### Replay provider
 
@@ -40,7 +40,7 @@ Open the pairing URL printed by the dev runner (the bare origin does not authent
 
 ### Reusable dev credential
 
-Only use this on a hostname where you trust every service (browsers share cookies across ports on the same hostname). Generate one secret once and put it in the main checkout's gitignored `.env` (which `t3.json` links into worktrees):
+Only use this on a hostname where you trust every service (browsers share cookies across ports on the same hostname). Generate one secret once and put it in the main checkout's gitignored `.env` (which `gabcode.json` links into worktrees):
 
 ```sh
 openssl rand -hex 32

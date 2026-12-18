@@ -34,7 +34,7 @@ vp run dev:client
 The device argument can be omitted when exactly one device is booted or connected. The helper
 compares this checkout's Expo fingerprint and the installed binary with its last install record,
 and reuses a matching client. Otherwise it installs the build for that fingerprint from
-`~/.cache/t3code/native-clients/artifacts`, then the shared task cache, and builds only when
+`~/.cache/gabcode/native-clients/artifacts`, then the shared task cache, and builds only when
 neither has it. A build runs in the `Mobile Dev Client` workflow (GitHub runners with cached
 Gradle and ccache state, and a macOS runner for iOS) when `gh` may dispatch workflows on
 `gabrielbrunop/gabcode` and HEAD is pushed; the helper waits for the client in the shared cache.
@@ -101,7 +101,7 @@ entitlement, and native Sign in with Apple entitlement; builds without this opt-
 
 ```bash
 GABCODE_IOS_PERSONAL_TEAM=1 \
-GABCODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.t3code.dev \
+GABCODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.gabcode.dev \
 vp run ios:dev
 ```
 
@@ -115,7 +115,7 @@ The Personal Team equivalent also needs a unique bundle identifier:
 
 ```bash
 GABCODE_IOS_PERSONAL_TEAM=1 \
-GABCODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.t3code \
+GABCODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.example.gabcode \
 vp run ios:release
 ```
 

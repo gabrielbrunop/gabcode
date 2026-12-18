@@ -544,7 +544,7 @@ export function formatConnectReachable(
   ].join(" · ");
 }
 
-/** Sections of docs/user/t3-connect-troubleshooting.md (GitHub heading anchors). */
+/** Sections of docs/user/gabcode-connect-troubleshooting.md (GitHub heading anchors). */
 const T3_CONNECT_TROUBLESHOOTING_SECTIONS = [
   "the-hosts-tunnel-is-offline",
   "port-7844-is-blocked-on-the-host",
@@ -560,7 +560,7 @@ export type T3ConnectTroubleshootingSection = (typeof T3_CONNECT_TROUBLESHOOTING
 
 /** Clients, the CLI, and server logs link here as "More info". */
 export function t3ConnectTroubleshootingUrl(section: T3ConnectTroubleshootingSection): string {
-  return `https://github.com/gabrielbrunop/gabcode/blob/main/docs/user/t3-connect-troubleshooting.md#${section}`;
+  return `https://github.com/gabrielbrunop/gabcode/blob/main/docs/user/gabcode-connect-troubleshooting.md#${section}`;
 }
 
 const REACHABILITY_SECTION = {

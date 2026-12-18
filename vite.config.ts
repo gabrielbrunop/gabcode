@@ -8,7 +8,7 @@ import legacyMockSoupAllowlist from "./oxlint-plugin-t3code/legacy-mock-soup-all
 
 const TEST_EXCLUDE = [
   "**/.repos/**",
-  "**/.t3/**",
+  "**/.gabcode/**",
   "**/node_modules/**",
   "**/dist/**",
   "**/dist-electron/**",

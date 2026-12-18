@@ -892,7 +892,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   it("derives macOS passkey signing configuration from the Clerk publishable key", () => {
     const configuration = resolveMacPasskeySigningConfiguration({
       GABCODE_APPLE_TEAM_ID: "abc1234567",
-      GABCODE_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
+      GABCODE_MACOS_PROVISIONING_PROFILE: "/tmp/gabcode.provisionprofile",
       GABCODE_CLERK_PUBLISHABLE_KEY: `pk_test_${btoa("example.clerk.accounts.dev$")}`,
     });
 
@@ -900,14 +900,14 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       appId: "dev.gabcode.desktop",
       teamId: "ABC1234567",
       rpDomains: ["example.clerk.accounts.dev"],
-      provisioningProfilePath: "/tmp/t3code.provisionprofile",
+      provisioningProfilePath: "/tmp/gabcode.provisionprofile",
     });
   });
 
   it("normalizes explicit macOS passkey RP domains and renders required entitlements", () => {
     const configuration = resolveMacPasskeySigningConfiguration({
       GABCODE_APPLE_TEAM_ID: "ABC1234567",
-      GABCODE_MACOS_PROVISIONING_PROFILE: "/tmp/t3code.provisionprofile",
+      GABCODE_MACOS_PROVISIONING_PROFILE: "/tmp/gabcode.provisionprofile",
       GABCODE_CLERK_PASSKEY_RP_DOMAINS:
         " Clerk.Example.com,example.clerk.accounts.dev,clerk.example.com ",
     });

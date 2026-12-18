@@ -352,14 +352,13 @@ export function LicenseDetailScreen() {
   );
 }
 
-const LEGAL_URL = "https://t3.codes/legal";
+const LEGAL_URL = "https://gabcode.dev/terms";
 
 // apps/mobile's legal-document-url allow list: the legal index and the pages it links to.
 const LEGAL_DOCUMENT_URLS = [
   LEGAL_URL,
-  "https://t3.codes/privacy-policy",
-  "https://t3.codes/terms-of-service",
-  "https://t3.codes/security-policy",
+  "https://gabcode.dev/privacy",
+  "https://github.com/gabrielbrunop/gabcode/blob/main/SECURITY.md",
 ];
 
 function isLegalDocumentUrl(value: string): boolean {

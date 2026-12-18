@@ -26,21 +26,21 @@ New services bind to localhost only. Run `gabcode up --lan` (sets `GABCODE_LAN=t
 
 ## Configure the service environment
 
-Add `KEY=VALUE` entries to `service.env` in your T3 home directory (`~/.gabcode/service.env` by default). Values are literal (quote spaces or `#`; no shell expansion) and survive installs and updates.
+Add `KEY=VALUE` entries to `service.env` in your GabCode home directory (`~/.gabcode/service.env` by default). Values are literal (quote spaces or `#`; no shell expansion) and survive installs and updates.
 
 ```dotenv
 GABCODE_PORT=3773
 GABCODE_HOST=127.0.0.1
 ```
 
-- `PATH`, `GABCODE_HOME`, `T3_BOOT_SERVICE_UNIT`, and `T3_SERVICE_LAUNCHER_CONTEXT` cannot be overridden here.
-- Run `gabcode service restart` after editing (and `chmod 600 ~/.t3/service.env` if it holds secrets).
+- `PATH`, `GABCODE_HOME`, `GABCODE_BOOT_SERVICE_UNIT`, and `GABCODE_SERVICE_LAUNCHER_CONTEXT` cannot be overridden here.
+- Run `gabcode service restart` after editing (and `chmod 600 ~/.gabcode/service.env` if it holds secrets).
 
 ## Platform support
 
 - **Linux**: Requires systemd user services with lingering enabled so GabCode starts at boot and survives logout.
 - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `gabcode` path in `~/Library/LaunchAgents/dev.gabcode.service.plist`.
-- **Windows**: Runs windowless via Task Scheduler (`t3code-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
+- **Windows**: Runs windowless via Task Scheduler (`gabcode-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
 
 > Note: Signing out of GabCode Connect does not stop or uninstall the background service.
 
@@ -68,7 +68,7 @@ You can hide the notice until the problem clears, for an hour, or until tomorrow
 lasts only on that device, and a different problem always shows. A notice hidden
 until the problem clears also shows again if the problem comes back later, or if
 no device was connected to that machine for a while. The thread warning icons
-stay. A machine running an older T3
+stay. A machine running an older GabCode
 Code can't tell when a problem clears, so there only the timed choices are
 offered and a swipe hides the pill for an hour.
 
@@ -81,10 +81,10 @@ Run `gabcode service status` on the host to see the log path and health checks:
 | `linger-disabled`                      | Run `sudo loginctl enable-linger "$(id -un)"` (or `ssh -t your-server '...'`), then retry setup as your normal user. Never run GabCode as root. |
 | `linger-unavailable`                   | Check `loginctl show-user "$(id -un)" --property=Linger` and verify `systemd-logind`.                                                           |
 | `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                                |
-| `service-disabled` / `service-stopped` | Check the log and `systemctl --user status t3code.service`, then run `gabcode service install`.                                                 |
+| `service-disabled` / `service-stopped` | Check the log and `systemctl --user status gabcode.service`, then run `gabcode service install`.                                                |
 | `restart-pending`                      | Run `gabcode service restart` to switch to the newly installed version.                                                                         |
 
-For GabCode Connect issues, see [GabCode Connect troubleshooting](./t3-connect-troubleshooting.md).
+For GabCode Connect issues, see [GabCode Connect troubleshooting](./gabcode-connect-troubleshooting.md).
 
 ## Reclaim database space
 

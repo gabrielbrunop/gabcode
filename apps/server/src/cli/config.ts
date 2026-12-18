@@ -359,7 +359,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
       (runtime.value.ownerId === undefined ||
         isServerOwnershipHeld(derivedPaths.serverRuntimeStatePath))
     ) {
-      // Bare `gabcode pair` prefers a linked worktree's `.t3`, so always name this home.
+      // Bare `gabcode pair` prefers a linked worktree's `.gabcode`, so always name this home.
       const { command: pairCommand } = yield* resolveHostCliCommand("pair", [
         "--base-dir",
         baseDir,

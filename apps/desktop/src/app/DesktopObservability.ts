@@ -653,7 +653,7 @@ const layerTelemetry = Layer.unwrap(
       ? environment.appVersion
       : desktopPackageJson.version;
     const resource = {
-      serviceName: "t3code-desktop",
+      serviceName: "gabcode-desktop",
       serviceVersion,
       attributes: {
         "service.namespace": "t3code",

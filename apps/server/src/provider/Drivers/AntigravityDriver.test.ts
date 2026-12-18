@@ -596,10 +596,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         const h = yield* makeHarness({
           environment: [
             { name: "GABCODE_THREAD_ID", value: "thread-antigravity-ambient" },
-            { name: "T3_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:9/ambient" },
-            { name: "T3_ACP_MCP_AUTHORIZATION", value: "Bearer ambient-token" },
-            { name: "T3_ACP_MCP_NODE", value: "/ambient/node" },
-            { name: "T3_ACP_MCP_ENTRYPOINT", value: "/ambient/entrypoint.mjs" },
+            { name: "GABCODE_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:9/ambient" },
+            { name: "GABCODE_ACP_MCP_AUTHORIZATION", value: "Bearer ambient-token" },
+            { name: "GABCODE_ACP_MCP_NODE", value: "/ambient/node" },
+            { name: "GABCODE_ACP_MCP_ENTRYPOINT", value: "/ambient/entrypoint.mjs" },
           ],
         });
         yield* h.refresh();
@@ -645,18 +645,18 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         expect(agentLaunches).toHaveLength(2);
         expect(agentLaunches[1]?.environment).toMatchObject({
           GABCODE_THREAD_ID: threadId,
-          T3_ACP_MCP_ENDPOINT: endpoint,
-          T3_ACP_MCP_AUTHORIZATION: "Bearer antigravity-thread-token",
-          T3_ACP_MCP_NODE: process.execPath,
-          T3_ACP_MCP_ENTRYPOINT: entrypoint,
+          GABCODE_ACP_MCP_ENDPOINT: endpoint,
+          GABCODE_ACP_MCP_AUTHORIZATION: "Bearer antigravity-thread-token",
+          GABCODE_ACP_MCP_NODE: process.execPath,
+          GABCODE_ACP_MCP_ENTRYPOINT: entrypoint,
         });
         // Model refresh and sign-in launches are not part of a thread.
         expect(agentLaunches[0]?.environment).toMatchObject({
           GABCODE_THREAD_ID: "thread-antigravity-ambient",
-          T3_ACP_MCP_ENDPOINT: "http://127.0.0.1:9/ambient",
-          T3_ACP_MCP_AUTHORIZATION: "Bearer ambient-token",
-          T3_ACP_MCP_NODE: "/ambient/node",
-          T3_ACP_MCP_ENTRYPOINT: "/ambient/entrypoint.mjs",
+          GABCODE_ACP_MCP_ENDPOINT: "http://127.0.0.1:9/ambient",
+          GABCODE_ACP_MCP_AUTHORIZATION: "Bearer ambient-token",
+          GABCODE_ACP_MCP_NODE: "/ambient/node",
+          GABCODE_ACP_MCP_ENTRYPOINT: "/ambient/entrypoint.mjs",
         });
         yield* h.assertClosed;
       }),

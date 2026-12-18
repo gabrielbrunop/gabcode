@@ -2356,8 +2356,8 @@ describe("AcpAdapterV2", () => {
                     type: "search",
                     query: "t3 code",
                     sources: [
-                      { type: "url", url: "https://t3.codes" },
-                      { type: "url", url: "https://t3.codes" },
+                      { type: "url", url: "https://gabcode.dev" },
+                      { type: "url", url: "https://gabcode.dev" },
                       { type: "url", url: "https://github.com/pingdotgg/t3code" },
                     ],
                   },
@@ -2366,12 +2366,12 @@ describe("AcpAdapterV2", () => {
                 },
               }),
               u.done("grok-web-fetch", {
-                title: "Fetch: https://t3.codes",
+                title: "Fetch: https://gabcode.dev",
                 kind: "fetch",
-                rawInput: { variant: "WebFetch", url: "https://t3.codes" },
+                rawInput: { variant: "WebFetch", url: "https://gabcode.dev" },
                 rawOutput: {
                   type: "WebFetch",
-                  Content: { url: "https://t3.codes", content: "GabCode page" },
+                  Content: { url: "https://gabcode.dev", content: "GabCode page" },
                 },
                 content: [{ type: "content", content: { type: "text", text: "GabCode page" } }],
               }),
@@ -2503,7 +2503,7 @@ describe("AcpAdapterV2", () => {
           "completed",
           "Web search: t3 code",
           ["t3 code"],
-          [{ url: "https://t3.codes" }, { url: "https://github.com/pingdotgg/t3code" }],
+          [{ url: "https://gabcode.dev" }, { url: "https://github.com/pingdotgg/t3code" }],
         ],
         [
           "antigravity-web-search",
@@ -2543,7 +2543,7 @@ describe("AcpAdapterV2", () => {
         (c) => c.type === "web_search" && c.nativeItemRef?.nativeId?.endsWith("grok-web-fetch"),
       );
       assert.deepEqual(fetchItem?.type === "web_search" ? fetchItem.results : null, [
-        { url: "https://t3.codes", snippet: "GabCode page" },
+        { url: "https://gabcode.dev", snippet: "GabCode page" },
       ]);
 
       const completedCompaction = items.find(

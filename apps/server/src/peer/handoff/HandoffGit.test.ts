@@ -1283,13 +1283,13 @@ it.layer(layer)("handing a thread's git work to another checkout", (it) => {
         yield* sh(busy, ["commit", "--quiet", "-m", "subagent: bisect notes"]);
         yield* fileSystem.writeFileString(path.join(busy, "scratch.txt"), "half done\n");
 
-        const branch = "t3code/moved/hsub/1-sub-bisect";
+        const branch = "gabcode/moved/hsub/1-sub-bisect";
         const isolated = { cwd: busy, branch };
         const packed = yield* handoff.pack({
           cwd: laptop,
           handoffId: "h-sub",
           outDir,
-          extras: [isolated, { cwd: idle, branch: "t3code/moved/hsub/2-idle" }],
+          extras: [isolated, { cwd: idle, branch: "gabcode/moved/hsub/2-idle" }],
         });
         const [carried, nothing] = packed.extras;
         assert.isTrue(carried?.uncommitted);
@@ -1361,7 +1361,7 @@ it.layer(layer)("handing a thread's git work to another checkout", (it) => {
         );
         assert.match(refused.message, /subagent work/);
         yield* applied.undo;
-        assert.equal(yield* sh(box, ["branch", "--list", "t3code/moved/*"]), "");
+        assert.equal(yield* sh(box, ["branch", "--list", "gabcode/moved/*"]), "");
         assert.equal(yield* sh(box, ["for-each-ref", "refs/t3code"]), "");
 
         // The worktree now matches the parent, but the index still holds a new file.
@@ -1374,7 +1374,7 @@ it.layer(layer)("handing a thread's git work to another checkout", (it) => {
           cwd: laptop,
           handoffId: "staged-child",
           outDir,
-          extras: [{ cwd: idle, branch: "t3code/moved/hsub/2-idle" }, isolated],
+          extras: [{ cwd: idle, branch: "gabcode/moved/hsub/2-idle" }, isolated],
         });
         assert.isNull(staged.extras[1]?.commit);
         assert.equal(staged.extras[1]?.pushedCommit, yield* sh(busy, ["rev-parse", "HEAD"]));
@@ -1540,7 +1540,7 @@ it.layer(layer)("handing a thread's git work to another checkout", (it) => {
 
         // The first try got as far as fetching its snapshot, then the app quit.
         const first = yield* handoff.pack({ cwd: laptop, handoffId: "retry", outDir });
-        const ref = "refs/t3code/handoff/retry/snapshot";
+        const ref = "refs/gabcode/handoff/retry/snapshot";
         yield* sh(box, ["fetch", "--quiet", "--no-tags", first.bundlePath, `${ref}:${ref}`]);
         assert.equal(yield* sh(box, ["rev-parse", ref]), first.snapshot);
 

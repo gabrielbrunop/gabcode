@@ -4,7 +4,7 @@ import { parseAppLink } from "./appLinks.ts";
 import { notificationLinkFromBody } from "./notificationLinks.ts";
 
 describe("parseAppLink", () => {
-  it("maps apps/mobile paths across t3nitro, t3code, and https://app.t3.codes", () => {
+  it("maps apps/mobile paths across t3nitro, t3code, and https://app.gabcode.dev", () => {
     expect(parseAppLink("t3nitro://threads/env%201/thread-1")).toEqual({
       kind: "thread",
       environmentId: "env 1",
@@ -25,7 +25,7 @@ describe("parseAppLink", () => {
       environmentId: "env-1",
       threadId: "thread-2",
     });
-    expect(parseAppLink("https://app.t3.codes/threads/env-1/thread-2")).toEqual({
+    expect(parseAppLink("https://app.gabcode.dev/threads/env-1/thread-2")).toEqual({
       kind: "thread",
       environmentId: "env-1",
       threadId: "thread-2",
@@ -70,7 +70,7 @@ describe("parseAppLink", () => {
   });
 
   it("parses workflow runs and all thread sub-routes", () => {
-    expect(parseAppLink("https://app.t3.codes/workflows/env-1/run-9")).toEqual({
+    expect(parseAppLink("https://app.gabcode.dev/workflows/env-1/run-9")).toEqual({
       kind: "workflow-run",
       environmentId: "env-1",
       runId: "run-9",
@@ -86,14 +86,14 @@ describe("parseAppLink", () => {
       threadId: "thread-1",
       path: "src/app main.ts",
     });
-    expect(parseAppLink("https://app.t3.codes/threads/env-1/thread-1/browser?tabId=tab-2")).toEqual(
-      {
-        kind: "thread-browser",
-        environmentId: "env-1",
-        threadId: "thread-1",
-        tabId: "tab-2",
-      },
-    );
+    expect(
+      parseAppLink("https://app.gabcode.dev/threads/env-1/thread-1/browser?tabId=tab-2"),
+    ).toEqual({
+      kind: "thread-browser",
+      environmentId: "env-1",
+      threadId: "thread-1",
+      tabId: "tab-2",
+    });
     expect(parseAppLink("t3nitro://threads/env-1/thread-1/git")).toEqual({
       kind: "thread-git",
       environmentId: "env-1",
@@ -134,7 +134,7 @@ describe("parseAppLink", () => {
       kind: "settings",
       screen: { name: "Language" },
     });
-    expect(parseAppLink("https://app.t3.codes/settings/diagnostics")).toEqual({
+    expect(parseAppLink("https://app.gabcode.dev/settings/diagnostics")).toEqual({
       kind: "settings",
       screen: { name: "Diagnostics" },
     });
@@ -151,7 +151,7 @@ describe("parseAppLink", () => {
   it("extracts prompt-prefill query params for /new and /threads/:env/:id", () => {
     expect(
       parseAppLink(
-        "https://app.t3.codes/new?prompt=Fix+the+bug&repo=pingdotgg/t3code&provider=codex&model=gpt-5",
+        "https://app.gabcode.dev/new?prompt=Fix+the+bug&repo=pingdotgg/t3code&provider=codex&model=gpt-5",
       ),
     ).toEqual({
       kind: "new-chat",
@@ -175,7 +175,7 @@ describe("parseAppLink", () => {
   });
 
   it("ignores parameters in a URL fragment", () => {
-    expect(parseAppLink("https://app.t3.codes/new#prompt=foo")).toEqual({ kind: "new-chat" });
+    expect(parseAppLink("https://app.gabcode.dev/new#prompt=foo")).toEqual({ kind: "new-chat" });
     expect(parseAppLink("t3nitro://connections/new#pairingUrl=https://evil.example/pair")).toEqual({
       kind: "settings",
       screen: { name: "AddEnvironment" },

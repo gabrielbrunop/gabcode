@@ -232,8 +232,8 @@ export function scopedSettingsSource(
     ? "mixed"
     : sources.has("project")
       ? "project"
-      : sources.has("t3.json")
-        ? "t3.json"
+      : sources.has("gabcode.json")
+        ? "gabcode.json"
         : "environment";
 }
 

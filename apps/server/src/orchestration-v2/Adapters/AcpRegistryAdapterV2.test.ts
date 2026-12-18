@@ -1039,9 +1039,9 @@ describe("AcpRegistryAdapterV2", () => {
           args: [...selfInvocationArgs(selfInvocation, ["acp-mcp-bridge"])],
           env: [
             { name: "ELECTRON_RUN_AS_NODE", value: "1" },
-            { name: "T3_ACP_MCP_ENDPOINT", value: endpoint },
-            { name: "T3_ACP_MCP_AUTHORIZATION", value: authorization },
-            ...(proxy ? [{ name: "T3_ACP_MCP_TOOL_EXPOSURE", value: "deferred-proxy" }] : []),
+            { name: "GABCODE_ACP_MCP_ENDPOINT", value: endpoint },
+            { name: "GABCODE_ACP_MCP_AUTHORIZATION", value: authorization },
+            ...(proxy ? [{ name: "GABCODE_ACP_MCP_TOOL_EXPOSURE", value: "deferred-proxy" }] : []),
           ],
         },
       ];
@@ -1061,9 +1061,9 @@ describe("AcpRegistryAdapterV2", () => {
         copilot.initial.processEnvironment?.GABCODE_THREAD_ID,
         "thread-acp-registry-mcp-transport",
       );
-      assert.equal(copilot.initial.processEnvironment?.T3_ACP_MCP_ENDPOINT, endpoint);
+      assert.equal(copilot.initial.processEnvironment?.GABCODE_ACP_MCP_ENDPOINT, endpoint);
       assert.equal(
-        copilot.initial.processEnvironment?.T3_ACP_MCP_AUTHORIZATION,
+        copilot.initial.processEnvironment?.GABCODE_ACP_MCP_AUTHORIZATION,
         "Bearer opened-token",
       );
 
