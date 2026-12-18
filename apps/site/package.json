@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "pnpm --filter @t3tools/docs build && astro build",
     "preview": "astro preview"
   },
   "dependencies": {
