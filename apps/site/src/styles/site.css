@@ -178,11 +178,6 @@ main.legal :focus-visible {
   color: var(--paper-dim);
 }
 
-.quiet-link {
-  color: var(--paper);
-  font-weight: 500;
-}
-
 /* The timeline: dates sit in the band, what was said sits in the field. */
 
 .memory {
