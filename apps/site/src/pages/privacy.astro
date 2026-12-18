@@ -1,0 +1,147 @@
+---
+import Legal from "../layouts/Legal.astro";
+---
+
+<Legal
+  title="Privacy Policy"
+  effective="December 18, 2026"
+  description="What GabCode and GabCode Connect collect, why, who processes it, and how to delete it."
+>
+  <div class="summary">
+    <p>
+      GabCode runs on your computer. Your code, conversations and project memory stay there, and we
+      never receive them.
+    </p>
+    <p>
+      If you sign in to GabCode Connect, we keep what it needs to reach your computers and send
+      notifications to your phone. You can delete it all at any time.
+    </p>
+  </div>
+
+  <h2>Who we are</h2>
+  <p>
+    GabCode is an open-source project run by Gabriel Bruno Oliveira Pereira, an individual developer
+    in Brazil, who is the controller of the personal data described here. Write to{" "}
+    <a href="mailto:privacy@gabcode.dev">privacy@gabcode.dev</a> with any question or request.
+  </p>
+
+  <h2>The GabCode app</h2>
+  <p>
+    The desktop, web and command-line app stores its data in <code>~/.gabcode</code> on your
+    computer: your projects, messages, memory, pins and settings. None of it is sent to us.
+  </p>
+  <p>
+    GabCode runs coding agents you install yourself, such as Claude Code, Codex or OpenCode. When an
+    agent works, it sends your prompts and code to its own provider, under that provider's terms and
+    privacy policy. We are not part of that exchange.
+  </p>
+  <p>The app itself sends no analytics or usage data to us.</p>
+
+  <h2>GabCode Connect</h2>
+  <p>
+    GabCode Connect is an optional account. It lets the phone app and your other computers reach
+    your machine through a relay at <code>relay.gabcode.dev</code>, and sends notifications about
+    your agents to your phone. To use it, we process the following.
+  </p>
+
+  <h3>Your account</h3>
+  <ul>
+    <li>
+      Your email address, and your name and profile picture if you sign in with Google or GitHub.
+    </li>
+    <li>An account identifier that links the rest of this list to you.</li>
+    <li>If you join the waitlist, your email address and when you joined.</li>
+  </ul>
+
+  <h3>Your computers</h3>
+  <ul>
+    <li>The name you give each linked computer, its public key and the address the relay uses to reach it.</li>
+    <li>
+      If you turn on a managed tunnel, the tunnel and the <code>gabcode.dev</code> hostname assigned
+      to it.
+    </li>
+    <li>Pending requests from computers asking to join your account, until they expire.</li>
+  </ul>
+
+  <h3>Your phones</h3>
+  <ul>
+    <li>
+      Each phone's name, platform and system version, app version, push notification tokens and
+      notification settings.
+    </li>
+    <li>
+      For notifications and Live Activities, the latest status of each active agent: project and
+      thread titles, a short status line and the model's name. The relay keeps only the latest
+      status, not a history.
+    </li>
+    <li>A record of each notification sent, deleted after one day.</li>
+  </ul>
+
+  <h3>Traffic and webhooks</h3>
+  <p>
+    Traffic between your devices and your computer passes through the relay and Cloudflare's network
+    encrypted in transit. The relay does not store it. If you ask it to hold webhooks while your
+    computer is offline, it keeps each one for up to 24 hours, until your computer collects it.
+  </p>
+
+  <h2>Why we process it</h2>
+  <p>
+    We process this data only to provide GabCode Connect: to sign you in, connect your devices to
+    your computers, and send the notifications you ask for. Under Brazil's General Data Protection
+    Law (LGPD), the legal basis is performing our agreement with you. We also keep basic security
+    logs to protect the service against abuse, which is our legitimate interest.
+  </p>
+  <p>We do not sell your data, use it for advertising, or use it to train AI models.</p>
+
+  <h2>Who else processes it</h2>
+  <p>These companies process data for us, only to run the service:</p>
+  <ul>
+    <li><strong>Clerk</strong>: sign-in and account management.</li>
+    <li>
+      <strong>Cloudflare</strong>: hosting of the relay and this website, tunnels, DNS and account
+      emails.
+    </li>
+    <li>
+      <strong>Oracle Cloud</strong>: hosting of the relay's database, in São Paulo, Brazil.
+    </li>
+    <li><strong>Apple</strong> and <strong>Google</strong>: delivery of push notifications.</li>
+    <li>
+      <strong>Google</strong> and <strong>GitHub</strong>, if you choose to sign in with them.
+    </li>
+  </ul>
+  <p>
+    Some of them store or process data outside Brazil, including in the United States. Where that
+    happens, we rely on their contractual commitments to protect it.
+  </p>
+
+  <h2>This website</h2>
+  <p>
+    <code>gabcode.dev</code> uses no cookies and no analytics. Cloudflare, which serves it, keeps
+    standard request logs, such as IP addresses, for security and reliability.
+  </p>
+
+  <h2>How long we keep it</h2>
+  <p>
+    We keep your account data while your account exists. Short-lived records expire on their own as
+    described above. When you delete your account, the relay deletes your computers, phones, tunnels
+    and held webhooks, and we keep only a record that a deletion happened and when.
+  </p>
+
+  <h2>Your rights</h2>
+  <p>
+    You can ask to see, correct, export or delete your data, ask who we share it with, or object to
+    how we process it. Delete your account yourself from your account page at{" "}
+    <a href="https://accounts.gabcode.dev/user">accounts.gabcode.dev</a>, or write to{" "}
+    <a href="mailto:privacy@gabcode.dev">privacy@gabcode.dev</a> for anything else. You can also
+    complain to Brazil's data protection authority, the ANPD.
+  </p>
+
+  <h2>Children</h2>
+  <p>GabCode Connect is not meant for children under 13, and we do not knowingly collect their data.</p>
+
+  <h2>Changes</h2>
+  <p>
+    If we change this policy, we update the date at the top of this page. For a change that affects
+    how we use your data, we also tell account holders by email before it takes effect.
+  </p>
+</Legal>

@@ -1,0 +1,481 @@
+/* Colors come from the app icon: its blue field, its darker left band and its paper-white "g". */
+:root {
+  --cobalt: #3a6ab5;
+  --cobalt-deep: #2b5193;
+  --cobalt-night: #1d3a6e;
+  --paper: #f3eee4;
+  --paper-dim: #c9d3e6;
+  --ink: #121a2e;
+  --ink-muted: #4b5670;
+  --page: #f5f7fb;
+  --line: rgba(18, 26, 46, 0.12);
+
+  /* The icon's band is 279 of its 1024 units wide; the page band keeps that share. */
+  --band: clamp(1.25rem, 27.25vw, 26rem);
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --measure: 40rem;
+
+  --font: "Schibsted Grotesk Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  font-feature-settings: "tnum" 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.on-light :focus-visible,
+main.legal :focus-visible {
+  outline-color: var(--cobalt);
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 0.5rem 0.75rem;
+  z-index: 10;
+}
+
+/* Header ---------------------------------------------------------------- */
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem var(--gutter) 1.25rem calc(var(--band) + var(--gutter));
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 650;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.brand img {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.site-nav {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.975rem;
+}
+
+.site-nav a {
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  text-decoration: underline;
+}
+
+/* Hero: the icon's two blues, with the dark band as the memory's spine. */
+
+.hero {
+  background: linear-gradient(
+    90deg,
+    var(--cobalt-deep) 0,
+    var(--cobalt-deep) var(--band),
+    var(--cobalt) var(--band)
+  );
+  color: var(--paper);
+  padding-bottom: clamp(3.5rem, 8vw, 6.5rem);
+}
+
+.hero-copy {
+  padding: clamp(3rem, 8vw, 6.5rem) var(--gutter) 0 calc(var(--band) + var(--gutter));
+  max-width: calc(var(--band) + var(--gutter) + 48rem);
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 6.2vw, 5rem);
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.hero .lede {
+  margin: 1.5rem 0 0;
+  max-width: 36rem;
+  font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--paper-dim);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  margin-top: 2.25rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.75rem 1.25rem;
+  background: var(--paper);
+  color: var(--cobalt-night);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 0.5rem;
+}
+
+.button:hover {
+  background: #fff;
+}
+
+.quiet-link {
+  color: var(--paper);
+  font-weight: 500;
+}
+
+/* The timeline: dates sit in the band, what was said sits in the field. */
+
+.memory {
+  list-style: none;
+  margin: clamp(3.5rem, 7vw, 5.5rem) 0 0;
+  padding: 0;
+}
+
+.memory-caption {
+  margin: clamp(3.5rem, 7vw, 5.5rem) 0 1rem calc(var(--band) + var(--gutter));
+  font-size: 0.95rem;
+  color: var(--paper-dim);
+}
+
+.memory-caption + .memory {
+  margin-top: 0;
+}
+
+.memory li {
+  display: grid;
+  grid-template-columns: var(--band) minmax(0, 1fr);
+  align-items: baseline;
+  border-top: 1px solid rgba(243, 238, 228, 0.16);
+}
+
+.memory li:last-child {
+  border-bottom: 1px solid rgba(243, 238, 228, 0.16);
+}
+
+.memory time {
+  padding: 1rem 1.25rem 1rem var(--gutter);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  color: var(--paper-dim);
+  white-space: nowrap;
+}
+
+.memory .said {
+  padding: 1rem var(--gutter);
+  max-width: calc(46rem + 2 * var(--gutter));
+}
+
+.memory .who {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--paper-dim);
+}
+
+.memory .text {
+  display: block;
+  font-size: 1.0625rem;
+}
+
+.memory .pin {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px solid rgba(243, 238, 228, 0.5);
+  border-radius: 0.3rem;
+  font-size: 0.8125rem;
+}
+
+.memory .later .text {
+  font-weight: 550;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .memory li {
+    animation: recall 0.5s ease-out both;
+  }
+  .memory li:nth-child(2) {
+    animation-delay: 0.25s;
+  }
+  .memory li:nth-child(3) {
+    animation-delay: 0.5s;
+  }
+  .memory li:nth-child(4) {
+    animation-delay: 0.9s;
+  }
+}
+
+@keyframes recall {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+/* Body sections ----------------------------------------------------------- */
+
+.section {
+  padding: clamp(3.5rem, 8vw, 6rem) var(--gutter) 0 calc(var(--band) + var(--gutter));
+}
+
+.section h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.section > p {
+  max-width: var(--measure);
+  margin: 0 0 1rem;
+  color: var(--ink-muted);
+}
+
+.points {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0 clamp(1.5rem, 4vw, 3.5rem);
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 62rem;
+}
+
+.points li {
+  padding: 1.25rem 0 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.points h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+}
+
+.points p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.status {
+  max-width: var(--measure);
+  margin: 1.5rem 0 0;
+  padding: 0 0 0 1.25rem;
+}
+
+.status li {
+  margin: 0.4rem 0;
+  color: var(--ink-muted);
+}
+
+.status strong {
+  color: var(--ink);
+}
+
+pre.commands {
+  max-width: var(--measure);
+  margin: 1.75rem 0 0;
+  padding: 1.25rem 1.5rem;
+  background: var(--ink);
+  color: #e6ebf5;
+  border-radius: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  line-height: 1.7;
+  overflow-x: auto;
+}
+
+pre.commands .note {
+  color: #8c99b3;
+}
+
+/* Footer ------------------------------------------------------------------ */
+
+.site-footer {
+  margin-top: clamp(4rem, 9vw, 7rem);
+  background: linear-gradient(
+    90deg,
+    var(--cobalt-night) 0,
+    var(--cobalt-night) var(--band),
+    var(--cobalt-deep) var(--band)
+  );
+  color: var(--paper);
+  padding: 2.5rem var(--gutter) 3rem calc(var(--band) + var(--gutter));
+  font-size: 0.95rem;
+}
+
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.site-footer p {
+  margin: 1.25rem 0 0;
+  max-width: 44rem;
+  color: var(--paper-dim);
+}
+
+/* Legal pages ---------------------------------------------------------------- */
+
+.legal-header {
+  background: linear-gradient(
+    90deg,
+    var(--cobalt-deep) 0,
+    var(--cobalt-deep) var(--band),
+    var(--cobalt) var(--band)
+  );
+  color: var(--paper);
+}
+
+.legal-title {
+  padding: clamp(2rem, 5vw, 3.5rem) var(--gutter) clamp(2rem, 5vw, 3rem)
+    calc(var(--band) + var(--gutter));
+}
+
+.legal-title h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.legal-title p {
+  margin: 0.75rem 0 0;
+  color: var(--paper-dim);
+}
+
+main.legal {
+  padding: clamp(2.5rem, 6vw, 4rem) var(--gutter) 0 calc(var(--band) + var(--gutter));
+}
+
+main.legal > * {
+  max-width: var(--measure);
+}
+
+main.legal h2 {
+  margin: 2.75rem 0 0.75rem;
+  font-size: 1.375rem;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+main.legal h2:first-child {
+  margin-top: 0;
+}
+
+main.legal h3 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.0625rem;
+}
+
+main.legal p,
+main.legal li {
+  color: #2c3550;
+}
+
+main.legal ul {
+  padding-left: 1.25rem;
+}
+
+main.legal li {
+  margin: 0.35rem 0;
+}
+
+main.legal .summary {
+  padding: 1.25rem 1.5rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+main.legal .summary p {
+  margin: 0;
+}
+
+main.legal .summary p + p {
+  margin-top: 0.6rem;
+}
+
+/* Narrow screens: the band shrinks to a stripe and dates move above what was said. */
+
+@media (max-width: 47.99rem) {
+  :root {
+    --band: 0.75rem;
+  }
+
+  .site-nav {
+    gap: 1rem;
+  }
+
+  .memory li {
+    grid-template-columns: var(--band) minmax(0, 1fr);
+    grid-template-areas: "band time" "band said";
+  }
+
+  .memory time {
+    grid-area: time;
+    text-align: left;
+    padding: 1rem var(--gutter) 0;
+  }
+
+  .memory .said {
+    grid-area: said;
+    padding-top: 0.25rem;
+  }
+}

@@ -1,0 +1,25 @@
+---
+import Base from "./Base.astro";
+import Header from "../components/Header.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  effective: string;
+}
+
+const { title, description, effective } = Astro.props;
+---
+
+<Base title={`${title} · GabCode`} description={description}>
+  <div class="legal-header">
+    <Header />
+    <div class="legal-title">
+      <h1>{title}</h1>
+      <p>Effective {effective}</p>
+    </div>
+  </div>
+  <main id="main" class="legal">
+    <slot />
+  </main>
+</Base>

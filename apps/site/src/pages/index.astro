@@ -1,0 +1,137 @@
+---
+import Base from "../layouts/Base.astro";
+import Header from "../components/Header.astro";
+
+const memory = [
+  {
+    date: "Mar 3",
+    iso: "2026-03-03",
+    who: "You",
+    text: "Keep sessions in Postgres. SQLite locked up under the worker load we saw.",
+  },
+  {
+    date: "Mar 3",
+    iso: "2026-03-03",
+    who: "Claude Code",
+    pin: true,
+    text: "Sessions live in Postgres, because SQLite locks under worker load.",
+  },
+  {
+    date: "Apr 19",
+    iso: "2026-04-19",
+    who: "You",
+    text: "Let's switch this project to Codex.",
+  },
+  {
+    date: "May 27",
+    iso: "2026-05-27",
+    who: "Codex",
+    later: true,
+    text: "Adding the archive table to Postgres, as you decided on March 3. SQLite would hit the same locks.",
+  },
+];
+
+const points = [
+  {
+    title: "It never forgets",
+    text: "Each project has one memory that keeps every message you have sent. Weeks later, your agent still knows what you decided and why.",
+  },
+  {
+    title: "No starting over",
+    text: "No clearing, no compacting, no new chat that loses the thread. Switch between Claude, Codex or another agent and carry on where you left off.",
+  },
+  {
+    title: "One place to talk",
+    text: "You talk to one main session per project. It splits big jobs into tasks, hands them to worker agents and follows up on their results.",
+  },
+  {
+    title: "Pins keep rules in sight",
+    text: "Pin the decisions and rules your agents must never lose. Agents can suggest pins too.",
+  },
+  {
+    title: "Bring your history",
+    text: "Import past Claude Code sessions and your Claude or ChatGPT chats, with their dates. You see what comes in, and any secrets it spots, before anything is saved.",
+  },
+  {
+    title: "Projects that help each other",
+    text: "One project can look up what another knows, or ask it for help.",
+  },
+];
+---
+
+<Base
+  title="GabCode: coding agents that remember the whole project"
+  description="GabCode runs the coding agents already on your machine and gives each project one memory that never resets."
+>
+  <div class="hero">
+    <Header />
+    <main id="main">
+      <div class="hero-copy">
+        <h1>Coding agents that remember the whole project.</h1>
+        <p class="lede">
+          GabCode runs the agents already on your machine, like Claude Code, Codex and OpenCode,
+          and gives each project one memory that never resets.
+        </p>
+        <div class="hero-actions">
+          <a class="button" href="https://github.com/gabrielbrunop/gabcode">Get it on GitHub</a>
+          <a class="quiet-link" href="/docs">Read the docs</a>
+        </div>
+      </div>
+
+      <p class="memory-caption">One project, three months, two agents:</p>
+      <ol class="memory">
+        {
+          memory.map((entry) => (
+            <li class:list={{ later: entry.later }}>
+              <time datetime={entry.iso}>{entry.date}</time>
+              <span class="said">
+                <span class="who">{entry.who}</span>
+                <span class="text">
+                  {entry.pin && <span class="pin">Pinned</span>}
+                  {entry.text}
+                </span>
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+    </main>
+  </div>
+
+  <section class="section" aria-labelledby="differs">
+    <h2 id="differs">What changes from T3 Code</h2>
+    <p>
+      GabCode keeps T3 Code's desktop, web and phone apps, its agents, git tools and remote access.
+      It changes how conversations and memory work.
+    </p>
+    <ul class="points">
+      {
+        points.map((point) => (
+          <li>
+            <h3>{point.title}</h3>
+            <p>{point.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="status">
+    <h2 id="status">Where it stands</h2>
+    <p>GabCode has no release yet, so you run it from source. These are on the way:</p>
+    <ul class="status">
+      <li>
+        <strong>GabCode Connect</strong>, an optional account that lets the phone app and your
+        other computers reach your machine without setting up a VPN.
+      </li>
+      <li><strong>The iPhone app</strong>, first through TestFlight.</li>
+      <li><strong>Signed desktop builds</strong> for macOS, Windows and Linux.</li>
+    </ul>
+    <pre
+      class="commands"
+      aria-label="Commands to run GabCode from source"><span class="note"># Install Vite+, then run from a clone of the repository</span>
+curl -fsSL https://vite.plus | bash
+vp i
+vp run dev</pre>
+  </section>
+</Base>
