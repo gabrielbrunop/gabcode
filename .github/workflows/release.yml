@@ -680,15 +680,16 @@ jobs:
           retention-days: 30
 
   # One job per platform and architecture (see release-desktop.yml), each
-  # gated only on the JS bundle. GabCode ships macOS only until the
-  # RELEASE_LINUX_WINDOWS repository variable is "true"; until then the Linux
-  # and Windows jobs are skipped and the release publishes without them. Windows targets build on Linux and run their
-  # native checks on a Windows runner of their own architecture.
-  # The Windows jobs also embed the same-arch Linux CLI archive as the WSL
-  # runtime; they wait for that artifact partway through instead of for the
-  # whole Linux job. Every job builds the desktop app; all but macOS x64 also
-  # build the CLI archive for their platform, so a target either ships fully or
-  # not at all.
+  # gated only on the JS bundle. GabCode ships desktop apps for macOS only until
+  # the RELEASE_LINUX_WINDOWS repository variable is "true"; until then the
+  # Windows jobs are skipped and the Linux jobs build only the Linux CLI
+  # archives, which SSH and headless environments install. Windows targets
+  # build on Linux and run their native checks on a Windows runner of their own
+  # architecture. The Windows jobs also embed the same-arch Linux CLI archive as
+  # the WSL runtime; they wait for that artifact partway through instead of for
+  # the whole Linux job. Every job that builds a desktop app, except macOS x64,
+  # also builds the CLI archive for its platform, so a target either ships
+  # fully or not at all.
   desktop_mac_arm64:
     name: Desktop macOS arm64
     needs: [preflight, relay_public_config, build_bundle]
@@ -744,7 +745,7 @@ jobs:
   desktop_linux_x64:
     name: Desktop Linux x64
     needs: [preflight, relay_public_config, build_bundle]
-    if: ${{ vars.RELEASE_LINUX_WINDOWS == 'true' && !cancelled() && needs.preflight.result == 'success' && needs.relay_public_config.result == 'success' && needs.build_bundle.result == 'success' }}
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.relay_public_config.result == 'success' && needs.build_bundle.result == 'success' }}
     uses: ./.github/workflows/release-desktop.yml
     secrets: inherit
     with:
@@ -763,14 +764,15 @@ jobs:
       rust_target: x86_64-unknown-linux-gnu
       resource_key: linux-x64
       cli_archive: true
-      launch_check: true
+      desktop_app: ${{ vars.RELEASE_LINUX_WINDOWS == 'true' }}
+      launch_check: ${{ vars.RELEASE_LINUX_WINDOWS == 'true' }}
 
   # node-pty has no Linux prebuild and compiles from source, so the arm64 app
   # and archive are built on arm64 hardware rather than cross-built.
   desktop_linux_arm64:
     name: Desktop Linux arm64
     needs: [preflight, relay_public_config, build_bundle]
-    if: ${{ vars.RELEASE_LINUX_WINDOWS == 'true' && !cancelled() && needs.preflight.result == 'success' && needs.relay_public_config.result == 'success' && needs.build_bundle.result == 'success' }}
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.relay_public_config.result == 'success' && needs.build_bundle.result == 'success' }}
     uses: ./.github/workflows/release-desktop.yml
     secrets: inherit
     with:
@@ -860,7 +862,7 @@ jobs:
         desktop_win_x64,
         desktop_win_arm64,
       ]
-    if: ${{ !failure() && !cancelled() && needs.preflight.result == 'success' && needs.relay_public_config.result == 'success' && needs.quality.result == 'success' && needs.test.result == 'success' && needs.test_web.result == 'success' && needs.test_server.result == 'success' && needs.desktop_mac_arm64.result == 'success' && needs.desktop_mac_x64.result == 'success' && (needs.desktop_linux_x64.result == 'success' || (vars.RELEASE_LINUX_WINDOWS != 'true' && needs.desktop_linux_x64.result == 'skipped')) && (needs.desktop_linux_arm64.result == 'success' || (vars.RELEASE_LINUX_WINDOWS != 'true' && needs.desktop_linux_arm64.result == 'skipped')) && (needs.desktop_win_x64.result == 'success' || (vars.RELEASE_LINUX_WINDOWS != 'true' && needs.desktop_win_x64.result == 'skipped')) && (needs.desktop_win_arm64.result == 'success' || (vars.RELEASE_LINUX_WINDOWS != 'true' && needs.desktop_win_arm64.result == 'skipped')) }}
+    if: ${{ !failure() && !cancelled() && needs.preflight.result == 'success' && needs.relay_public_config.result == 'success' && needs.quality.result == 'success' && needs.test.result == 'success' && needs.test_web.result == 'success' && needs.test_server.result == 'success' && needs.desktop_mac_arm64.result == 'success' && needs.desktop_mac_x64.result == 'success' && needs.desktop_linux_x64.result == 'success' && needs.desktop_linux_arm64.result == 'success' && (needs.desktop_win_x64.result == 'success' || (vars.RELEASE_LINUX_WINDOWS != 'true' && needs.desktop_win_x64.result == 'skipped')) && (needs.desktop_win_arm64.result == 'success' || (vars.RELEASE_LINUX_WINDOWS != 'true' && needs.desktop_win_arm64.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

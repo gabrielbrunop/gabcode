@@ -64,6 +64,12 @@ on:
         required: false
         default: false
         type: boolean
+      # Whether the job builds and uploads the desktop app. Off for a platform
+      # that ships only its CLI archive, which remote environments install.
+      desktop_app:
+        required: false
+        default: true
+        type: boolean
       # Whether the job opens the packaged app against a seeded database and
       # opens a thread before uploading it. Linux AppImage or macOS DMG.
       launch_check:
@@ -594,6 +600,7 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Build desktop artifact
+        if: inputs.desktop_app
         shell: bash
         env:
           # pnpm only goes to the registry for packages or versions the cache lacks.
@@ -798,6 +805,7 @@ jobs:
           compression-level: 1
 
       - name: Collect release assets
+        if: inputs.desktop_app
         shell: bash
         run: |
           set -euo pipefail
@@ -856,6 +864,7 @@ jobs:
           cp "$source_path" "$target_dir/$binary_name"
 
       - name: Upload build artifacts
+        if: inputs.desktop_app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ inputs.platform }}-${{ inputs.arch }}
