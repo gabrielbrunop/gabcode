@@ -4184,6 +4184,24 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     return decided.success;
   });
 
+  // A project's chat holds its memory and starts its workers (DESIGN 4.1). Only a thread already
+  // made the chat counts: asking memory would make an unused first thread the chat.
+  const isProjectChat = (threadId: ThreadId) =>
+    projectionStore.findThread(threadId).pipe(
+      Effect.flatMap((thread) =>
+        thread === null
+          ? Effect.succeed(false)
+          : projects
+              .get(thread.projectId)
+              .pipe(
+                Effect.map(
+                  (project) => Option.isSome(project) && project.value.mainThreadId === threadId,
+                ),
+              ),
+      ),
+      Effect.orElseSucceed(() => false),
+    );
+
   const dispatchThreadMutation = Effect.fn("orchestrationV2.dispatch.threadMutation")(function* (
     command: Extract<
       OrchestrationV2ServerCommand,
@@ -15259,6 +15277,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         yield* dispatchThreadVisit(command, events);
         break;
       case "thread.auto-settle": {
+        if (yield* isProjectChat(command.threadId)) {
+          return yield* new OrchestratorDispatchError({
+            commandId: command.commandId,
+            commandType: command.type,
+            cause: "A project's chat stays in the list; it is never settled.",
+          });
+        }
         // Recheck live state; changes and explicit overrides take precedence over the sweep snapshot.
         const thread = yield* projectionStore
           .getThread(command.threadId)
@@ -15368,29 +15393,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         break;
       }
       case "thread.archive":
-        // A project's main session holds its memory and starts its workers (DESIGN 4.1). Only a
-        // thread already made main counts: asking memory would make an unused first thread main.
-        if (
-          yield* projectionStore.findThread(command.threadId).pipe(
-            Effect.flatMap((thread) =>
-              thread === null
-                ? Effect.succeed(false)
-                : projects
-                    .get(thread.projectId)
-                    .pipe(
-                      Effect.map(
-                        (project) =>
-                          Option.isSome(project) && project.value.mainThreadId === command.threadId,
-                      ),
-                    ),
-            ),
-            Effect.orElseSucceed(() => false),
-          )
-        ) {
+        if (yield* isProjectChat(command.threadId)) {
           return yield* new OrchestratorDispatchError({
             commandId: command.commandId,
             commandType: command.type,
-            cause: "A project's main session can't be archived; archive its workers instead.",
+            cause: "A project's chat can't be archived; archive its workers instead.",
           });
         }
         yield* dispatchThreadMutation(command, events, effects);
@@ -15399,8 +15406,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         yield* dispatchThreadMutation(command, events, effects);
         break;
       case "thread.settle":
-      case "thread.unsettle":
       case "thread.snooze":
+        // Work starts in the project's chat, so it never leaves the list (DESIGN 4.1).
+        if (yield* isProjectChat(command.threadId)) {
+          return yield* new OrchestratorDispatchError({
+            commandId: command.commandId,
+            commandType: command.type,
+            cause: "A project's chat stays in the list; settle or snooze its workers instead.",
+          });
+        }
+        yield* dispatchThreadMutation(command, events, effects);
+        break;
+      case "thread.unsettle":
       case "thread.unsnooze":
       case "thread.auto-settle.set":
       case "thread.pin":

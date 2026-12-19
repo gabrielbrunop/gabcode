@@ -98,6 +98,7 @@ import {
   THREAD_LIST_V2_SETTLED_INITIAL_COUNT,
   THREAD_LIST_V2_SETTLED_PAGE_COUNT,
   type ThreadListV2ListItem,
+  projectChatsOf,
 } from "../threads/threadListV2";
 import {
   insertThreadListShelfSpacer,
@@ -411,6 +412,8 @@ export function HomeScreen(props: HomeScreenProps) {
     return map;
   })();
 
+  const projectChats = useMemo(() => projectChatsOf(props.projects), [props.projects]);
+
   const v2ProjectScopeKey = props.selectedProjectKey;
   // An archived project's filter reads as all projects, matching the filter menu.
   const v2ScopedProjectGroup = findHomeProjectScope(
@@ -550,6 +553,7 @@ export function HomeScreen(props: HomeScreenProps) {
     settledShelfExpanded,
     selectedThreadKey,
     toggledGroupKeys,
+    projectChats,
   });
   // Called as `props.onSelectThread(...)`, the compiler would cache this handler on the whole
   // props object, which is new on every render of Home's parent.
@@ -782,6 +786,7 @@ export function HomeScreen(props: HomeScreenProps) {
         outline={item.item.outline}
         groupEnd={item.item.groupEnd}
         groupActive={item.item.groupActive}
+        underProjectChat={item.item.underProjectChat}
         canGroupThreads={rowPermissions.canGroupThreads}
         threadGroups={listedThreadGroups}
         hasQueuedMessages={item.hasQueuedMessages}

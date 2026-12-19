@@ -699,6 +699,8 @@ type SidebarThreadRowProps = {
   section?: SidebarSection | undefined;
   variantAction: SidebarSweepAction;
   settlementSupported: boolean;
+  /** A worker listed right under its project's chat, indented to show it belongs there. */
+  underProjectChat?: boolean;
   snoozeSupported: boolean;
   pinningSupported: boolean;
   multiplePullRequestsSupported: boolean;
@@ -1811,6 +1813,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         className={cn(
           "list-none",
           !outline && skipOffscreenClassName,
+          props.underProjectChat && "ps-4",
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
@@ -2101,7 +2104,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className={cn(
         "list-none py-0.5 [content-visibility:auto]",
         sortable?.isDragging && "relative z-20",
-        props.dragInGroup && "ps-5",
+        props.dragInGroup ? "ps-5" : props.underProjectChat && "ps-4",
       )}
       style={{ ...sortableRootProps.style, containIntrinsicSize: `auto ${cardHeight}` }}
     >

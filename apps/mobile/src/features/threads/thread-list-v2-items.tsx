@@ -637,6 +637,8 @@ const GROUP_RAIL_RADIUS = 4;
  * The web sidebar's group connector: a line under the heading's chevron that branches into the
  * middle of each row with a rounded elbow and ends at the last row's elbow.
  */
+const THREAD_LIST_V2_WORKER_INDENT = 16;
+
 function ThreadGroupRail(props: {
   readonly end: boolean;
   readonly active: boolean;
@@ -1311,6 +1313,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   readonly groupEnd?: boolean;
   /** The group holds the selected thread, which brightens its connector. */
   readonly groupActive?: boolean;
+  /** A worker listed right under its project's chat, indented to show it belongs there. */
+  readonly underProjectChat?: boolean;
   readonly thread: EnvironmentThreadShell;
   readonly variant: ThreadListV2Variant;
   readonly hasQueuedMessages?: boolean;
@@ -1611,6 +1615,9 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const handleArchive = useCallback(() => onArchiveThread(thread), [onArchiveThread, thread]);
 
   const canUnsettle = variant === "slim";
+  // Work starts in the project's chat, so it never leaves the list; one settled or snoozed
+  // before keeps only the action that brings it back.
+  const chatStays = props.project?.mainThreadId === thread.id && !canUnsettle && !snoozedRow;
   // The gate's only time-dependent edge is the queued-turn grace window, so its
   // expiry is known without a clock: evaluate at the message's own timestamp.
   // A gate held by runtime status has no expiry, and no clock tick opens it.
@@ -1881,6 +1888,17 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         m,
       );
     }
+    if (chatStays) {
+      return layoutThreadListV2RowMenuActions(
+        {
+          ...shared,
+          direct: [...pinMenuItems, ...quickTail],
+          organize: [...organizeBase, ...reorderMenuItems],
+          trailing: copyActions,
+        },
+        m,
+      );
+    }
     return layoutThreadListV2RowMenuActions(
       {
         ...shared,
@@ -1913,6 +1931,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     onStartMultiSelect,
     thread.runtime,
     canUnsettle,
+    chatStays,
     pinMenuItems,
     props.settlementSupported,
     reorderMenuItems,
@@ -2081,13 +2100,15 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     swipeActions.primary,
     thread.title,
   ]);
-  const buttons = resolveThreadSwipeButtons(
-    swipeActions,
-    props.threadSwipes,
-    thread,
-    canOperateThread,
-    props.pinningSupported,
-  );
+  const buttons = chatStays
+    ? { primary: null, secondary: null }
+    : resolveThreadSwipeButtons(
+        swipeActions,
+        props.threadSwipes,
+        thread,
+        canOperateThread,
+        props.pinningSupported,
+      );
   function swipeButton(id: typeof buttons.primary) {
     if (id === null) return null;
     if (id === swipeActions.primary) return defaultAction;
@@ -2372,10 +2393,14 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
 
   const selectionHint = multiSelected ? gt`Deselects this thread.` : gt`Selects this thread.`;
   const rowBackgroundClassName = rowAppearance.className;
-  const cardStyle =
+  const baseCardStyle =
     multiSelected && !selected
       ? { ...rowAppearance.cardStyle, backgroundColor: theme["--color-thread-hover"] }
       : rowAppearance.cardStyle;
+  const cardStyle =
+    props.underProjectChat === true && !grouped
+      ? { ...baseCardStyle, marginLeft: THREAD_LIST_V2_WORKER_INDENT }
+      : baseCardStyle;
   const slimStyle =
     multiSelected && !selected
       ? { ...rowAppearance.style, backgroundColor: theme["--color-thread-hover"] }

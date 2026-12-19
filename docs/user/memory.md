@@ -10,6 +10,8 @@ Each project has one memory and one **project chat**, where you talk to the proj
 - **Threads started elsewhere**: Threads started from the command line, scheduled tasks or webhooks are workers of the chat too, and their work joins the project's memory.
 - **Workers**: The project chat answers questions itself and gives longer work (code changes, builds and tests, long investigations) to workers. A worker starts from the project's memory and reports back to the chat, so the chat stays free while it runs.
 - **Workers on other machines**: The project chat can hand a task to a [linked machine](remote-access.md). That worker reads and writes the project's memory on the chat's machine, so the linked machine needs a link back to it.
+- **In the sidebar**: The project chat leads its project's threads, and its workers sit indented under it, newest first. The whole project moves up with its latest activity.
+- **The chat stays in the list**: The project chat can't be settled, snoozed or archived. Settle or archive its workers instead.
 - **The chat stays put**: The project chat can't be moved to another machine, because its memory stays where it is.
 
 ## What a request carries

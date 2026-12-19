@@ -48,6 +48,7 @@ import {
   searchThreadList,
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
+  workersUnderChat,
 } from "@t3tools/client-runtime/state/thread-list";
 import { activeSortKeys, sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
 import { threadGroups } from "@t3tools/client-runtime/state/thread-groups";
@@ -432,6 +433,8 @@ interface SidebarThreadPartitionInput {
   readonly workingShelfEnabled: boolean;
   /** Boring mode: folders list active threads by the user's latest message. */
   readonly sortActiveBySend: boolean;
+  /** Each project's chat by `environmentId:projectId`; its workers list under it. */
+  readonly projectChats: ReadonlyMap<string, ThreadId>;
   // Snooze wakes, the queued-turn grace and the Working shelf's exit grace depend
   // on the clock, so the minute tick, the precise snooze-wake tick and the inbox
   // tracker's expiry version are inputs: a new key repartitions.
@@ -498,6 +501,14 @@ function useSidebarThreads(input: {
     folderGroups,
     keepEmptyFolders: keepEmpty,
   } = input;
+  const projects = useProjects();
+  const projectChats = new Map(
+    projects.flatMap((project) =>
+      project.mainThreadId
+        ? [[`${project.environmentId}:${project.id}`, project.mainThreadId] as const]
+        : [],
+    ),
+  );
   const shelfRouteThreadKey = routeRowThreadKey === departingThreadKey ? null : routeRowThreadKey;
   // Folders already separate the work, so boring mode has no Working shelf.
   const workingShelfEnabled =
@@ -549,6 +560,7 @@ function useSidebarThreads(input: {
     optimisticDrop,
     workingShelfEnabled,
     sortActiveBySend: folderGroups !== null,
+    projectChats,
     clockKey: `${nowMinute}:${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
@@ -620,6 +632,13 @@ function useSidebarThreads(input: {
     ...visibleSnoozedThreads,
     ...renderedSettledThreads,
   ];
+  const chatOf = (thread: EnvironmentThreadShell) =>
+    projectChats.get(`${thread.environmentId}:${thread.projectId}`);
+  const workerKeysUnderChat = new Set(
+    [pinnedThreads, activeThreads, visibleWorkingThreads, visibleSnoozedThreads].flatMap((list) => [
+      ...workersUnderChat(list, chatOf),
+    ]),
+  );
   const sectionByThreadKey = new Map<string, SidebarSection>();
   for (const [list, section] of [
     [pinnedThreads, "pinned"],
@@ -674,6 +693,7 @@ function useSidebarThreads(input: {
     settledThreadKeys: new Set(settledThreads.map(threadShellKey)),
     snoozedThreadKeys: new Set(snoozedThreads.map(threadShellKey)),
     sectionByThreadKey,
+    workerKeysUnderChat,
     pinnedKeys: pinnedThreads.map(threadShellKey),
     activeKeys: activeThreads.map(threadShellKey),
     pinnedKeysById: new Map(
@@ -701,6 +721,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     optimisticDrop,
     workingShelfEnabled,
     sortActiveBySend,
+    projectChats,
   } = input;
   const preciseNow = new Date().toISOString();
   const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
@@ -716,6 +737,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     sortActiveBySend,
     isWorking: inboxObservation.isWorking,
     inboxReturnAt: inboxObservation.returnedAt,
+    projectChatOf: (thread) => projectChats.get(`${thread.environmentId}:${thread.projectId}`),
     overrideThread:
       optimisticDrop === null
         ? undefined
@@ -1376,6 +1398,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     settledThreadKeys,
     snoozedThreadKeys,
     sectionByThreadKey,
+    workerKeysUnderChat,
     pinnedKeys,
     activeKeys,
     pinnedKeysById,
@@ -3628,6 +3651,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const isCard =
                         section === "active" || section === "pinned" || section === "working";
                       const outline = outlines.get(threadKey);
+                      // The project chat is where work starts, so it never leaves the list; one
+                      // settled or snoozed before keeps the button that brings it back.
+                      const isProjectChat =
+                        projectByKey.get(`${thread.environmentId}:${thread.projectId}`)
+                          ?.mainThreadId === thread.id;
                       const rowVariant = outline
                         ? "outline"
                         : folderRow
@@ -3676,8 +3704,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 ? "unsettle"
                                 : "settle"
                           }
-                          settlementSupported={serverConfigs.has(thread.environmentId)}
-                          snoozeSupported={serverConfigs.has(thread.environmentId)}
+                          underProjectChat={workerKeysUnderChat.has(threadKey)}
+                          settlementSupported={
+                            serverConfigs.has(thread.environmentId) &&
+                            (section === "settled" || !isProjectChat)
+                          }
+                          snoozeSupported={
+                            serverConfigs.has(thread.environmentId) &&
+                            (section === "snoozed" || !isProjectChat)
+                          }
                           pinningSupported={serverConfigs.has(thread.environmentId)}
                           multiplePullRequestsSupported={serverConfigs.has(thread.environmentId)}
                           isPinned={thread.pinnedAt != null}

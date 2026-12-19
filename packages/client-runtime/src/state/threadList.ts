@@ -194,6 +194,8 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
   readonly isWorking?: ((thread: T) => boolean) | undefined;
   readonly inboxReturnAt?: ((thread: T) => number | undefined) | undefined;
   readonly sortSettled?: ((threads: readonly T[]) => readonly T[]) | undefined;
+  /** The chat of the thread's project; its workers list under it, see gatherProjectWorkers. */
+  readonly projectChatOf?: ProjectChatOf<T> | undefined;
   readonly overrideThread?:
     | ((
         thread: T,
@@ -257,31 +259,36 @@ export function partitionThreadList<T extends PartitionableThread>(
       snoozed: isSnoozed,
       settled: isSettled,
       pinned: isPinned,
-      // A group stays in place while its members work, so its threads never wait in Working.
+      // A group stays in place while its members work, so its threads never wait in Working,
+      // and so does a project chat with its workers.
       working:
         !isSnoozed &&
         !isSettled &&
         !isPinned &&
         workingShelfEnabled &&
         !thread.group &&
+        !input.projectChatOf?.(thread) &&
         checkWorking(thread),
     });
     pushToSection(section, thread, pinned, active, working, snoozed, settled);
   }
 
   placePinnedGroups(pinned, active);
-  const pinnedThreads = adjacentGroupMembers(sortPinnedThreadsByOrderKey(pinned));
-  const activeThreads = adjacentGroupMembers(
-    input.sortActiveBySend
-      ? sortWorkingThreadsBySend(active)
-      : workingShelfEnabled
-        ? sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads)
-        : sortActiveThreadsByOrderKey(active, undefined, visibleThreads),
-    true,
+  const gather = (threads: readonly T[]) => gatherProjectWorkers(threads, input.projectChatOf);
+  const pinnedThreads = gather(adjacentGroupMembers(sortPinnedThreadsByOrderKey(pinned)));
+  const activeThreads = gather(
+    adjacentGroupMembers(
+      input.sortActiveBySend
+        ? sortWorkingThreadsBySend(active)
+        : workingShelfEnabled
+          ? sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads)
+          : sortActiveThreadsByOrderKey(active, undefined, visibleThreads),
+      true,
+    ),
   );
-  const workingThreads = adjacentGroupMembers(sortWorkingThreadsBySend(working), true);
+  const workingThreads = gather(adjacentGroupMembers(sortWorkingThreadsBySend(working), true));
   const snoozedByWake = sortSnoozedThreads(snoozed);
-  const snoozedThreads = adjacentGroupMembers(snoozedByWake, true);
+  const snoozedThreads = gather(adjacentGroupMembers(snoozedByWake, true));
   // Settled stays in settled order: the shelf pages by thread, then gathers each page's groups.
   const settledThreads = (input.sortSettled ?? sortSettledThreads)(settled);
   // Read before grouping: listing groups first can put a later wake on the first row.
@@ -304,6 +311,64 @@ export function partitionThreadList<T extends PartitionableThread>(
     ],
     nextSnoozeWakeAt,
   };
+}
+
+/** The id of the chat of a thread's project, or null where its project has none. */
+export type ProjectChatOf<T> = (thread: T) => ThreadId | null | undefined;
+
+type ProjectMember = Pick<EnvironmentThreadShell, "environmentId" | "id" | "group">;
+
+/**
+ * A project's chat leads its project's threads in a shelf, and its workers follow it in shelf
+ * order, all at the place of the project's highest thread. Threads in a group stay with it.
+ */
+export function gatherProjectWorkers<T extends ProjectMember>(
+  threads: readonly T[],
+  chatOf: ProjectChatOf<T> | undefined,
+): readonly T[] {
+  if (chatOf === undefined) return threads;
+  const projects = new Map<string, { chat: T | undefined; workers: T[] }>();
+  const order: Array<T | string> = [];
+  for (const thread of threads) {
+    const chatId = thread.group ? null : chatOf(thread);
+    if (!chatId) {
+      order.push(thread);
+      continue;
+    }
+    const key = scopedThreadKey(scopeThreadRef(thread.environmentId, chatId));
+    let project = projects.get(key);
+    if (project === undefined) {
+      project = { chat: undefined, workers: [] };
+      projects.set(key, project);
+      order.push(key);
+    }
+    if (thread.id === chatId) project.chat = thread;
+    else project.workers.push(thread);
+  }
+  if (projects.size === 0) return threads;
+  return order.flatMap((item) => {
+    if (typeof item !== "string") return [item];
+    const project = projects.get(item)!;
+    return project.chat === undefined ? project.workers : [project.chat, ...project.workers];
+  });
+}
+
+/** Keys of the workers listed right under their project's chat, which show indented. */
+export function workersUnderChat<T extends ProjectMember>(
+  threads: readonly T[],
+  chatOf: ProjectChatOf<T> | undefined,
+): ReadonlySet<string> {
+  const under = new Set<string>();
+  if (chatOf === undefined) return under;
+  let leading: ThreadId | null = null;
+  for (const thread of threads) {
+    const chatId = thread.group ? null : chatOf(thread);
+    if (chatId && thread.id === chatId) leading = chatId;
+    else if (chatId && chatId === leading) {
+      under.add(scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)));
+    } else leading = null;
+  }
+  return under;
 }
 
 function pushToSection<T>(

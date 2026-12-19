@@ -349,9 +349,19 @@ export const make = Effect.gen(function* () {
     for (const [key, readAtMs] of quietOpenReadAt) {
       if (nowMs - readAtMs >= QUIET_SYNC_INTERVAL_MS) quietOpenReadAt.delete(key);
     }
+    // A project's chat never settles (the orchestrator refuses it), so the sweep leaves it alone.
+    const projectChats = new Set(
+      (threadId === undefined
+        ? projectShells
+        : yield* projectStore.listShells({
+            projectIds: [...new Set(threads.map((thread) => thread.projectId))],
+          })
+      ).flatMap((project) => (project.mainThreadId ? [project.mainThreadId] : [])),
+    );
     // Merge events resweep all candidates because unlinked threads settle through branch lookup.
     const candidates = threads.filter(
       (thread) =>
+        !projectChats.has(thread.id) &&
         (automaticSettlementEnabled || isDelegatedAppThread(thread)) &&
         isAutoSettlementCandidate(thread, nowMs),
     );

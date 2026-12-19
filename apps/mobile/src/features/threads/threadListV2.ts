@@ -48,7 +48,9 @@ import {
   type ThreadListV2ProjectFolderMoreListItem,
   type ThreadListV2ProjectFolders,
   type ThreadListV2Variant,
+  workersUnderChat,
 } from "@t3tools/client-runtime/state/thread-list";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
@@ -61,7 +63,7 @@ import {
   resolveThreadActivityTimestamp,
   sortPinnedThreadsByOrderKey,
 } from "@t3tools/client-runtime/state/thread-sort";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 
 import type { ThreadListProvider } from "../../state/thread-list-environments";
@@ -338,6 +340,8 @@ export interface ThreadListV2Item {
   readonly groupEnd?: boolean;
   /** Its group holds the selected thread. */
   readonly groupActive?: boolean;
+  /** A worker listed right under its project's chat, indented to show it belongs there. */
+  readonly underProjectChat?: boolean;
   readonly thread: EnvironmentThreadShell;
   readonly variant: ThreadListV2Variant;
   readonly snoozed: boolean;
@@ -453,6 +457,7 @@ export function threadListV2ListItemsAreEqual(
         groupRowsEqual(previous.item.outline, item.item.outline) &&
         previous.item.groupEnd === item.item.groupEnd &&
         previous.item.groupActive === item.item.groupActive &&
+        previous.item.underProjectChat === item.item.underProjectChat &&
         previous.item.variant === item.item.variant &&
         previous.item.snoozed === item.item.snoozed &&
         previous.item.pinned === item.item.pinned &&
@@ -687,6 +692,23 @@ export function buildThreadListV2ListItems(input: {
 
 const sortSettledThreadsReusingLast = createMemoizedSettledThreadSorter<EnvironmentThreadShell>();
 
+/** Each project's chat by `environmentId:projectId`, for the list to lead with it. */
+export function projectChatsOf(
+  projects: ReadonlyArray<{
+    readonly environmentId: EnvironmentId;
+    readonly id: ProjectId;
+    readonly mainThreadId?: ThreadId | null | undefined;
+  }>,
+): ReadonlyMap<string, ThreadId> {
+  return new Map(
+    projects.flatMap((project) =>
+      project.mainThreadId
+        ? [[`${project.environmentId}:${project.id}`, project.mainThreadId] as const]
+        : [],
+    ),
+  );
+}
+
 export function buildThreadListV2Items(input: {
   readonly pendingOrder?: PendingThreadOrder | null;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
@@ -719,6 +741,8 @@ export function buildThreadListV2Items(input: {
   readonly unloadedSettledCount?: number;
   /** Groups toggled away from how their section starts (see threadGroupCollapseKey). */
   readonly toggledGroupKeys?: ReadonlySet<string>;
+  /** Each project's chat by `environmentId:projectId`; its workers list under it. */
+  readonly projectChats?: ReadonlyMap<string, ThreadId>;
 }): ThreadListV2Layout {
   const now = input.now;
   const pending =
@@ -737,6 +761,12 @@ export function buildThreadListV2Items(input: {
     : null;
   const projectFolders = input.projectFolders ?? null;
   const workingShelfEnabled = input.workingShelfEnabled === true && projectFolders === null;
+  const projectChats = input.projectChats;
+  const chatOf =
+    projectChats === undefined
+      ? undefined
+      : (thread: EnvironmentThreadShell) =>
+          projectChats.get(`${thread.environmentId}:${thread.projectId}`);
   const partition = partitionThreadList({
     threads: input.threads,
     now,
@@ -751,6 +781,7 @@ export function buildThreadListV2Items(input: {
     isWorking: input.isWorking,
     inboxReturnAt: input.inboxReturnAt,
     sortSettled: sortSettledThreadsReusingLast,
+    ...(chatOf === undefined ? {} : { projectChatOf: chatOf }),
   });
 
   if (foldSearchQuery(input.searchQuery).length > 0) {
@@ -855,10 +886,14 @@ export function buildThreadListV2Items(input: {
             selectedThreadKey,
           });
     groupHeadings.push(...grouped.headings);
+    const underChat = workersUnderChat(grouped.threads, chatOf);
     for (const thread of grouped.threads) {
       items.push({
         thread,
         outline: grouped.outlines?.get(thread),
+        ...(underChat.has(scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)))
+          ? { underProjectChat: true }
+          : {}),
         ...(grouped.ends?.has(thread) ? { groupEnd: true } : {}),
         ...(thread.group && grouped.activeIds?.has(thread.group.id) ? { groupActive: true } : {}),
         ...shape,

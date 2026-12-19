@@ -375,7 +375,7 @@ export function buildSidebarThreadMenuItems(
             : { id: "pin" as const, label: resolve(msg({ context: "verb, pin the thread" })`Pin`) },
         ]
       : []),
-    ...(state.supports.snooze
+    ...(state.supports.snooze && (state.isSnoozed || state.isMainSession !== true)
       ? [
           state.isSnoozed
             ? {
@@ -390,7 +390,7 @@ export function buildSidebarThreadMenuItems(
               },
         ]
       : []),
-    ...(state.supports.settlement
+    ...(state.supports.settlement && (state.isSettled || state.isMainSession !== true)
       ? [
           state.isSettled
             ? {
@@ -556,7 +556,7 @@ export function buildThreadActionMenuItems(
             : { id: "pin" as const, label: resolve(msg("Pin thread")), icon: "pin" },
         ]
       : []),
-    ...(state.supports.settlement
+    ...(state.supports.settlement && (state.isSettled || state.isMainSession !== true)
       ? [
           state.isSettled
             ? {
@@ -567,7 +567,7 @@ export function buildThreadActionMenuItems(
             : { id: "settle" as const, label: resolve(msg("Settle thread")), icon: "circle-check" },
         ]
       : []),
-    ...(state.supports.snooze
+    ...(state.supports.snooze && (state.isSnoozed || state.isMainSession !== true)
       ? [
           state.isSnoozed
             ? { id: "unsnooze" as const, label: resolve(msg("Wake thread")), icon: "clock" }

@@ -25,7 +25,7 @@ import * as ServerSettings from "../../serverSettings.ts";
 import * as Memory from "../memory/Memory.ts";
 
 /** The title a project chat starts with; the owner can rename it like any thread. */
-export const PROJECT_CHAT_TITLE = "Project chat";
+const PROJECT_CHAT_TITLE = "Project chat";
 
 /**
  * Every project has its chat from the moment it exists, so all other threads in it are its
