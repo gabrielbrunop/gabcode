@@ -2,6 +2,7 @@ import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
 
+import { HOME_TOOL, HomeInput, HomeResult } from "../../../gabcode/memory/Home.ts";
 import * as Memory from "../../../gabcode/memory/Memory.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -108,10 +109,24 @@ const MemoryPinsUsedTool = Tool.make("memory_pins_used", {
   .annotate(Tool.OpenWorld, false)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
+// What a linked machine calls for a worker it runs for a project chat here; no agent sees it.
+const MemoryHomeTool = Tool.make(HOME_TOOL, {
+  ...shared,
+  description:
+    "Serve a worker that a project chat here delegated to the calling machine from this machine's memory: its turns' context, its memory reads, and its reports.",
+  parameters: HomeInput,
+  success: HomeResult,
+})
+  .annotate(Tool.Title, "Serve a remote worker's memory")
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.linkedCallersOnly);
+
 export const MemoryToolkit = Toolkit.make(
   MemoryZoomTool,
   MemorySearchTool,
   MemoryDateTool,
   MemoryRebuildTool,
   MemoryPinsUsedTool,
+  MemoryHomeTool,
 );

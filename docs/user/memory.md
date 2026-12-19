@@ -2,6 +2,15 @@
 
 Every message you send starts a fresh provider session. The agent knows the project's past from its memory, which GabCode puts at the start of the request.
 
+## Project chat and workers
+
+Each project has one memory and one **project chat**, where you talk to the project. The first thread you start in a project becomes its chat, marked **Project chat** in the sidebar.
+
+- **All work starts there**: New thread actions in a project that has a chat open the chat.
+- **Workers**: The project chat answers questions itself and gives longer work (code changes, builds and tests, long investigations) to workers. A worker starts from the project's memory and reports back to the chat, so the chat stays free while it runs.
+- **Workers on other machines**: The project chat can hand a task to a [linked machine](remote-access.md). That worker reads and writes the project's memory on the chat's machine, so the linked machine needs a link back to it.
+- **The chat stays put**: The project chat can't be moved to another machine, because its memory stays where it is.
+
 ## What a request carries
 
 - **Pins**: Instructions you keep in sight, word for word. Pins for every project come first, then the project's own.

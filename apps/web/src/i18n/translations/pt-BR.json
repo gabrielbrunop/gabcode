@@ -19441,6 +19441,7 @@
   ],
   "f21837892a7c1322": "Veja seus agentes, importe projetos e configure seu celular.",
   "4caaafb5bd6e5556": "Jurídico",
+  "e36a9e484510a94c": "Como tratamos seus dados.",
   "3446a945b6ceefd8": "Avisos de dependências, recursos e ferramentas opcionais usados pelo GabCode.",
   "e39a57514be028e9": "Revisar",
   "7c0512387c3a42ea": "Estável",
@@ -21604,9 +21605,9 @@
   "47b0ec14afc8d78e": ", falhou",
   "d65c42826207b5ea": ", pronto",
   "ed6d7d499e49f776": ", trabalhando",
-  "045e0e001ebc1330": ["Novo worker em ", ["project"]],
-  "70fd83b10d2f8db7": [
-    "Novo worker em ",
+  "a980c8211a679bd3": ["Abrir o chat de ", ["project"]],
+  "5fade076496e189d": [
+    "Abrir o chat de ",
     {
       "i": 1,
       "v": "v"
@@ -21707,7 +21708,7 @@
   "f8fec76a8dea38d4": "Rascunho não enviado",
   "b0b811c800c8af57": "Desafixar thread",
   "4851fe12e61ec84b": "Dispensar notificação de despertar",
-  "ac3a4a6b15321cb9": "Principal",
+  "2eef976770ee382b": "Chat do projeto",
   "4fca00950ff1db87": "Regenerando título",
   "6bf3499c98fc67f2": "Despertou",
   "467c8192b9726ba6": "Reabrir thread",
@@ -23129,6 +23130,5 @@
   "8a7fde7c3ead39fc": "Guia de revisão pronto",
   "6d7f7e9d1c304fbf": "O guia de revisão falhou",
   "3c0251c48f1b09b1": "Abrir guia",
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão",
-  "e36a9e484510a94c": "Como tratamos seus dados."
+  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
 }

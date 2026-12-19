@@ -136,6 +136,7 @@ describe("sidebar header new thread", () => {
       defaultProjectRef: currentProjectRef,
       defaultProjectFallbackReady: true,
       handleNewThread: startThread,
+      startWork: startThread,
       routeDraftId: null,
       routeThreadRef: null,
     });
@@ -182,6 +183,7 @@ describe("sidebar numbered jumps", () => {
       defaultProjectRef: null,
       defaultProjectFallbackReady: true,
       handleNewThread: vi.fn(),
+      startWork: vi.fn(),
       routeDraftId: null,
       routeThreadRef: threadRef,
     });
@@ -256,6 +258,7 @@ describe("sidebar render isolation", () => {
       },
       defaultProjectFallbackReady: true,
       handleNewThread: vi.fn().mockResolvedValue(null),
+      startWork: vi.fn().mockResolvedValue(null),
       routeDraftId: null,
       routeThreadRef,
     });
@@ -341,6 +344,7 @@ describe("sidebar render isolation", () => {
       },
       defaultProjectFallbackReady: true,
       handleNewThread: vi.fn().mockResolvedValue(null),
+      startWork: vi.fn().mockResolvedValue(null),
       routeDraftId: null,
       routeThreadRef,
     });
@@ -671,6 +675,7 @@ describe("sidebar thread click", () => {
       },
       defaultProjectFallbackReady: true,
       handleNewThread: vi.fn().mockResolvedValue(null),
+      startWork: vi.fn().mockResolvedValue(null),
       routeDraftId: null,
       routeThreadRef,
     });
@@ -1096,6 +1101,7 @@ describe("sidebar thread card layout", () => {
       defaultProjectRef: { environmentId, projectId: shortProject.id },
       defaultProjectFallbackReady: true,
       handleNewThread: vi.fn().mockResolvedValue(null),
+      startWork: vi.fn().mockResolvedValue(null),
       routeDraftId: null,
       routeThreadRef: null,
     });
@@ -1262,6 +1268,7 @@ describe("sidebar thread card layout", () => {
       defaultProjectRef: { environmentId: proj.environmentId, projectId: proj.id },
       defaultProjectFallbackReady: true,
       handleNewThread: vi.fn().mockResolvedValue(null),
+      startWork: vi.fn().mockResolvedValue(null),
       routeDraftId: null,
       routeThreadRef: null,
     });
@@ -1344,6 +1351,7 @@ describe("sidebar thread group collapse", () => {
       defaultProjectRef: { environmentId: proj.environmentId, projectId: proj.id },
       defaultProjectFallbackReady: true,
       handleNewThread: vi.fn().mockResolvedValue(null),
+      startWork: vi.fn().mockResolvedValue(null),
       routeDraftId: null,
       routeThreadRef: null,
     });

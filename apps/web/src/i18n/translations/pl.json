@@ -20853,6 +20853,7 @@
   ],
   "f21837892a7c1322": "Zobacz swoje agenty, zaimportuj projekty i skonfiguruj telefon.",
   "4caaafb5bd6e5556": "Informacje prawne",
+  "e36a9e484510a94c": "Jak przetwarzamy Twoje dane.",
   "3446a945b6ceefd8": "Uwagi o zależnościach, zasobach i opcjonalnych narzędziach używanych przez GabCode.",
   "e39a57514be028e9": "Przegląd",
   "7c0512387c3a42ea": "Stable",
@@ -23145,9 +23146,9 @@
   "47b0ec14afc8d78e": ", niepowodzenie",
   "d65c42826207b5ea": ", gotowe",
   "ed6d7d499e49f776": ", pracuje",
-  "045e0e001ebc1330": ["Nowy worker w ", ["project"]],
-  "70fd83b10d2f8db7": [
-    "Nowy worker w ",
+  "a980c8211a679bd3": ["Otwórz czat projektu ", ["project"]],
+  "5fade076496e189d": [
+    "Otwórz czat projektu ",
     {
       "i": 1,
       "v": "v"
@@ -23254,7 +23255,7 @@
   "f8fec76a8dea38d4": "Niewysłany szkic",
   "b0b811c800c8af57": "Odepnij wątek",
   "4851fe12e61ec84b": "Ukryj powiadomienie o obudzeniu",
-  "ac3a4a6b15321cb9": "Główny",
+  "2eef976770ee382b": "Czat projektu",
   "4fca00950ff1db87": "Ponowne generowanie tytułu",
   "6bf3499c98fc67f2": "Obudzony",
   "467c8192b9726ba6": "Cofnij dokończenie wątku",
@@ -24753,6 +24754,5 @@
   "8a7fde7c3ead39fc": "Przewodnik przeglądu gotowy",
   "6d7f7e9d1c304fbf": "Przewodnik przeglądu nie powiódł się",
   "3c0251c48f1b09b1": "Otwórz przewodnik",
-  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu",
-  "e36a9e484510a94c": "Jak przetwarzamy Twoje dane."
+  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu"
 }

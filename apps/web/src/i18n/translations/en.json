@@ -21331,9 +21331,9 @@
   "47b0ec14afc8d78e": ", failed",
   "d65c42826207b5ea": ", done",
   "ed6d7d499e49f776": ", working",
-  "045e0e001ebc1330": ["New worker in ", ["project"]],
-  "70fd83b10d2f8db7": [
-    "New worker in ",
+  "a980c8211a679bd3": ["Open the chat of ", ["project"]],
+  "5fade076496e189d": [
+    "Open the chat of ",
     {
       "i": 1,
       "v": "v"
@@ -21434,7 +21434,7 @@
   "f8fec76a8dea38d4": "Unsent draft",
   "b0b811c800c8af57": "Unpin thread",
   "4851fe12e61ec84b": "Dismiss Woke notification",
-  "ac3a4a6b15321cb9": "Main",
+  "2eef976770ee382b": "Project chat",
   "4fca00950ff1db87": "Regenerating title",
   "6bf3499c98fc67f2": "Woke",
   "467c8192b9726ba6": "Un-settle thread",

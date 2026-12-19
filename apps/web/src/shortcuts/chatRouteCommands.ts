@@ -16,6 +16,7 @@ import {
 } from "../components/Sidebar.logic";
 import {
   createNewThreadHandler,
+  createStartWorkHandler,
   readLastUsedProjectKey,
   resolveDefaultProjectRef,
 } from "../hooks/useHandleNewThread";
@@ -52,6 +53,7 @@ const CHAT_ROUTE_ID = "/_chat";
  */
 export function installChatRouteCommands(router: AnyRouter): () => void {
   const handleNewThread = createNewThreadHandler(router);
+  const startWork = createStartWorkHandler(router);
   const scratch = createScratchProjectActions({
     environments: () =>
       [...appAtomRegistry.get(environmentPresentations.presentationsAtom)].map(
@@ -102,7 +104,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
         appAtomRegistry.get(defaultProjectFallbackReadyAtom(lastUsedProjectKey)),
         selectProjectGroupingSettings(getClientSettings()),
       ),
-      handleNewThread,
+      handleNewThread: startWork,
     };
   };
   // Grouped like the sidebar, so the shortcut and the New thread button agree.
@@ -170,7 +172,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
         });
         if (scopedProjectRef) {
           claim(event);
-          void handleNewThread(scopedProjectRef);
+          void startWork(scopedProjectRef);
           return;
         }
         if (

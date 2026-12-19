@@ -19485,6 +19485,7 @@
   ],
   "f21837892a7c1322": "Sieh deine Agenten, importiere Projekte und richte dein Smartphone ein.",
   "4caaafb5bd6e5556": "Rechtliches",
+  "e36a9e484510a94c": "Wie wir mit deinen Daten umgehen.",
   "3446a945b6ceefd8": "Hinweise zu Abhängigkeiten, Assets und optionalen Tools, die GabCode verwendet.",
   "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",
@@ -21668,13 +21669,14 @@
   "47b0ec14afc8d78e": ", fehlgeschlagen",
   "d65c42826207b5ea": ", fertig",
   "ed6d7d499e49f776": ", arbeitet",
-  "045e0e001ebc1330": ["Neuer Worker in ", ["project"]],
-  "70fd83b10d2f8db7": [
-    "Neuer Worker in ",
+  "a980c8211a679bd3": ["Chat von ", ["project"], " öffnen"],
+  "5fade076496e189d": [
+    "Chat von ",
     {
       "i": 1,
       "v": "v"
-    }
+    },
+    " öffnen"
   ],
   "2a75a0477e58f02c": ["Projekte: ", ["projects"]],
   "a39800db88f2d5c6": ["Projekteinstellungen für ", ["project"]],
@@ -21771,7 +21773,7 @@
   "f8fec76a8dea38d4": "Nicht gesendeter Entwurf",
   "b0b811c800c8af57": "Thread loslösen",
   "4851fe12e61ec84b": "Aufgeweckt-Hinweis schließen",
-  "ac3a4a6b15321cb9": "Haupt",
+  "2eef976770ee382b": "Projekt-Chat",
   "4fca00950ff1db87": "Titel wird neu generiert",
   "6bf3499c98fc67f2": "Aufgeweckt",
   "467c8192b9726ba6": "Erledigt aufheben",
@@ -23191,6 +23193,5 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
-  "e36a9e484510a94c": "Wie wir mit deinen Daten umgehen."
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
 }

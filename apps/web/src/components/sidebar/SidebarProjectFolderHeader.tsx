@@ -2,7 +2,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type { ContextMenuSource } from "@t3tools/contracts";
-import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import { ChevronDownIcon, MessageSquareIcon, PlusIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { memo } from "react";
 
@@ -55,8 +55,8 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   const gt = useGT();
   const m = useMessages();
   const { group, collapsed, hiddenThreads } = props;
-  // Once a project has its main session, every new thread in it is one of its workers.
-  const hasMainSession = group.memberProjects.some((member) => member.mainThreadId != null);
+  // Once a project has its chat, work there starts by telling it, so the button opens it.
+  const hasProjectChat = group.memberProjects.some((member) => member.mainThreadId != null);
   const rowId = sidebarFolderRowId(group.projectKey);
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const hasHiddenThreads = hiddenThreads.length > 0;
@@ -141,17 +141,17 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
               size="icon-xs"
               variant="ghost-muted"
               aria-label={
-                hasMainSession
-                  ? gt`New worker in ${{ project: group.displayName }}`
+                hasProjectChat
+                  ? gt`Open the chat of ${{ project: group.displayName }}`
                   : gt`New thread in ${{ project: group.displayName }}`
               }
               onClick={() => props.onNewThread(group)}
             />
           }
           label={
-            hasMainSession ? (
+            hasProjectChat ? (
               <T>
-                New worker in <Var>{group.displayName}</Var>
+                Open the chat of <Var>{group.displayName}</Var>
               </T>
             ) : (
               <T>
@@ -160,7 +160,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
             )
           }
         >
-          <PlusIcon aria-hidden />
+          {hasProjectChat ? <MessageSquareIcon aria-hidden /> : <PlusIcon aria-hidden />}
         </SharedTooltipTrigger>
       </span>
     </li>

@@ -8,7 +8,9 @@ import * as Semaphore from "effect/Semaphore";
 import {
   isProviderNativeSubagentThread,
   type ChatAttachment,
+  type EnvironmentId,
   type ModelSelection,
+  type OrchestrationV2LinkedSender,
   ProjectId,
   ThreadId,
 } from "@t3tools/contracts";
@@ -31,6 +33,8 @@ import {
   resolveAttachmentPathById,
 } from "../../attachmentStore.ts";
 import * as ServerConfig from "../../config.ts";
+import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
+import * as PeerMcpClient from "../../peer/PeerMcpClient.ts";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import * as ProjectionStore from "../../orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "../../orchestration-v2/ProjectStore.ts";
@@ -54,7 +58,12 @@ import {
   type EntryDraft,
   type StoredAttachmentInfo,
 } from "./Entries.ts";
-import { agentInstructions, MAIN_SESSION_NOTE, WORKER_NOTE } from "./Instructions.ts";
+import {
+  agentInstructions,
+  MAIN_SESSION_NOTE,
+  OWN_SESSION_NOTE,
+  WORKER_NOTE,
+} from "./Instructions.ts";
 import { foldWorkers, isRunning, type WorkerEvent } from "../workers/WorkerFold.ts";
 import {
   byteLength,
@@ -84,6 +93,7 @@ import {
   type PinSuggestion,
 } from "./Pins.ts";
 import { recentStart, renderRecent } from "./Recent.ts";
+import { HOME_TOOL, type HomeEntry, type HomeOp, HomeResult } from "./Home.ts";
 import { attachmentLine, extractText, storeAttachment } from "./Attachments.ts";
 import { entrySecrets, mask, scanSecrets } from "./Redaction.ts";
 import {
@@ -140,6 +150,15 @@ export interface MemorySession {
   readonly viewBudget: ViewBudget;
   /** The project's RECENT. */
   readonly recentBytes: number;
+  /** Set for a worker whose project chat is on a linked machine, which keeps its memory. */
+  readonly home?: MemoryHome | undefined;
+}
+
+export interface MemoryHome {
+  readonly environmentId: EnvironmentId;
+  /** The thread there that delegated the worker: its project chat. */
+  readonly parentThreadId: ThreadId;
+  readonly workerTitle: string;
 }
 
 export type RedactionTarget =
@@ -203,7 +222,10 @@ export class Memory extends Context.Service<
       },
       MemoryStoreError | MemoryError
     >;
-    readonly date: (seq: number) => Effect.Effect<string, MemoryStoreError | MemoryError>;
+    readonly date: (input: {
+      readonly threadId: ThreadId;
+      readonly seq: number;
+    }) => Effect.Effect<string, MemoryStoreError | MemoryError>;
     readonly rebuild: (input: {
       readonly threadId: ThreadId;
       readonly id: string;
@@ -327,9 +349,19 @@ export class Memory extends Context.Service<
       MemoryStoreError
     >;
     /** Records that an agent followed these pins; returns the ids that are not pins. */
-    readonly pinsUsed: (
-      ids: ReadonlyArray<string>,
-    ) => Effect.Effect<ReadonlyArray<string>, MemoryStoreError>;
+    readonly pinsUsed: (input: {
+      readonly threadId: ThreadId;
+      readonly ids: ReadonlyArray<string>;
+    }) => Effect.Effect<ReadonlyArray<string>, MemoryStoreError | MemoryError>;
+    /**
+     * Serves a worker that runs on a linked machine from this machine's memory, where its project
+     * chat is (Home.ts). Its timeline starts as a copy of the project chat's, as a worker's here does.
+     */
+    readonly serveHome: (input: {
+      readonly worker: OrchestrationV2LinkedSender;
+      readonly parentThreadId: ThreadId;
+      readonly op: HomeOp;
+    }) => Effect.Effect<HomeResult, MemoryStoreError | MemoryError>;
   }
 >()("t3/gabcode/memory/Memory") {}
 
@@ -397,8 +429,13 @@ const make = Effect.gen(function* () {
 
   // A thread's place never changes once decided, and deciding it may record the project's main
   // thread or fork a worker's timeline, so it is decided once, one thread at a time.
-  const places = new Map<ThreadId, { readonly role: SessionRole; readonly timelineId: string }>();
+  const places = new Map<
+    ThreadId,
+    { readonly role: SessionRole; readonly timelineId: string; readonly home?: MemoryHome }
+  >();
   const placeLock = yield* Semaphore.make(1);
+  const environment = yield* Effect.serviceOption(ServerEnvironment.ServerEnvironment);
+  const peer = yield* Effect.serviceOption(PeerMcpClient.PeerMcpClient);
   const placeOf = (
     thread: NonNullable<Effect.Success<ReturnType<typeof projectionStore.findThread>>>,
   ) => {
@@ -408,6 +445,26 @@ const make = Effect.gen(function* () {
       Effect.gen(function* () {
         const again = places.get(thread.id);
         if (again !== undefined) return again;
+        // A worker delegated from a linked machine belongs to the project there, which keeps its
+        // memory; what it logs here only waits to be sent there.
+        const from = thread.delegatedFrom ?? undefined;
+        if (
+          from !== undefined &&
+          Option.isSome(environment) &&
+          from.environmentId !== (yield* environment.value.getEnvironmentId)
+        ) {
+          const remote = {
+            role: "worker" as const,
+            timelineId: `remote:${thread.id}`,
+            home: {
+              environmentId: from.environmentId,
+              parentThreadId: from.threadId,
+              workerTitle: thread.title,
+            },
+          };
+          places.set(thread.id, remote);
+          return remote;
+        }
         // Each scratch thread is a conversation of its own, though they share one project.
         const project = Option.getOrUndefined(
           yield* projects.get(thread.projectId, { includeDeleted: true }),
@@ -479,6 +536,7 @@ const make = Effect.gen(function* () {
           low: Math.floor(settings.memoryViewBytes / 2),
         },
         recentBytes: settings.memoryRecentBytes,
+        ...("home" in place && place.home !== undefined ? { home: place.home } : {}),
       } satisfies MemorySession;
     },
     (effect, threadId) =>
@@ -947,12 +1005,11 @@ const make = Effect.gen(function* () {
   const compactInBackground = (session: MemorySession) =>
     compact(session).pipe(Effect.forkDetach, Effect.asVoid);
 
-  const prepareTurn = Effect.fn("Memory.prepareTurn")(function* (
-    threadId: ThreadId,
-    newMessageId: string | null,
+  /** The context for a session's next turn; `newPosition` is the entry of the message it answers. */
+  const renderTurn = Effect.fn("Memory.renderTurn")(function* (
+    session: MemorySession,
+    newPosition: number | undefined,
   ) {
-    const session = yield* sessionOf(threadId);
-    yield* ingest(session);
     const first = yield* context(session);
     const cview = yield* settleView(
       first.timelineId,
@@ -976,12 +1033,6 @@ const make = Effect.gen(function* () {
     const texts = lineTexts(current.entries, current.nodes);
     const viewText = view.lines.map((line) => renderLine(current.entries, texts, line)).join("\n");
 
-    const newItemId =
-      newMessageId === null
-        ? undefined
-        : yield* store.turnItemIdForMessage(session.threadId, newMessageId);
-    const newPosition =
-      newItemId === undefined ? undefined : yield* store.positionOf(current.timelineId, newItemId);
     const end = newPosition ?? current.entries.length;
     const previousStart = yield* store.recentStart(current.timelineId);
     const start = recentStart({
@@ -1013,9 +1064,101 @@ const make = Effect.gen(function* () {
       `## Meter\nview ${viewBytes} bytes, pins ${pinsBytes} bytes, recent window ${recentBytes} bytes`,
       `## Latest entries, word for word\n${recentText === "" ? "(none)" : recentText}`,
       ...(workersText === "" ? [] : [workersText]),
-      session.role === "worker" ? WORKER_NOTE : MAIN_SESSION_NOTE,
+      session.role === "worker"
+        ? WORKER_NOTE
+        : session.role === "main"
+          ? MAIN_SESSION_NOTE
+          : OWN_SESSION_NOTE,
     ].join("\n\n");
     return { text, viewBytes, recentBytes } satisfies MemoryContext;
+  });
+
+  // A worker run for a linked machine's project sends its entries there; the highest seq sent, by
+  // thread. After a restart it sends them all again, and home keeps one copy of each.
+  const sentHome = new Map<ThreadId, number>();
+
+  const callHome = Effect.fn("Memory.callHome")(function* (
+    session: MemorySession,
+    home: MemoryHome,
+    op: HomeOp,
+  ) {
+    if (Option.isNone(peer) || Option.isNone(environment)) {
+      return yield* new MemoryError({
+        message:
+          "This worker's project keeps its memory on a linked machine, which this server cannot reach.",
+      });
+    }
+    return yield* peer.value
+      .call({
+        environmentId: home.environmentId,
+        tool: HOME_TOOL,
+        arguments: { parentThreadId: home.parentThreadId, op },
+        // Memory reads and writes no files and runs nothing, so the narrowest modes do.
+        limits: { runtimeMode: "approval-required", interactionMode: "plan" },
+        sender: {
+          environmentId: yield* environment.value.getEnvironmentId,
+          threadId: session.threadId,
+          title: home.workerTitle,
+        },
+        success: HomeResult,
+      })
+      .pipe(
+        Effect.mapError(
+          (failure) =>
+            new MemoryError({
+              message: `This worker's project keeps its memory on the machine of its project chat, which did not answer: ${failure.message} This machine needs a link to that one (Settings → Environments → Linked environments).`,
+            }),
+        ),
+      );
+  });
+
+  /** What a remote worker logged here that its home has not been sent yet. */
+  const unsentEntries = Effect.fn("Memory.unsentEntries")(function* (session: MemorySession) {
+    const sent = sentHome.get(session.threadId) ?? 0;
+    const entries = (yield* loadEntries(session.timelineId)).filter((entry) => entry.seq > sent);
+    const out: Array<HomeEntry> = [];
+    for (const entry of entries) {
+      const sourceId = yield* store.sourceIdOf(entry.seq);
+      if (sourceId === undefined) continue;
+      out.push({ sourceId, kind: entry.kind, text: entry.text, loggedAt: entry.loggedAt });
+    }
+    return { entries: out, last: entries.at(-1)?.seq };
+  });
+
+  const markSent = (threadId: ThreadId, last: number | undefined) =>
+    Effect.sync(() => {
+      if (last !== undefined) sentHome.set(threadId, last);
+    });
+
+  const prepareTurn = Effect.fn("Memory.prepareTurn")(function* (
+    threadId: ThreadId,
+    newMessageId: string | null,
+  ) {
+    const session = yield* sessionOf(threadId);
+    yield* ingest(session);
+    const newItemId =
+      newMessageId === null
+        ? undefined
+        : yield* store.turnItemIdForMessage(session.threadId, newMessageId);
+    if (session.home !== undefined) {
+      // The turn waits for home: a project's memory is never read from a copy (Home.ts).
+      const unsent = yield* unsentEntries(session);
+      const result = yield* callHome(session, session.home, {
+        type: "turn",
+        entries: unsent.entries,
+        ...(newItemId === undefined ? {} : { newSourceId: newItemId }),
+      });
+      yield* markSent(session.threadId, unsent.last);
+      return {
+        text: result.text,
+        viewBytes: result.viewBytes ?? 0,
+        recentBytes: result.recentBytes ?? 0,
+      } satisfies MemoryContext;
+    }
+    return yield* renderTurn(
+      session,
+      newItemId === undefined ? undefined : yield* store.positionOf(session.timelineId, newItemId),
+    );
   });
 
   /**
@@ -1416,11 +1559,10 @@ const make = Effect.gen(function* () {
 
   // Another project's memory is read on purpose, by name, and never copied (DESIGN 4.7).
   const timelineToRead = Effect.fn("Memory.timelineToRead")(function* (
-    threadId: ThreadId,
+    session: MemorySession,
     project: string | undefined,
   ) {
-    if (project === undefined || project.trim() === "")
-      return (yield* sessionOf(threadId)).timelineId;
+    if (project === undefined || project.trim() === "") return session.timelineId;
     const named = yield* projectNamed(project);
     return yield* store.currentBranch(projectTimelineId(named.projectId));
   });
@@ -1450,6 +1592,20 @@ const make = Effect.gen(function* () {
     readonly page?: number | undefined;
     readonly project?: string | undefined;
   }) {
+    const session = yield* sessionOf(input.threadId);
+    if (session.home === undefined) return yield* zoomIn(session, input);
+    const { threadId: _, ...op } = input;
+    return (yield* callHome(session, session.home, { type: "zoom", ...op })).text;
+  });
+
+  const zoomIn = Effect.fn("Memory.zoomIn")(function* (
+    session: MemorySession,
+    input: {
+      readonly id: string;
+      readonly page?: number | undefined;
+      readonly project?: string | undefined;
+    },
+  ) {
     const pinId = /^p\d+$/u.exec(input.id.trim())?.[0];
     if (pinId !== undefined) {
       const pin = foldPins(yield* store.pinEvents).pins.get(pinId);
@@ -1458,7 +1614,7 @@ const make = Effect.gen(function* () {
       yield* usePins([pinId]);
       return `[${pin.id}] ${pin.title}${pin.removed ? " (removed by the user)" : ""}\n${pin.text}`;
     }
-    const timelineId = yield* timelineToRead(input.threadId, input.project);
+    const timelineId = yield* timelineToRead(session, input.project);
     const entries = yield* loadEntries(timelineId);
     const parsed = parseLineId(input.id);
     const rewound =
@@ -1487,9 +1643,19 @@ const make = Effect.gen(function* () {
     readonly query: string;
     readonly project?: string | undefined;
   }) {
+    const session = yield* sessionOf(input.threadId);
+    if (session.home === undefined) return yield* searchIn(session, input);
+    const { threadId: _, ...op } = input;
+    return (yield* callHome(session, session.home, { type: "search", ...op })).text;
+  });
+
+  const searchIn = Effect.fn("Memory.searchIn")(function* (
+    session: MemorySession,
+    input: { readonly query: string; readonly project?: string | undefined },
+  ) {
     const words = input.query.split(/\s+/u).filter((word) => word !== "");
     if (words.length === 0) return "Give at least one word to search for.";
-    const timelineId = yield* timelineToRead(input.threadId, input.project);
+    const timelineId = yield* timelineToRead(session, input.project);
     const positions = yield* store.searchTimeline({ timelineId, words, limit: SEARCH_LIMIT });
     const rewound: Array<MemoryEntry> = [];
     for (const branch of yield* earlierBranches(timelineId)) {
@@ -1549,7 +1715,18 @@ const make = Effect.gen(function* () {
     return out.join("\n") + rewoundText;
   });
 
-  const date = Effect.fn("Memory.date")(function* (seq: number) {
+  const date = Effect.fn("Memory.date")(function* (input: {
+    readonly threadId: ThreadId;
+    readonly seq: number;
+  }) {
+    const session = yield* sessionOf(input.threadId);
+    if (session.home !== undefined) {
+      return (yield* callHome(session, session.home, { type: "date", seq: input.seq })).text;
+    }
+    return yield* dateOf(input.seq);
+  });
+
+  const dateOf = Effect.fn("Memory.dateOf")(function* (seq: number) {
     const entry = yield* store.entry(seq);
     if (entry === undefined) return yield* new MemoryError({ message: `#${seq} does not exist.` });
     return entry.originalAt === null
@@ -1563,6 +1740,15 @@ const make = Effect.gen(function* () {
     readonly reason: string;
   }) {
     const session = yield* sessionOf(input.threadId);
+    if (session.home === undefined) return yield* rebuildIn(session, input);
+    const { threadId: _, ...op } = input;
+    return (yield* callHome(session, session.home, { type: "rebuild", ...op })).text;
+  });
+
+  const rebuildIn = Effect.fn("Memory.rebuildIn")(function* (
+    session: MemorySession,
+    input: { readonly id: string; readonly reason: string },
+  ) {
     const current = yield* context(session);
     const { entries, view, nodes } = current;
     const target = yield* resolveLine(entries, current.timelineId, input.id);
@@ -1793,6 +1979,19 @@ const make = Effect.gen(function* () {
   });
 
   const note: Memory["Service"]["note"] = Effect.fn("Memory.note")(function* (input) {
+    // A remote worker's report or question goes to its project, at home.
+    if (input.from !== undefined && input.to.kind === "project") {
+      const sender = yield* sessionOf(input.from).pipe(Effect.option);
+      const home = Option.getOrUndefined(sender)?.home;
+      if (Option.isSome(sender) && home !== undefined) {
+        yield* callHome(sender.value, home, {
+          type: "note",
+          sourceId: input.sourceId,
+          text: input.text,
+        });
+        return;
+      }
+    }
     const timelineId =
       input.to.kind === "project"
         ? yield* store.currentBranch(projectTimelineId(input.to.projectId))
@@ -1807,7 +2006,90 @@ const make = Effect.gen(function* () {
     yield* scanNewEntries;
   });
 
+  const pinsUsed: Memory["Service"]["pinsUsed"] = Effect.fn("Memory.pinsUsed")(function* (input) {
+    const session = yield* sessionOf(input.threadId);
+    if (session.home === undefined) return yield* usePins(input.ids);
+    const result = yield* callHome(session, session.home, { type: "pins_used", ids: input.ids });
+    return result.text === "" ? [] : result.text.split(",");
+  });
+
+  const serveHome: Memory["Service"]["serveHome"] = Effect.fn("Memory.serveHome")(function* ({
+    worker,
+    parentThreadId,
+    op,
+  }) {
+    const parent = yield* sessionOf(parentThreadId);
+    if (parent.home !== undefined) {
+      return yield* new MemoryError({
+        message: "A worker's own workers are not supported: only a project chat starts workers.",
+      });
+    }
+    const key = `remote:${worker.environmentId}:${worker.threadId}`;
+    const session: MemorySession = {
+      ...parent,
+      threadId: ThreadId.make(key),
+      role: "worker",
+      timelineId: `worker:${key}`,
+    };
+    yield* placeLock.withPermits(1)(
+      Effect.gen(function* () {
+        yield* store.forkTimeline({
+          source: parent.timelineId,
+          target: session.timelineId,
+          recordedAt: yield* nowIso,
+        });
+      }),
+    );
+    switch (op.type) {
+      case "log":
+      case "turn": {
+        // Entries already here came in an earlier call; a tool entry and its echo share a source.
+        const fresh: Array<HomeEntry> = [];
+        for (const entry of op.entries) {
+          if ((yield* store.positionOf(session.timelineId, entry.sourceId)) === undefined) {
+            fresh.push(entry);
+          }
+        }
+        if (fresh.length > 0) {
+          yield* store.appendEntries({
+            sessionId: key,
+            timelineId: session.timelineId,
+            loggedAt: yield* nowIso,
+            drafts: fresh.map(({ sourceId, kind, text }) => ({ sourceId, kind, text })),
+          });
+          yield* scanNewEntries;
+        }
+        if (op.type === "log") return { text: "" };
+        const newPosition =
+          op.newSourceId === undefined
+            ? undefined
+            : yield* store.positionOf(session.timelineId, op.newSourceId);
+        return yield* renderTurn(session, newPosition);
+      }
+      case "zoom":
+        return { text: yield* zoomIn(session, op) };
+      case "search":
+        return { text: yield* searchIn(session, op) };
+      case "rebuild":
+        return { text: yield* rebuildIn(session, op) };
+      case "date":
+        return { text: yield* dateOf(op.seq) };
+      case "pins_used":
+        return { text: (yield* usePins(op.ids)).join(",") };
+      case "note": {
+        yield* note({
+          to: { kind: "project", projectId: parent.projectId },
+          from: session.threadId,
+          sourceId: `${key}:${op.sourceId}`,
+          text: op.text,
+        });
+        return { text: "" };
+      }
+    }
+  });
+
   return Memory.of({
+    serveHome,
     projectNamed,
     rewound,
     note,
@@ -1837,7 +2119,19 @@ const make = Effect.gen(function* () {
       return (yield* sessionOf(threadId)).role;
     }),
     ingest: Effect.fn("Memory.ingest")(function* (threadId: ThreadId) {
-      yield* ingest(yield* sessionOf(threadId));
+      const session = yield* sessionOf(threadId);
+      yield* ingest(session);
+      // A remote worker's last turn has no next turn to carry its entries home, so they go now.
+      if (session.home !== undefined) {
+        const unsent = yield* unsentEntries(session);
+        if (unsent.entries.length === 0) return;
+        yield* callHome(session, session.home, { type: "log", entries: unsent.entries }).pipe(
+          Effect.andThen(markSent(session.threadId, unsent.last)),
+          Effect.catchCause((cause) =>
+            Effect.logWarning("A remote worker's entries did not reach home yet.", { cause }),
+          ),
+        );
+      }
     }),
     prepareTurn,
     zoom,
@@ -1850,7 +2144,7 @@ const make = Effect.gen(function* () {
     pinText,
     pinMessage,
     setPinRemoved,
-    pinsUsed: usePins,
+    pinsUsed,
     redact,
     redactSecret,
     keepSecret,

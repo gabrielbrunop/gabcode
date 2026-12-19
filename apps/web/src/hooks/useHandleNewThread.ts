@@ -6,6 +6,7 @@ import {
 import {
   DEFAULT_SERVER_SETTINGS,
   type ScopedProjectRef,
+  type ScopedThreadRef,
   type T3ProjectFile,
   type ThreadGroup,
   type ThreadId,
@@ -49,7 +50,7 @@ import { peekT3ProjectFile, readT3ProjectFile } from "../lib/t3ProjectFileDefaul
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentSummaries } from "../state/presentation";
 import { environmentServerConfigsAtom } from "../state/server";
-import { resolveThreadRouteTarget } from "../threadRoutes";
+import { buildThreadRouteParams, resolveThreadRouteTarget } from "../threadRoutes";
 import { legacyProjectCwdPreferenceKey, useUiStateStore } from "../uiStateStore";
 import { getClientSettings, useClientSettings } from "./useSettings";
 import { getLocalStorageItem, useLocalStorage } from "./useLocalStorage";
@@ -96,7 +97,79 @@ export function useNewThreadHandler() {
   return createNewThreadHandler(useRouter());
 }
 
+/**
+ * What the owner's own "new thread" actions run: in a project that has a chat, all work starts by
+ * telling it, so they open it; elsewhere they open a new thread's draft. Flows that fill a draft
+ * with their own context, such as a pull request review, use the new-thread handler itself.
+ */
+export function useStartWorkHandler() {
+  return createStartWorkHandler(useRouter());
+}
+
+export function createStartWorkHandler(router: AnyRouter) {
+  const handleNewThread = createNewThreadHandler(router);
+  return async (
+    projectRef: ScopedProjectRef,
+    options?: Parameters<typeof handleNewThread>[1],
+  ): Promise<NewThreadOpened | null> => {
+    const projectGroupingSettings = selectProjectGroupingSettings(getClientSettings());
+    const project = readProjects().find(
+      (candidate) =>
+        candidate.id === projectRef.projectId &&
+        candidate.environmentId === projectRef.environmentId,
+    );
+    const logicalProjectKey = project
+      ? deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings)
+      : scopedProjectKey(projectRef);
+    const projectChat = findProjectChat(projectRef, logicalProjectKey, projectGroupingSettings);
+    if (projectChat === null) return handleNewThread(projectRef, options);
+    const { getComposerDraft, setPrompt } = useComposerDraftStore.getState();
+    if (
+      options?.prompt !== undefined &&
+      !composerDraftHasUserContent(getComposerDraft(projectChat))
+    )
+      setPrompt(projectChat, options.prompt);
+    await router.navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(projectChat),
+      replace: options?.replace ?? false,
+    });
+    return { projectChat };
+  };
+}
+
 export type NewThreadHandler = ReturnType<typeof createNewThreadHandler>;
+
+/**
+ * What asking for a new thread opened: a draft, or the project chat, where all work in a project
+ * that has one starts (it hands long work to workers).
+ */
+export type NewThreadOpened =
+  | { readonly draftId: DraftId; readonly threadId: ThreadId }
+  | { readonly projectChat: ScopedThreadRef };
+
+/**
+ * The chat of the project at `projectRef`, on whichever of its machines keeps the project's memory:
+ * the project's own member first, then any member of the same logical project.
+ */
+export function findProjectChat(
+  projectRef: ScopedProjectRef,
+  logicalProjectKey: string,
+  projectGroupingSettings: ProjectGroupingSettings,
+): ScopedThreadRef | null {
+  const members = readProjects().filter(
+    (candidate) =>
+      candidate.archivedAt == null &&
+      candidate.mainThreadId != null &&
+      deriveLogicalProjectKeyFromSettings(candidate, projectGroupingSettings) === logicalProjectKey,
+  );
+  const home =
+    members.find(
+      (member) =>
+        member.environmentId === projectRef.environmentId && member.id === projectRef.projectId,
+    ) ?? members[0];
+  return home?.mainThreadId == null ? null : scopeThreadRef(home.environmentId, home.mainThreadId);
+}
 
 export function createNewThreadHandler(router: AnyRouter) {
   const getCurrentRouteTarget = () => {
@@ -499,7 +572,9 @@ export function useHandleNewThread() {
       : null,
   );
   const projects = useProjects();
-  const handleNewThread = useNewThreadHandler();
+  const router = useRouter();
+  const handleNewThread = createNewThreadHandler(router);
+  const startWork = createStartWorkHandler(router);
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
   const defaultProjectRef = resolveDefaultProjectRef(
     projects,
@@ -515,6 +590,7 @@ export function useHandleNewThread() {
     defaultProjectRef,
     defaultProjectFallbackReady,
     handleNewThread,
+    startWork,
     routeDraftId,
     routeThreadRef,
   };

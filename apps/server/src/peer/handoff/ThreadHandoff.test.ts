@@ -836,6 +836,35 @@ it.live("a thread outside git does not arrive without its files", () =>
   ).pipe(Effect.provide(layerTestHost)),
 );
 
+it.live("a project chat stays on the machine that keeps its project's memory", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const { root, laptopRepo, boxRepo } = yield* makeRepos;
+      const path = yield* Path.Path;
+      const turns = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const b = yield* serveBox(boxRepo, path.join(root, "box-state"), turns);
+      const a = yield* makeLaptop(laptopRepo, turns, undefined, undefined, undefined, [
+        { ...projectAt("project:laptop", laptopRepo), mainThreadId: threadId },
+      ]);
+      yield* linkTo(a.links, b, "full-access");
+      yield* seedThread(a, laptopRepo);
+
+      const [offer] = yield* a.handoff.options(threadId);
+      expect(offer).toMatchObject({ environmentId: box.environmentId, projectId: null });
+      expect(offer?.reason).toContain("project chat");
+      const started = yield* Effect.result(
+        a.handoff.start({
+          threadId,
+          environmentId: box.environmentId,
+          projectId: ProjectId.make("project:box"),
+        }),
+      );
+      expect(started._tag).toBe("Failure");
+      expect((yield* a.orchestrator.getThreadProjection(threadId)).thread.handoff).toBeFalsy();
+    }),
+  ).pipe(Effect.provide(layerTestHost)),
+);
+
 /** A second repository each side's project tracks beside its root, cloned from one origin. */
 const makeLib = (root: string) =>
   Effect.gen(function* () {

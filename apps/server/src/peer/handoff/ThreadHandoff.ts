@@ -121,6 +121,11 @@ export class ThreadHandoff extends Context.Service<
 const STILL_FENCED =
   "This thread arrived over a limited link. Its user here makes it a normal thread before it can move on.";
 
+// A project keeps one memory, on the machine of its project chat; a copy elsewhere would start a
+// second one. Its long work reaches other machines as workers instead.
+const PROJECT_CHAT_STAYS =
+  "This is the project chat, which stays on the machine that keeps the project's memory. Give the work to a worker on the other machine instead.";
+
 const SUBAGENTS_STILL_WORK =
   "Background subagents are still working in this thread. Move it once they finish, or stop them and move it: it brings their reports and, where it can, the files they changed so far.";
 
@@ -833,6 +838,13 @@ const make = Effect.gen(function* () {
       Effect.orElseSucceed(() => false),
     );
 
+  /** Whether the thread is its project's chat, which never moves. */
+  const isProjectChat = (thread: { readonly id: ThreadId; readonly projectId: ProjectId }) =>
+    projects.getById(thread.projectId).pipe(
+      Effect.map((project) => Option.getOrUndefined(project)?.mainThreadId === thread.id),
+      Effect.orElseSucceed(() => false),
+    );
+
   const options: ThreadHandoff["Service"]["options"] = Effect.fn("ThreadHandoff.options")(
     function* (threadId) {
       const records = yield* threads.getThreadRecords(threadId, []).pipe(
@@ -858,6 +870,7 @@ const make = Effect.gen(function* () {
         ));
       // The move would refuse it once accepted, so no destination is offered.
       const notGit = cwd !== undefined && !(yield* git.canPack(cwd));
+      const projectChat = yield* isProjectChat(records.thread);
       return yield* Effect.forEach(
         listed,
         (link) =>
@@ -874,6 +887,9 @@ const make = Effect.gen(function* () {
                       ? "Not answering right now."
                       : "This link is read-only, so nothing can be moved over it.",
               };
+            }
+            if (projectChat) {
+              return { ...destination, projectId: null, reason: PROJECT_CHAT_STAYS };
             }
             if (notGit) {
               return {
@@ -985,6 +1001,9 @@ const make = Effect.gen(function* () {
       if (thread.linkOrigin !== undefined && linkOriginIsFenced(thread.linkOrigin)) {
         return yield* new ThreadHandoffError({ reason: "refused", message: STILL_FENCED });
       }
+      if (yield* isProjectChat(thread)) {
+        return yield* new ThreadHandoffError({ reason: "refused", message: PROJECT_CHAT_STAYS });
+      }
       const current = thread.handoff?.state ?? null;
       if (current === "pending" || current === "departing" || current === "departed") {
         return yield* new ThreadHandoffError({
@@ -1052,6 +1071,9 @@ const make = Effect.gen(function* () {
       // Moving on over a broader link would shed the limit this thread arrived with.
       if (thread.linkOrigin !== undefined && linkOriginIsFenced(thread.linkOrigin)) {
         return yield* new ThreadHandoffError({ reason: "refused", message: STILL_FENCED });
+      }
+      if (yield* isProjectChat(thread)) {
+        return yield* new ThreadHandoffError({ reason: "refused", message: PROJECT_CHAT_STAYS });
       }
       const current = thread.handoff?.state ?? null;
       if (current === "pending" || current === "departing" || current === "departed") {

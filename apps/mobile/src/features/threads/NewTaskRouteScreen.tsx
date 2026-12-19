@@ -23,6 +23,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import type { ThreadId } from "@t3tools/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -253,6 +254,12 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
   useFocusEffect(useCallback(() => cancelPendingScratch, [cancelPendingScratch]));
 
   async function selectProject(project: EnvironmentProject, signal?: AbortSignal): Promise<void> {
+    // In a project that has a chat, all work starts by telling it; a share still gets its own draft.
+    const projectChat = incomingShare === null ? findProjectChat(project) : null;
+    if (projectChat !== null) {
+      selectDetail({ name: "Thread", params: projectChat });
+      return;
+    }
     if (incomingShare?.destination && !reservedDestinationProject) {
       try {
         await releaseShareReservation(incomingShare.id, incomingShare.destination);
@@ -305,6 +312,27 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
         },
       },
     });
+  }
+
+  /** The chat of the project, on whichever of its machines keeps the project's memory. */
+  function findProjectChat(
+    project: EnvironmentProject,
+  ): { environmentId: EnvironmentProject["environmentId"]; threadId: ThreadId } | null {
+    const scope = projectScopes.find((candidate) =>
+      candidate.projects.some(
+        (member) => member.environmentId === project.environmentId && member.id === project.id,
+      ),
+    );
+    const members = (scope?.projects ?? [project]).filter(
+      (member) => member.mainThreadId != null && member.archivedAt == null,
+    );
+    const home =
+      members.find(
+        (member) => member.environmentId === project.environmentId && member.id === project.id,
+      ) ?? members[0];
+    return home?.mainThreadId == null
+      ? null
+      : { environmentId: home.environmentId, threadId: home.mainThreadId };
   }
 
   function chooseProject(project: EnvironmentProject): void {

@@ -19523,6 +19523,7 @@
   ],
   "f21837892a7c1322": "Voyez vos agents, importez des projets et configurez votre téléphone.",
   "4caaafb5bd6e5556": "Mentions légales",
+  "e36a9e484510a94c": "Comment nous traitons vos données.",
   "3446a945b6ceefd8": "Mentions relatives aux dépendances, ressources et outils facultatifs utilisés par GabCode.",
   "e39a57514be028e9": "Consulter",
   "7c0512387c3a42ea": "Stable",
@@ -21704,9 +21705,9 @@
   "47b0ec14afc8d78e": ", en échec",
   "d65c42826207b5ea": ", terminé",
   "ed6d7d499e49f776": ", en cours",
-  "045e0e001ebc1330": ["Nouveau worker dans ", ["project"]],
-  "70fd83b10d2f8db7": [
-    "Nouveau worker dans ",
+  "a980c8211a679bd3": ["Ouvrir le chat de ", ["project"]],
+  "5fade076496e189d": [
+    "Ouvrir le chat de ",
     {
       "i": 1,
       "v": "v"
@@ -21807,7 +21808,7 @@
   "f8fec76a8dea38d4": "Brouillon non envoyé",
   "b0b811c800c8af57": "Désépingler le fil",
   "4851fe12e61ec84b": "Ignorer la notification Réveillé",
-  "ac3a4a6b15321cb9": "Principal",
+  "2eef976770ee382b": "Chat du projet",
   "4fca00950ff1db87": "Régénération du titre",
   "6bf3499c98fc67f2": "Réveillé",
   "467c8192b9726ba6": "Rouvrir le fil",
@@ -23232,6 +23233,5 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
-  "e36a9e484510a94c": "Comment nous traitons vos données."
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
 }

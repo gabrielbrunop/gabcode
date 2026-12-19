@@ -8,6 +8,7 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import {
+  EnvironmentId,
   EventId,
   MessageId,
   OrchestrationV2TurnItemJson,
@@ -289,7 +290,7 @@ describe("Memory", () => {
       const main = yield* memory.prepareTurn(threadId, null);
       assert.include(main.text, "Also think about errors.");
       assert.notInclude(main.text, "Lexer done.");
-      assert.include(main.text, "You are the project's main session");
+      assert.include(main.text, "You are the project chat");
 
       // Once a project has its main thread, another thread the user starts there is a worker.
       const second = otherThread("thread-second");
@@ -312,6 +313,56 @@ describe("Memory", () => {
       assert.include(afterReport.text, `[session ${second.id}] report from worker`);
       const workerAfter = yield* memory.prepareTurn(second.id, null);
       assert.notInclude(workerAfter.text, "the docs are fixed.");
+    }).pipe(Effect.provide(layer)),
+  );
+
+  it.effect("serves a worker on a linked machine from the project chat's memory", () =>
+    Effect.gen(function* () {
+      const memory = yield* Memory.Memory;
+      yield* insertItems([userMessage("h1", "Plan: move the docs."), reply("h2", "Agreed.")]);
+      yield* memory.ingest(threadId);
+      assert.strictEqual(yield* memory.roleOf(threadId), "main");
+
+      const worker = {
+        environmentId: EnvironmentId.make("env-linked"),
+        threadId: ThreadId.make("thread-on-linked"),
+        title: "Docs",
+      };
+      const at = "2026-12-19T12:00:00.000Z";
+      const task = {
+        sourceId: "r1",
+        kind: "user" as const,
+        text: "Task: move docs.",
+        loggedAt: at,
+      };
+      const first = yield* memory.serveHome({
+        worker,
+        parentThreadId: threadId,
+        op: { type: "turn", entries: [task], newSourceId: "r1" },
+      });
+      assert.include(first.text, "Plan: move the docs.");
+      assert.include(first.text, "You are a worker of this project");
+      assert.notInclude(latest(first.text), "Task: move docs.");
+
+      // A machine that restarted sends its entries again; home keeps one copy of each.
+      const done = { sourceId: "r2", kind: "talk" as const, text: "Docs moved.", loggedAt: at };
+      const second = yield* memory.serveHome({
+        worker,
+        parentThreadId: threadId,
+        op: { type: "turn", entries: [task, done] },
+      });
+      assert.strictEqual(latest(second.text).split("Task: move docs.").length, 2);
+      assert.include(latest(second.text), "Docs moved.");
+
+      // Its report reaches the project chat; its own entries stay out of the project's memory.
+      yield* memory.serveHome({
+        worker,
+        parentThreadId: threadId,
+        op: { type: "note", sourceId: "report-1", text: 'report from worker "Docs": moved.' },
+      });
+      const main = yield* memory.prepareTurn(threadId, null);
+      assert.include(main.text, 'report from worker "Docs": moved.');
+      assert.notInclude(main.text, "Docs moved.");
     }).pipe(Effect.provide(layer)),
   );
 
