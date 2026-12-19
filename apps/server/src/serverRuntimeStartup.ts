@@ -1,14 +1,10 @@
 import {
   CommandId,
   DEFAULT_AUTOMATIC_GIT_FETCH_INTERVAL,
-  DEFAULT_MODEL,
-  DEFAULT_PROVIDER_INTERACTION_MODE,
   DEFAULT_SERVER_SETTINGS,
   isListedThreadLineage,
-  type ModelSelection,
   type Project,
   ProjectId,
-  ProviderInstanceId,
   ThreadId,
 } from "@t3tools/contracts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
@@ -41,14 +37,13 @@ import * as LegacyV1ThreadImporter from "./orchestration-v2/legacy/LegacyV1Threa
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import * as ProviderRuntimeRecovery from "./orchestration-v2/ProviderRuntimeRecoveryService.ts";
 import * as ProviderSessionManager from "./orchestration-v2/ProviderSessionManager.ts";
-import * as ThreadLaunch from "./orchestration-v2/ThreadLaunchService.ts";
+import * as ProjectChats from "./gabcode/projectChat/ProjectChats.ts";
 import * as ThreadManagement from "./orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "./project/ProjectService.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import { VcsAutomaticFetchInterval } from "./vcs/VcsAutomaticFetchInterval.ts";
 import { remoteRefreshFailureDelay } from "./vcs/VcsStatusBroadcaster.ts";
-import * as Memory from "./gabcode/memory/Memory.ts";
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
 import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
@@ -183,11 +178,6 @@ const recordStartupHeartbeat = Effect.gen(function* () {
   yield* analytics.recordOwners(yield* getServerOwners, "server");
 });
 
-const getAutoBootstrapThreadModelSelection = (): ModelSelection => ({
-  instanceId: ProviderInstanceId.make("codex"),
-  model: DEFAULT_MODEL,
-});
-
 interface AutoBootstrapWelcomeTargets {
   readonly bootstrapProjectId?: ProjectId;
   readonly bootstrapThreadId?: ThreadId;
@@ -306,7 +296,6 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
   const serverConfig = yield* ServerConfig.ServerConfig;
   const projects = yield* ProjectService.ProjectService;
   const threads = yield* ThreadManagement.ThreadManagementService;
-  const threadLaunch = yield* ThreadLaunch.ThreadLaunchService;
   const path = yield* Path.Path;
 
   let bootstrapProjectId: ProjectId | undefined;
@@ -315,7 +304,6 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
   let bootstrapThreadCreated = false;
 
   if (serverConfig.autoBootstrapProjectFromCwd) {
-    const threadModelSelection = getAutoBootstrapThreadModelSelection();
     const bootstrapped = yield* projects
       .bootstrap({
         commandId: CommandId.make(yield* randomUUID),
@@ -339,52 +327,11 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
       (thread) => thread.projectId === project.id && isListedThreadLineage(thread.lineage),
     );
     if (existingThread === undefined) {
-      const serverSettings = yield* ServerSettings.ServerSettingsService;
-      const settings = yield* serverSettings.getSettings;
-      const launched = yield* threadLaunch
-        .launch({
-          commandId: CommandId.make(yield* randomUUID),
-          projectId: project.id,
-          title: "New thread",
-          modelSelection:
-            resolveProjectSettings(settings, project.id, project).settings.defaultModelSelection ??
-            threadModelSelection,
-          interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
-          runtimeMode: resolveProjectSettings(settings, project.id, project).settings
-            .defaultRuntimeMode,
-          workspaceStrategy: { type: "root" },
-          createdBy: "system",
-          creationSource: "server",
-        })
-        .pipe(
-          // The bootstrap thread is optional; its launch must not prevent opening the app.
-          Effect.catchTags({
-            ThreadManagementProviderInstanceDisabledError: (error) =>
-              Effect.logInfo("Skipped bootstrap thread because its provider instance is disabled", {
-                projectId: project.id,
-                instanceId: error.instanceId,
-              }).pipe(Effect.as(undefined)),
-            ThreadLaunchError: (error) =>
-              Effect.logWarning("Failed to launch bootstrap thread", {
-                projectId: project.id,
-                operation: error.operation,
-              }).pipe(Effect.as(undefined)),
-          }),
-        );
-      if (launched !== undefined) {
-        // GabCode: the thread the app opens for the user is where they talk, so it is the
-        // project's main session, though the server created it.
-        const memory = yield* Effect.serviceOption(Memory.Memory);
-        if (Option.isSome(memory)) {
-          yield* memory.value.adoptAsMain(launched.threadId).pipe(
-            Effect.catchCause((cause) =>
-              Effect.logWarning("Could not make the bootstrap thread the main session", {
-                cause,
-              }),
-            ),
-          );
-        }
-      }
+      // GabCode: the thread the app opens for the user is the project's chat, where all work
+      // in the project starts.
+      const chats = yield* Effect.serviceOption(ProjectChats.ProjectChats);
+      const chat = Option.isSome(chats) ? yield* chats.value.ensure(project.id) : undefined;
+      const launched = chat === undefined ? undefined : { threadId: chat };
       bootstrapProjectId = project.id;
       bootstrapThreadId = launched?.threadId;
       bootstrapThreadCreated = launched !== undefined;

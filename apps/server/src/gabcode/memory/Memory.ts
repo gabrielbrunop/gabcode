@@ -314,6 +314,10 @@ export class Memory extends Context.Service<
     readonly adoptAsMain: (
       threadId: ThreadId,
     ) => Effect.Effect<void, MemoryStoreError | MemoryError>;
+    /** The project chat memory has recorded for a project, if any. */
+    readonly chatOf: (
+      projectId: ProjectId,
+    ) => Effect.Effect<ThreadId | undefined, MemoryStoreError>;
     /** What a session is to its project, deciding it on first use. */
     readonly roleOf: (
       threadId: ThreadId,
@@ -2106,7 +2110,15 @@ const make = Effect.gen(function* () {
             .pipe(Effect.mapError((cause) => new MemoryError({ message: cause.message })));
           if (thread === null) return;
           const timeline = projectTimelineId(thread.projectId);
-          if ((yield* store.mainThread(timeline)) !== undefined) return;
+          // A chat that was deleted leaves its project to the next one.
+          const main = yield* store.mainThread(timeline);
+          if (main !== undefined && main !== threadId) {
+            const current = yield* projectionStore
+              .findThread(ThreadId.make(main))
+              .pipe(Effect.mapError((cause) => new MemoryError({ message: cause.message })));
+            if (current !== null && current.deletedAt === null) return;
+          }
+          if (main === threadId) return;
           yield* store.setMainThread({
             projectTimelineId: timeline,
             threadId,
@@ -2114,6 +2126,10 @@ const make = Effect.gen(function* () {
           });
         }),
       );
+    }),
+    chatOf: Effect.fn("Memory.chatOf")(function* (projectId: ProjectId) {
+      const main = yield* store.mainThread(projectTimelineId(projectId));
+      return main === undefined ? undefined : ThreadId.make(main);
     }),
     roleOf: Effect.fn("Memory.roleOf")(function* (threadId: ThreadId) {
       return (yield* sessionOf(threadId)).role;

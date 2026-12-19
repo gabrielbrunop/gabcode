@@ -2152,6 +2152,12 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       selected ? selectedThreadRowColors.foregroundClassName : rowAppearance.foregroundClassName,
       isRegeneratingTitle && "opacity-55",
     ),
+    projectRole:
+      props.project?.mainThreadId == null
+        ? null
+        : props.project.mainThreadId === thread.id
+          ? "chat"
+          : "worker",
     project: props.project,
     projectIconFallbacks,
     branch: thread.branch,
@@ -2706,6 +2712,8 @@ export interface ThreadRowItemContent {
   readonly environmentId: EnvironmentId;
   readonly title: string;
   readonly titleClassName: string;
+  /** Every thread in a project with a chat is that chat or one of its workers. */
+  readonly projectRole?: "chat" | "worker" | null;
   readonly project:
     | (Pick<
         ComponentProps<typeof ProjectFavicon>,
@@ -2788,6 +2796,17 @@ export function threadRowItemNode(
           onTextLayout={metrics.onTitleTextLayout}
         >
           {content.title}
+          {content.projectRole === "chat" ? (
+            <Text className="text-xs text-muted-foreground">
+              {"  "}
+              <T>Project chat</T>
+            </Text>
+          ) : content.projectRole === "worker" ? (
+            <Text className="text-xs text-muted-foreground">
+              {"  "}
+              <T>Worker</T>
+            </Text>
+          ) : null}
         </Text>
       );
     case "projectIcon":

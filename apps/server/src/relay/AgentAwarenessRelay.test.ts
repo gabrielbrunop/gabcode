@@ -332,6 +332,7 @@ const makeTestRelay = Effect.fnUntraced(function* (
       getShell: unused,
       listShells: unused,
       topologyRevision: Effect.succeed(0),
+      changed: Stream.empty,
       getById: () => Ref.get(currentProject).pipe(Effect.asSome),
       setMainThread: () => Effect.void,
     }),

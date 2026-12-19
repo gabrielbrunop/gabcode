@@ -1144,14 +1144,6 @@ export default function ChatView(props: ChatViewProps) {
           }),
     };
   })();
-  // The header's breadcrumb opens a parent in this environment only.
-  const headerParentThreadLink =
-    parentSubagentThreadRef === null
-      ? null
-      : {
-          threadId: parentSubagentThreadRef.threadId,
-          title: parentSubagentThread?.title ?? gt`Parent thread`,
-        };
   const { threadError, sessionDismissal: threadErrorSessionDismissal } = resolveThreadErrorBanner({
     isServerThread,
     localServerError,
@@ -1341,6 +1333,18 @@ export default function ChatView(props: ChatViewProps) {
       ? scopeProjectRef(activeThreadEnvironmentId, activeThreadProjectId)
       : null;
   const activeProject = useProject(activeProjectRef);
+  // The header's breadcrumb opens a parent in this environment only. Every thread in a project
+  // but its chat is a worker of that chat, so the chat is the parent of one without another.
+  const projectChatId = activeProject?.mainThreadId ?? null;
+  const headerParentThreadLink =
+    parentSubagentThreadRef !== null
+      ? {
+          threadId: parentSubagentThreadRef.threadId,
+          title: parentSubagentThread?.title ?? gt`Parent thread`,
+        }
+      : projectChatId !== null && activeThread !== undefined && projectChatId !== activeThread.id
+        ? { threadId: projectChatId, title: gt`Project chat` }
+        : null;
   const canMoveWorkspace = useAtomValue(canMoveThreadWorkspaceAtom(environmentId));
   const workspacePath = activeThread?.worktreePath ?? activeProject?.workspaceRoot;
   const missingPath = missingWorkspacePath(serverRuntime?.lastError);

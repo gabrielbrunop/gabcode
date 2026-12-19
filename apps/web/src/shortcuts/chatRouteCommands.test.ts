@@ -86,7 +86,7 @@ describe("new thread commands", () => {
     using openPicker = vi.spyOn(commandPalette, "openCommandPalette").mockImplementation(() => {});
     const handleNewThread = vi.fn(async () => {});
     using _handler = vi
-      .spyOn(newThread, "createNewThreadHandler")
+      .spyOn(newThread, "createStartWorkHandler")
       .mockReturnValue(handleNewThread as never);
     using register = vi.spyOn(dispatcher, "registerCommands").mockReturnValue(() => {});
     const router = { state: { matches: [] } } as unknown as AnyRouter;

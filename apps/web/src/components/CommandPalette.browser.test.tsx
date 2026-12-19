@@ -39,6 +39,7 @@ vi.mock("../hooks/useHandleNewThread", async (original) => {
       ...actual.useHandleNewThread(),
       activeThread: entities.activeThread,
       handleNewThread: entities.handleNewThread,
+      startWork: entities.handleNewThread,
     }),
   };
 });

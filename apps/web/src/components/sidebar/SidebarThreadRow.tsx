@@ -1654,8 +1654,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {title}
             {props.project?.mainThreadId === thread.id ? (
               // Where the owner talks to the project: it keeps the memory, and its workers report to it.
-              <span className="shrink-0 rounded-sm bg-accent px-1 text-2xs leading-4 text-sidebar-muted-foreground">
+              <span className="shrink-0 rounded-sm bg-accent px-1 text-2xs leading-4 text-sidebar-foreground">
                 <T>Project chat</T>
+              </span>
+            ) : props.project?.mainThreadId != null ? (
+              // Every other thread in a project works for its chat.
+              <span className="shrink-0 rounded-sm border border-sidebar-border px-1 text-2xs leading-3.5 text-sidebar-muted-foreground">
+                <T>Worker</T>
               </span>
             ) : null}
             {isRegeneratingTitle ? (

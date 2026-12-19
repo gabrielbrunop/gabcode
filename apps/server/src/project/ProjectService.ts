@@ -22,9 +22,11 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as PubSub from "effect/PubSub";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
+import * as Stream from "effect/Stream";
 
 import { withCommandMetrics } from "../observability/Metrics.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
@@ -205,6 +207,8 @@ export class ProjectService extends Context.Service<
     }) => Effect.Effect<ReadonlyArray<OrchestrationProjectShell>, ProjectOperationError>;
     /** Monotonic counter bumped whenever projects or their workspace/tracked folders change. */
     readonly topologyRevision: Effect.Effect<number>;
+    /** Each project a committed command created or changed, after the commit. */
+    readonly changed: Stream.Stream<ProjectId>;
   }
 >()("t3/project/ProjectService") {}
 
@@ -230,6 +234,7 @@ export const make = Effect.gen(function* () {
   const projectLocks = yield* KeyedLock.make<ProjectId>();
   const workspaceLocks = yield* KeyedLock.make<string>();
   let topologyRevision = 0;
+  const changed = yield* PubSub.unbounded<ProjectId>();
 
   const toProject = (
     row: ProjectStore.ProjectRow,
@@ -482,6 +487,7 @@ export const make = Effect.gen(function* () {
             ) {
               topologyRevision += 1;
             }
+            if (committedCommand.committed) yield* PubSub.publish(changed, projectId);
             return committedCommand;
           }),
         );
@@ -1052,6 +1058,7 @@ export const make = Effect.gen(function* () {
     getShell,
     listShells,
     topologyRevision: Effect.sync(() => topologyRevision),
+    changed: Stream.fromPubSub(changed),
   });
 });
 

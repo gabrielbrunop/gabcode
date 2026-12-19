@@ -179,6 +179,7 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
       getShell: () => Effect.die("unused"),
       listShells: () => Effect.die("unused"),
       topologyRevision: Effect.succeed(0),
+      changed: Stream.empty,
     }),
     Layer.succeed(ProjectSetupScriptRunner.ProjectSetupScriptRunner, {
       runForThread: (input) => {
