@@ -9269,7 +9269,6 @@
   "8911e168161fd65e": "Der WSL-Status des Desktops ist nicht verfügbar.",
   "540fd44cfe628730": "Der WSL-Status konnte nicht geladen werden.",
   "857a246a038cdef7": "Das Projekt ist nicht in der Desktop-App erschienen.",
-  "408c27891222a45e": [["organization"], " hat Produktnutzungsdaten deaktiviert."],
   "004b2b37fbbf025e": ["Verwaltet von ", ["organization"], "."],
   "32fc030f2962f0cf": "Verbinde dich mit diesem Server, um nach Releases zu suchen.",
   "14cba9a2080ebbc9": "Dieser Server unterstützt keine Registry-Abfragen. Aktualisiere ihn, bevor du den Kanal wechselst.",
@@ -13294,26 +13293,6 @@
   ],
   "e91952ce5869d80c": "jetzt",
   "216ab7514aea1d61": "Ohne Agenten starten",
-  "4ab7b2c058b44480": [
-    "GabCode erfasst pseudonyme Produktnutzungsdaten, um die App zu verbessern. Wie du widersprichst, steht in der",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Datenschutzerklärung"
-    },
-    "."
-  ],
-  "b33f35083757b42c": [
-    "Siehe",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Datenschutzerklärung"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Aktivieren",
   "867aad9fa51d58df": "Alle einrichten",
   "d45aa3e45e1f98e3": [
@@ -19506,8 +19485,6 @@
   ],
   "f21837892a7c1322": "Sieh deine Agenten, importiere Projekte und richte dein Smartphone ein.",
   "4caaafb5bd6e5556": "Rechtliches",
-  "0071af80f0f15bb9": "Wie wir mit deinen Daten umgehen, einschließlich der pseudonymen Produktnutzungsdaten, die GabCode erfasst.",
-  "839480a750be0623": ["Wie wir mit deinen Daten umgehen. ", ["telemetryOff"]],
   "3446a945b6ceefd8": "Hinweise zu Abhängigkeiten, Assets und optionalen Tools, die GabCode verwendet.",
   "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",
@@ -23214,5 +23191,6 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
+  "e36a9e484510a94c": "Wie wir mit deinen Daten umgehen."
 }
