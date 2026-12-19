@@ -248,6 +248,160 @@ index 285136b3774e531b35c1a3e832506f93f61654be..d36eac46f435a78afda1724d92d685f3
      }
  
      Class("LiveActivity", LiveActivity.self) {
+diff --git a/plugin/build/android/withAndroidWidgetFiles.js b/plugin/build/android/withAndroidWidgetFiles.js
+index 0fcc4a9ece4fa35c507984d0c3bf0bc2e4d4617b..b26dd415104d9ed110fd779072cfd91e6c579d90 100644
+--- a/plugin/build/android/withAndroidWidgetFiles.js
++++ b/plugin/build/android/withAndroidWidgetFiles.js
+@@ -149,7 +149,9 @@ const createWidgetInfoXml = (widget)=>{
+     return `<?xml version="1.0" encoding="utf-8"?>
+ <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+   android:minWidth="${android.minWidth}dp"
+-  android:minHeight="${android.minHeight}dp"
++  android:minHeight="${android.minHeight}dp"${android.minResizeWidth === undefined ? '' : `
++  android:minResizeWidth="${android.minResizeWidth}dp"`}${android.minResizeHeight === undefined ? '' : `
++  android:minResizeHeight="${android.minResizeHeight}dp"`}
+   android:targetCellWidth="${android.targetCellWidth}"
+   android:targetCellHeight="${android.targetCellHeight}"
+   android:updatePeriodMillis="0"
+@@ -177,6 +179,8 @@ const getAndroidWidgetConfig = (widget)=>{
+     return {
+         minWidth: widget.android?.minWidth ?? 180,
+         minHeight: widget.android?.minHeight ?? 110,
++        minResizeWidth: widget.android?.minResizeWidth,
++        minResizeHeight: widget.android?.minResizeHeight,
+         targetCellWidth: widget.android?.targetCellWidth ?? 4,
+         targetCellHeight: widget.android?.targetCellHeight ?? 2
+     };
+diff --git a/plugin/build/ios/withWidgetSourceFiles.js b/plugin/build/ios/withWidgetSourceFiles.js
+index a43f48f6ac5697dae18a30e69b76030e1505e0cb..ff9b6833aba455c40f30018a4e95e7a7c2b24ea0 100644
+--- a/plugin/build/ios/withWidgetSourceFiles.js
++++ b/plugin/build/ios/withWidgetSourceFiles.js
+@@ -150,7 +150,9 @@ const withWidgetSourceFiles = (config, { widgets, targetName, onFilesGenerated,
+                 ]
+             };
+             _fs().writeFileSync(entitlementsPath, _plist().default.build(entitlementsContent));
+-            const infoPlistPath = createInfoPlist(groupIdentifier, targetDirectory, config.ios?.version ?? config.version ?? '1.0', config.ios?.buildNumber ?? '1', existingInfoPlist);
++            // Read from the target's build settings, which EAS sets for every target when it assigns the
++            // build number, so the widget always carries the same version as the app that contains it.
++            const infoPlistPath = createInfoPlist(groupIdentifier, targetDirectory, '$(MARKETING_VERSION)', '$(CURRENT_PROJECT_VERSION)', existingInfoPlist);
+             const layoutRegistryConfigPath = createLayoutRegistryConfig(widgets, targetDirectory);
+             const indexSwiftPath = createIndexSwift(widgets, targetDirectory);
+             const widgetSwiftPaths = widgets.map((widget)=>createWidgetSwift(widget, targetDirectory));
+@@ -461,6 +463,22 @@ const infoPlist = (groupIdentifier, marketingVersion, bundleVersion)=>`<?xml ver
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+ <dict>
++	<key>CFBundleDevelopmentRegion</key>
++	<string>$(DEVELOPMENT_LANGUAGE)</string>
++	<key>CFBundleDisplayName</key>
++	<string>$(PRODUCT_NAME)</string>
++	<key>CFBundleExecutable</key>
++	<string>$(EXECUTABLE_NAME)</string>
++	<key>CFBundleIdentifier</key>
++	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
++	<key>CFBundleInfoDictionaryVersion</key>
++	<string>6.0</string>
++	<key>CFBundleName</key>
++	<string>$(PRODUCT_NAME)</string>
++	<key>CFBundlePackageType</key>
++	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
++	<key>NSHumanReadableCopyright</key>
++	<string></string>
+ 	<key>NSExtension</key>
+ 	<dict>
+ 		<key>NSExtensionPointIdentifier</key>
+diff --git a/plugin/build/ios/xcode/addXCConfigurationList.js b/plugin/build/ios/xcode/addXCConfigurationList.js
+index ee284230eccafb42b9c69978ebcf264e2675b018..9796906d646a4e9c859cd0399e5cf9ea076efa6a 100644
+--- a/plugin/build/ios/xcode/addXCConfigurationList.js
++++ b/plugin/build/ios/xcode/addXCConfigurationList.js
+@@ -18,9 +18,9 @@ function addXCConfigurationList(xcodeProject, props) {
+         CURRENT_PROJECT_VERSION: `"${props.currentProjectVersion}"`,
+         IPHONEOS_DEPLOYMENT_TARGET: `"${props.deploymentTarget}"`,
+         PRODUCT_BUNDLE_IDENTIFIER: `"${props.bundleIdentifier}"`,
+-        GENERATE_INFOPLIST_FILE: `"YES"`,
+-        INFOPLIST_KEY_CFBundleDisplayName: props.targetName,
+-        INFOPLIST_KEY_NSHumanReadableCopyright: `""`,
++        // A written Info.plist rather than a generated one: EAS sets the build number of every target
++        // by writing CFBundleVersion into its Info.plist file, which Xcode ignores for generated ones.
++        GENERATE_INFOPLIST_FILE: `"NO"`,
+         MARKETING_VERSION: `"${props.marketingVersion}"`,
+         SWIFT_OPTIMIZATION_LEVEL: `"-Onone"`,
+         CODE_SIGN_ENTITLEMENTS: `"${props.targetName}/${props.targetName}.entitlements"`,
+diff --git a/plugin/build/types/WidgetConfig.type.d.ts b/plugin/build/types/WidgetConfig.type.d.ts
+index d617583a721ade4da8e235d9deb25aa6bc5590bf..e998182062f828155d87cf08c52b065d31114ae5 100644
+--- a/plugin/build/types/WidgetConfig.type.d.ts
++++ b/plugin/build/types/WidgetConfig.type.d.ts
+@@ -23,6 +23,10 @@ export type WidgetConfig = {
+     android?: {
+         minWidth?: number;
+         minHeight?: number;
++        /** Smallest width in dp the user can resize the widget to. Defaults to minWidth. */
++        minResizeWidth?: number;
++        /** Smallest height in dp the user can resize the widget to. Defaults to minHeight. */
++        minResizeHeight?: number;
+         targetCellWidth?: number;
+         targetCellHeight?: number;
+         resizeMode?: 'none' | 'horizontal' | 'vertical' | 'both';
+diff --git a/plugin/src/ios/withWidgetSourceFiles.ts b/plugin/src/ios/withWidgetSourceFiles.ts
+index 33a8283dda4344993aac2f42828abce2671a37b8..1ce8ce8cd02aebf86cd3c67643f70724c69e2390 100644
+--- a/plugin/src/ios/withWidgetSourceFiles.ts
++++ b/plugin/src/ios/withWidgetSourceFiles.ts
+@@ -85,11 +85,13 @@ const withWidgetSourceFiles: ConfigPlugin<WidgetSourceFilesProps> = (
+       };
+       fs.writeFileSync(entitlementsPath, plist.build(entitlementsContent));
+ 
++      // Read from the target's build settings, which EAS sets for every target when it assigns the
++      // build number, so the widget always carries the same version as the app that contains it.
+       const infoPlistPath = createInfoPlist(
+         groupIdentifier,
+         targetDirectory,
+-        config.ios?.version ?? config.version ?? '1.0',
+-        config.ios?.buildNumber ?? '1',
++        '$(MARKETING_VERSION)',
++        '$(CURRENT_PROJECT_VERSION)',
+         existingInfoPlist
+       );
+       const layoutRegistryConfigPath = createLayoutRegistryConfig(widgets, targetDirectory);
+@@ -502,6 +504,22 @@ const infoPlist = (
+ <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+ <plist version="1.0">
+ <dict>
++	<key>CFBundleDevelopmentRegion</key>
++	<string>$(DEVELOPMENT_LANGUAGE)</string>
++	<key>CFBundleDisplayName</key>
++	<string>$(PRODUCT_NAME)</string>
++	<key>CFBundleExecutable</key>
++	<string>$(EXECUTABLE_NAME)</string>
++	<key>CFBundleIdentifier</key>
++	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
++	<key>CFBundleInfoDictionaryVersion</key>
++	<string>6.0</string>
++	<key>CFBundleName</key>
++	<string>$(PRODUCT_NAME)</string>
++	<key>CFBundlePackageType</key>
++	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
++	<key>NSHumanReadableCopyright</key>
++	<string></string>
+ 	<key>NSExtension</key>
+ 	<dict>
+ 		<key>NSExtensionPointIdentifier</key>
+diff --git a/plugin/src/ios/xcode/addXCConfigurationList.ts b/plugin/src/ios/xcode/addXCConfigurationList.ts
+index 8147997ea45d2a0d13e7f4c19d44357ad1ca2b2e..f5b4a6695907e24b9a5b8b1e8421ca2f586dfb03 100644
+--- a/plugin/src/ios/xcode/addXCConfigurationList.ts
++++ b/plugin/src/ios/xcode/addXCConfigurationList.ts
+@@ -22,9 +22,9 @@ export function addXCConfigurationList(
+     CURRENT_PROJECT_VERSION: `"${props.currentProjectVersion}"`,
+     IPHONEOS_DEPLOYMENT_TARGET: `"${props.deploymentTarget}"`,
+     PRODUCT_BUNDLE_IDENTIFIER: `"${props.bundleIdentifier}"`,
+-    GENERATE_INFOPLIST_FILE: `"YES"`,
+-    INFOPLIST_KEY_CFBundleDisplayName: props.targetName,
+-    INFOPLIST_KEY_NSHumanReadableCopyright: `""`,
++    // A written Info.plist rather than a generated one: EAS sets the build number of every target
++    // by writing CFBundleVersion into its Info.plist file, which Xcode ignores for generated ones.
++    GENERATE_INFOPLIST_FILE: `"NO"`,
+     MARKETING_VERSION: `"${props.marketingVersion}"`,
+     SWIFT_OPTIMIZATION_LEVEL: `"-Onone"`,
+     CODE_SIGN_ENTITLEMENTS: `"${props.targetName}/${props.targetName}.entitlements"`,
 diff --git a/src/ExpoWidgets.ts b/src/ExpoWidgets.ts
 index db1500090738cca841ded2967078b8c594bac738..6863dc94a3bb61196920489e3f10f21b77c0cce9 100644
 --- a/src/ExpoWidgets.ts
@@ -312,42 +466,3 @@ index 690d0695c726dd4f260ba3aeb4edb82b9a72cd39..dc700b6f9320406ae567da5f25f88358
  }
  
  export declare class NativeLiveActivity extends SharedObject<LiveActivityEvents> {
-diff --git a/plugin/build/android/withAndroidWidgetFiles.js b/plugin/build/android/withAndroidWidgetFiles.js
-index 0fcc4a9..b26dd41 100644
---- a/plugin/build/android/withAndroidWidgetFiles.js
-+++ b/plugin/build/android/withAndroidWidgetFiles.js
-@@ -149,7 +149,9 @@ const createWidgetInfoXml = (widget)=>{
-     return `<?xml version="1.0" encoding="utf-8"?>
- <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-   android:minWidth="${android.minWidth}dp"
--  android:minHeight="${android.minHeight}dp"
-+  android:minHeight="${android.minHeight}dp"${android.minResizeWidth === undefined ? '' : `
-+  android:minResizeWidth="${android.minResizeWidth}dp"`}${android.minResizeHeight === undefined ? '' : `
-+  android:minResizeHeight="${android.minResizeHeight}dp"`}
-   android:targetCellWidth="${android.targetCellWidth}"
-   android:targetCellHeight="${android.targetCellHeight}"
-   android:updatePeriodMillis="0"
-@@ -177,6 +179,8 @@ const getAndroidWidgetConfig = (widget)=>{
-     return {
-         minWidth: widget.android?.minWidth ?? 180,
-         minHeight: widget.android?.minHeight ?? 110,
-+        minResizeWidth: widget.android?.minResizeWidth,
-+        minResizeHeight: widget.android?.minResizeHeight,
-         targetCellWidth: widget.android?.targetCellWidth ?? 4,
-         targetCellHeight: widget.android?.targetCellHeight ?? 2
-     };
-diff --git a/plugin/build/types/WidgetConfig.type.d.ts b/plugin/build/types/WidgetConfig.type.d.ts
-index d617583..e998182 100644
---- a/plugin/build/types/WidgetConfig.type.d.ts
-+++ b/plugin/build/types/WidgetConfig.type.d.ts
-@@ -23,6 +23,10 @@ export type WidgetConfig = {
-     android?: {
-         minWidth?: number;
-         minHeight?: number;
-+        /** Smallest width in dp the user can resize the widget to. Defaults to minWidth. */
-+        minResizeWidth?: number;
-+        /** Smallest height in dp the user can resize the widget to. Defaults to minHeight. */
-+        minResizeHeight?: number;
-         targetCellWidth?: number;
-         targetCellHeight?: number;
-         resizeMode?: 'none' | 'horizontal' | 'vertical' | 'both';
