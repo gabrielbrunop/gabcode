@@ -16,6 +16,7 @@ import { Input } from "../ui/input";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
+import { ComposerBanner } from "./ComposerBanner";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 
@@ -108,103 +109,105 @@ function WorkerList(props: {
     }
   };
   return (
-    <ul className="flex flex-col gap-2">
-      {props.workers.map((worker) => (
-        <li key={worker.threadId} className="flex flex-col gap-1">
-          <div className="flex items-center gap-2 text-sm">
-            <span className="min-w-0 truncate font-medium">{worker.title}</span>
-            <span className="shrink-0 text-muted-foreground">
-              {messages(STATE_LABEL[worker.state])}
-            </span>
-            {worker.state === "limit" && worker.limitResetAt !== null ? (
+    <ComposerBanner.Body className="pe-2 pb-1">
+      <ul className="flex flex-col gap-2">
+        {props.workers.map((worker) => (
+          <li key={worker.threadId} className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 text-sm">
+              <span className="min-w-0 truncate font-medium">{worker.title}</span>
               <span className="shrink-0 text-muted-foreground">
-                <T>
-                  continues{" "}
-                  <Var>
-                    {formatDayAwareTimestamp(
-                      worker.limitResetAt,
-                      timestampFormat,
-                      undefined,
-                      undefined,
-                      messages,
-                    )}
-                  </Var>
-                </T>
+                {messages(STATE_LABEL[worker.state])}
               </span>
-            ) : null}
-            {RUNNING.has(worker.state) ? (
-              <Button
-                size="xs"
-                variant="ghost"
-                className="ms-auto"
-                disabled={busy}
-                onClick={() => void run({ action: "stop_worker", threadId: worker.threadId })}
-              >
-                <T>Stop</T>
-              </Button>
-            ) : (
-              <Button
-                size="xs"
-                variant="ghost"
-                className="ms-auto"
-                onClick={() =>
-                  void settleThread(scopeThreadRef(props.environmentId, worker.threadId))
-                }
-              >
-                <T>Clear</T>
-              </Button>
-            )}
-          </div>
-          {worker.report !== null && !RUNNING.has(worker.state) ? (
-            <p className="line-clamp-3 ps-3 text-sm whitespace-pre-wrap text-muted-foreground">
-              {worker.report}
-            </p>
-          ) : null}
-          {worker.questions.map((question) => (
-            <div key={question.id} className="flex flex-col gap-1 ps-3">
-              <span className="text-sm">{question.question}</span>
-              <div className="flex flex-wrap gap-1">
-                {question.options.map((option) => (
-                  <Button
-                    key={option}
-                    size="xs"
-                    variant={option === question.recommended ? "default" : "outline"}
-                    disabled={busy}
-                    onClick={() =>
-                      void run({ action: "answer_worker", questionId: question.id, text: option })
-                    }
-                  >
-                    {option}
-                  </Button>
-                ))}
-              </div>
-              <form
-                className="flex gap-1"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const text = (drafts[question.id] ?? "").trim();
-                  if (text === "") return;
-                  void run({ action: "answer_worker", questionId: question.id, text }).then(() =>
-                    setDrafts((current) => ({ ...current, [question.id]: "" })),
-                  );
-                }}
-              >
-                <Input
-                  size="sm"
-                  value={drafts[question.id] ?? ""}
-                  placeholder={gt`Answer in your own words`}
-                  onChange={(event) =>
-                    setDrafts((current) => ({ ...current, [question.id]: event.target.value }))
-                  }
-                />
-                <Button size="xs" type="submit" disabled={busy}>
-                  <T>Answer</T>
+              {worker.state === "limit" && worker.limitResetAt !== null ? (
+                <span className="shrink-0 text-muted-foreground">
+                  <T>
+                    continues{" "}
+                    <Var>
+                      {formatDayAwareTimestamp(
+                        worker.limitResetAt,
+                        timestampFormat,
+                        undefined,
+                        undefined,
+                        messages,
+                      )}
+                    </Var>
+                  </T>
+                </span>
+              ) : null}
+              {RUNNING.has(worker.state) ? (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="ms-auto"
+                  disabled={busy}
+                  onClick={() => void run({ action: "stop_worker", threadId: worker.threadId })}
+                >
+                  <T>Stop</T>
                 </Button>
-              </form>
+              ) : (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="ms-auto"
+                  onClick={() =>
+                    void settleThread(scopeThreadRef(props.environmentId, worker.threadId))
+                  }
+                >
+                  <T>Clear</T>
+                </Button>
+              )}
             </div>
-          ))}
-        </li>
-      ))}
-    </ul>
+            {worker.report !== null && !RUNNING.has(worker.state) ? (
+              <p className="line-clamp-3 ps-3 text-sm whitespace-pre-wrap text-muted-foreground">
+                {worker.report}
+              </p>
+            ) : null}
+            {worker.questions.map((question) => (
+              <div key={question.id} className="flex flex-col gap-1 ps-3">
+                <span className="text-sm">{question.question}</span>
+                <div className="flex flex-wrap gap-1">
+                  {question.options.map((option) => (
+                    <Button
+                      key={option}
+                      size="xs"
+                      variant={option === question.recommended ? "default" : "outline"}
+                      disabled={busy}
+                      onClick={() =>
+                        void run({ action: "answer_worker", questionId: question.id, text: option })
+                      }
+                    >
+                      {option}
+                    </Button>
+                  ))}
+                </div>
+                <form
+                  className="flex gap-1"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const text = (drafts[question.id] ?? "").trim();
+                    if (text === "") return;
+                    void run({ action: "answer_worker", questionId: question.id, text }).then(() =>
+                      setDrafts((current) => ({ ...current, [question.id]: "" })),
+                    );
+                  }}
+                >
+                  <Input
+                    size="sm"
+                    value={drafts[question.id] ?? ""}
+                    placeholder={gt`Answer in your own words`}
+                    onChange={(event) =>
+                      setDrafts((current) => ({ ...current, [question.id]: event.target.value }))
+                    }
+                  />
+                  <Button size="xs" type="submit" disabled={busy}>
+                    <T>Answer</T>
+                  </Button>
+                </form>
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </ComposerBanner.Body>
   );
 }
