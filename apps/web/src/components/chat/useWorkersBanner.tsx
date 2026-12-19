@@ -88,7 +88,7 @@ function WorkerList(props: {
   const gt = useGT();
   const messages = useMessages();
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
-  const { archiveThread } = useThreadActions();
+  const { settleThread } = useThreadActions();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const act = useAtomCommand(serverEnvironment.actOnMemory, { label: "worker panel act" });
   const [busy, setBusy] = useState(false);
@@ -148,7 +148,7 @@ function WorkerList(props: {
                 variant="ghost"
                 className="ms-auto"
                 onClick={() =>
-                  void archiveThread(scopeThreadRef(props.environmentId, worker.threadId))
+                  void settleThread(scopeThreadRef(props.environmentId, worker.threadId))
                 }
               >
                 <T>Clear</T>

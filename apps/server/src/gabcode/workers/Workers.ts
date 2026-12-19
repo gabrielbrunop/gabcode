@@ -435,11 +435,14 @@ const make = Effect.gen(function* () {
         .findThread(threadId)
         .pipe(Effect.mapError((cause) => new WorkerError({ message: cause.message })));
       if (thread === null || (projectId !== undefined && thread.projectId !== projectId)) continue;
-      // Archiving an ended worker's thread is how the user clears it from the panel.
+      // Clearing an ended worker settles its thread, which takes it off the panel; new work on
+      // the thread un-settles it and brings it back.
       const shell = yield* projections
         .getThreadShell(threadId)
         .pipe(Effect.mapError((cause) => new WorkerError({ message: cause.message })));
-      if (shell === null || shell.archivedAt != null) continue;
+      if (shell === null || shell.archivedAt != null || shell.settledOverride === "settled") {
+        continue;
+      }
       summaries.push({
         threadId,
         projectId: thread.projectId,
@@ -595,8 +598,10 @@ const make = Effect.gen(function* () {
   const handle: Workers["Service"]["handle"] = (event) =>
     (event.type === "thread.archived" ||
     event.type === "thread.unarchived" ||
+    event.type === "thread.settled" ||
+    event.type === "thread.unsettled" ||
     event.type === "thread.deleted"
-      ? // The list leaves out archived threads, so a cleared worker leaves the panel.
+      ? // The list leaves out settled and archived threads, so a cleared worker leaves the panel.
         PubSub.publish(changes, undefined)
       : event.type !== "run.updated"
         ? Effect.void
