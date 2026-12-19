@@ -62,7 +62,9 @@ module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => 
       runner,
       `require(${JSON.stringify(helper)}).generatePreparedServerCache(${JSON.stringify(resources)}).then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})`,
     );
-    result = spawnSync(executable, [runner], { env, encoding: "utf8", timeout: 120000 });
+    // The x64 macOS build runs this under Rosetta on an arm64 runner, where it has
+    // taken more than two minutes in two releases.
+    result = spawnSync(executable, [runner], { env, encoding: "utf8", timeout: 300000 });
   } finally {
     fs.rmSync(state, { recursive: true, force: true });
   }
