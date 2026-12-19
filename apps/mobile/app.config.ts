@@ -71,10 +71,10 @@ const RELEASE_ASSETS = {
 
 // Clerk's production instance answers on this subdomain of gabcode.dev.
 const CLERK_DOMAIN = `clerk.${APP_DOMAIN}`;
-// Over-the-air updates and EAS builds need an Expo project of GabCode's own; without one the
-// app runs the JavaScript it was built with.
-const expoProjectId = repoEnv.GABCODE_EXPO_PROJECT_ID?.trim() || undefined;
-const expoOwner = repoEnv.GABCODE_EXPO_OWNER?.trim() || undefined;
+// GabCode's Expo project serves over-the-air updates; the variables point a build at another one.
+const expoProjectId =
+  repoEnv.GABCODE_EXPO_PROJECT_ID?.trim() || "8f64e523-a509-4661-8def-8eb8e3a31406";
+const expoOwner = repoEnv.GABCODE_EXPO_OWNER?.trim() || "gabrielbruno";
 
 const VARIANT_CONFIG = {
   development: {
@@ -240,10 +240,10 @@ const sharingPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
 
 const config: ExpoConfig = {
   name: variant.appName,
-  slug: "t3-code",
+  slug: "gabcode",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
-  version: repoEnv.GABCODE_MOBILE_VERSION ?? "2.5.0",
+  version: repoEnv.GABCODE_MOBILE_VERSION ?? "1.0.0",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,

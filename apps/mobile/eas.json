@@ -59,7 +59,7 @@
     "testflight": {
       "extends": "production",
       "env": {
-        "GABCODE_MOBILE_VERSION": "3.0.0"
+        "GABCODE_MOBILE_VERSION": "1.0.0"
       }
     },
     "production": {
@@ -87,7 +87,7 @@
     },
     "production": {
       "ios": {
-        "ascAppId": "6787819824"
+        "ascAppId": "6849408424"
       },
       "android": {
         "track": "internal"
